@@ -3,22 +3,17 @@
  * Reply shapes are in @onsite/shared (api.ts). The server keeps nothing in memory between requests: every
  * handler reads from the store and writes new rows back.
  */
-import { createHash } from "node:crypto";
 import {
   CreateVisitBodySchema,
   HumanEditSchema,
   SAMPLE_VISIT_ID,
-  TranscriptSchema,
   answerKey,
   newId,
   type Answer,
   type Checklist,
   type ItemUpdate,
   type Output,
-  type PhotoRecord,
   type StartRunResult,
-  type TranscriptSegment,
-  type UploadPhotosResult,
   type VisitDetail,
   type VisitSummary,
 } from "@onsite/shared";
@@ -36,7 +31,6 @@ import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStat
 
 type Deps = { config: Config; partners: Partners };
 
-const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 const PROGRESS_POLL_MS = 400;
 const MAX_VISITS = 50;
 const STREAM_MAX_MS = 15 * 60 * 1000;
@@ -97,7 +91,7 @@ function summaryOf(detail: VisitDetail): VisitSummary {
 }
 
 export function createVisitRoutes(deps: Deps) {
-  const { store, storage } = deps.partners;
+  const { store } = deps.partners;
 
   const create: Handler = async (c) => {
     const body = CreateVisitBodySchema.safeParse(await c.req.json().catch(() => ({})));
@@ -131,84 +125,6 @@ export function createVisitRoutes(deps: Deps) {
     const visit = await store.getVisit(c.req.param("id")!);
     if (!visit) return notFound(c);
     return c.json(await loadVisit(deps, visit));
-  };
-
-  /** Bulk upload: multipart field "photos", many files in one request. */
-  const uploadPhotos: Handler = async (c) => {
-    const visitId = c.req.param("id")!;
-    if (!(await store.getVisit(visitId))) return notFound(c);
-    const body = await c.req.parseBody({ all: true }).catch(() => null);
-    const field = body?.photos ?? body?.["photos[]"];
-    const files = (Array.isArray(field) ? field : field ? [field] : []).filter((entry): entry is File => entry instanceof File);
-    if (files.length === 0) return badRequest(c, 'No photos were sent. Use the multipart field "photos".');
-
-    const knownHashes = new Set((await store.listPhotos(visitId)).map((photo) => photo.fileHash));
-    const result: UploadPhotosResult = { photos: [], rejected: [] };
-    for (const file of files) {
-      if (!file.type.startsWith("image/")) {
-        result.rejected.push({ fileName: file.name, reason: "Not an image." });
-        continue;
-      }
-      if (file.size > MAX_PHOTO_BYTES) {
-        result.rejected.push({ fileName: file.name, reason: "Larger than 25 MB." });
-        continue;
-      }
-      const data = new Uint8Array(await file.arrayBuffer());
-      const fileHash = createHash("sha256").update(data).digest("hex");
-      if (knownHashes.has(fileHash)) {
-        result.rejected.push({ fileName: file.name, reason: "Already uploaded." });
-        continue;
-      }
-      knownHashes.add(fileHash);
-      const photoId = newId("p");
-      const filePath = await storage.put({ visitId, photoId, mimeType: file.type, data });
-      result.photos.push({
-        photoId,
-        visitId,
-        filePath,
-        fileHash,
-        mimeType: file.type,
-        origin: "upload",
-        uploadedAt: new Date().toISOString(),
-        fileName: file.name,
-        category: null,
-        caption: null,
-        quality: null,
-        readableText: [],
-        duplicateOfPhotoId: null,
-        model: null,
-        analyzedAt: null,
-      } satisfies PhotoRecord);
-    }
-    if (result.photos.length) await store.insert("photos", result.photos);
-    return c.json(result, 201);
-  };
-
-  /** Attach a transcript in Reonic's format. Uploading again replaces the meeting segments from index 0. */
-  const uploadTranscript: Handler = async (c) => {
-    const visitId = c.req.param("id")!;
-    if (!(await store.getVisit(visitId))) return notFound(c);
-    const transcript = TranscriptSchema.safeParse(await c.req.json().catch(() => null));
-    if (!transcript.success) return badRequest(c, 'This is not a transcript in Reonic\'s format: { "segments": [{ "timeSeconds", "speaker", "text" }] }.');
-    if (transcript.data.segments.length === 0) return badRequest(c, "The transcript has no segments.");
-    const segments: TranscriptSegment[] = transcript.data.segments.map((segment, segmentIndex) => ({
-      visitId,
-      segmentIndex,
-      speaker: segment.speaker,
-      speakerRole: "unknown",
-      text: segment.text,
-      timeSeconds: segment.timeSeconds,
-      origin: "meeting",
-    }));
-    await store.insert("transcript_segments", segments);
-    return c.json({ segmentCount: segments.length }, 201);
-  };
-
-  const servePhoto: Handler = async (c) => {
-    const photo = await store.getPhoto(c.req.param("photoId")!);
-    if (!photo) return notFound(c, "Photo");
-    const file = await storage.get(photo.filePath);
-    return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { "Content-Type": file.mimeType || photo.mimeType, "Cache-Control": "private, max-age=86400, immutable" });
   };
 
   /** Starts a full pipeline run and returns at once. The pipeline itself is behind pipeline/run.ts. */
@@ -341,5 +257,5 @@ export function createVisitRoutes(deps: Deps) {
     return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };
 
-  return { create, list, get, uploadPhotos, uploadTranscript, servePhoto, run, events, editItem, removeSlotPhoto };
+  return { create, list, get, run, events, editItem, removeSlotPhoto };
 }

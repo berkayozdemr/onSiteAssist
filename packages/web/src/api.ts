@@ -52,15 +52,26 @@ export const removeSlotPhoto = (visitId: string, itemId: string, partId: string,
     method: "DELETE",
   });
 
-export function uploadPhotos(visitId: string, files: File[]) {
+/** Bulk upload. When every file of a batch is turned down the server answers 400 with the reasons, which is still a result. */
+export async function uploadPhotos(visitId: string, files: File[]) {
   const form = new FormData();
   for (const file of files) form.append("photos", file, file.name);
-  return api(`${visitPath(visitId)}/photos`, UploadPhotosResultSchema, { method: "POST", body: form });
+  let response: Response;
+  try {
+    response = await fetch(`${visitPath(visitId)}/photos`, { method: "POST", body: form });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Check the connection and try again.");
+  }
+  const body: unknown = await response.json().catch(() => null);
+  const result = UploadPhotosResultSchema.safeParse(body);
+  if (result.success) return result.data;
+  throw new ApiError(response.status, body && typeof body === "object" && "message" in body ? String(body.message) : "The upload failed. Try again.");
 }
 
 export const uploadTranscript = (visitId: string, transcript: unknown) => api(`${visitPath(visitId)}/transcript`, UploadTranscriptResultSchema, json("POST", transcript));
 
-export const photoUrl = (visitId: string, photoId: string) => `/api/photos/${encodeURIComponent(photoId)}?visitId=${encodeURIComponent(visitId)}`;
+/** A photo, or with `width` a thumbnail of that many pixels. `visitId` is kept in the signature for callers; the route needs only the photo id. */
+export const photoUrl = (_visitId: string, photoId: string, width?: number) => `/api/photos/${encodeURIComponent(photoId)}${width ? `?w=${width}` : ""}`;
 export const eventsUrl = (visitId: string, runId: string) => `${visitPath(visitId)}/events?runId=${encodeURIComponent(runId)}`;
 
 /** Drafts or sends the SMS to the homeowner. See OutreachBodySchema for the three ways to call it. */

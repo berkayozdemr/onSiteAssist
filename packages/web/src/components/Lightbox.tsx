@@ -21,7 +21,7 @@ export function Lightbox({ visitId, photo, photoId, onClose, actions }: { visitI
         </button>
       </div>
       <button type="button" className="flex min-h-0 flex-1 items-center justify-center px-2" onClick={onClose}>
-        <img src={photoUrl(visitId, photoId)} alt={photo?.caption ?? "Photo"} className="max-h-full max-w-full rounded-lg object-contain" />
+        <img src={photoUrl(visitId, photoId, 1600)} alt={photo?.caption ?? "Photo"} className="max-h-full max-w-full rounded-lg object-contain" />
       </button>
       <div className="space-y-2 px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {photo?.caption && <p className="text-sm leading-snug">{photo.caption}</p>}

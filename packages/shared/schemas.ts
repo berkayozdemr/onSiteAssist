@@ -130,12 +130,18 @@ export type PhotoCategory = z.infer<typeof PhotoCategorySchema>;
 export const PhotoOriginSchema = z.enum(["upload", "guided_camera", "homeowner"]);
 export type PhotoOrigin = z.infer<typeof PhotoOriginSchema>;
 
+/** The single problems step 2 can name on a photo. "finger" and "partly_hidden" both also set `obstruction`. */
+export const PhotoIssueSchema = z.enum(["blur", "dark", "glare", "finger", "partly_hidden"]);
+export type PhotoIssue = z.infer<typeof PhotoIssueSchema>;
+
 export const PhotoQualitySchema = z.object({
   blur: z.boolean(),
   glare: z.boolean(),
   dark: z.boolean(),
   /** A finger, a shadow or an object covers part of the target. */
   obstruction: z.boolean(),
+  /** The problems found, most serious first. Tells a finger apart from a target that is cut off or covered. */
+  issues: z.array(PhotoIssueSchema).optional(),
   /** False when the photo cannot be used as evidence for its slot. A poor only-photo makes the item needs_human. */
   usable: z.boolean(),
   /** Overall quality from 0 to 1. Used to rank photos inside a slot. */

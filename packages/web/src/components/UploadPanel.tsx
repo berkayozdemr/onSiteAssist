@@ -147,13 +147,13 @@ export function UploadPanel({
 
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || visit.segmentCount > 0}
           onClick={() => transcriptInput.current?.click()}
           className={`flex min-h-28 flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-4 py-4 text-center transition ${visit.segmentCount ? "border-emerald-200 bg-emerald-50" : "border-dashed border-slate-300 bg-slate-50 hover:border-teal-400 hover:bg-teal-50/50"}`}
         >
           {transcriptBusy ? <Spinner className="size-6 text-teal-600" /> : <Icon name={visit.segmentCount ? "check" : "file"} className={`size-6 ${visit.segmentCount ? "text-emerald-600" : "text-teal-600"}`} />}
           <span className="text-sm font-semibold text-slate-900">{visit.segmentCount ? "Transcript attached" : "Add the transcript"}</span>
-          <span className="text-xs text-slate-500">{visit.segmentCount ? `${visit.segmentCount} lines. Tap to replace.` : "The JSON file from the meeting recording"}</span>
+          <span className="text-xs text-slate-500">{visit.segmentCount ? `${visit.segmentCount} lines` : "The JSON file from the meeting recording"}</span>
         </button>
       </div>
 

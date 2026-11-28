@@ -67,7 +67,7 @@ function Photo({ entry, context }: { entry: Extract<Evidence, { type: "photo" }>
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <button type="button" className="block w-full bg-slate-100" onClick={() => context.openPhoto(entry.photoId)} aria-label="Open photo">
-        <img src={photoUrl(context.visitId, entry.photoId)} alt={photo?.caption ?? ""} loading="lazy" className="max-h-56 w-full object-cover" />
+        <img src={photoUrl(context.visitId, entry.photoId, 900)} alt={photo?.caption ?? ""} loading="lazy" className="max-h-56 w-full object-cover" />
       </button>
       <div className="p-3">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500">

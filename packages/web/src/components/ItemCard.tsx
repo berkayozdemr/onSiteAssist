@@ -83,7 +83,7 @@ function EvidenceStrip({ evidence, context, onOpen }: { evidence: Evidence[]; co
   return (
     <button type="button" onClick={onOpen} className="group flex w-full items-center gap-2.5 rounded-xl bg-slate-50 p-2 text-left ring-1 ring-inset ring-slate-200 transition hover:bg-slate-100">
       {photoIds.slice(0, 2).map((photoId) => (
-        <img key={photoId} src={photoUrl(context.visitId, photoId)} alt="" loading="lazy" className="size-10 shrink-0 rounded-md object-cover ring-1 ring-slate-900/10" />
+        <img key={photoId} src={photoUrl(context.visitId, photoId, 160)} alt="" loading="lazy" className="size-10 shrink-0 rounded-md object-cover ring-1 ring-slate-900/10" />
       ))}
       <span className="min-w-0 flex-1">
         {quote ? (

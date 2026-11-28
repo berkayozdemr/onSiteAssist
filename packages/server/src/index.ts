@@ -14,7 +14,9 @@ import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
+import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
+import { postTranscript } from "./transcript/route";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
@@ -45,10 +47,10 @@ app.get("/api/health", async (c) =>
 app.post("/api/visits", visits.create);
 app.get("/api/visits", visits.list);
 app.get("/api/visits/:id", visits.get);
-app.post("/api/visits/:id/photos", visits.uploadPhotos);
-app.post("/api/visits/:id/transcript", visits.uploadTranscript);
+app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
+app.post("/api/visits/:id/transcript", postTranscript({ partners }));
 app.post("/api/visits/:id/voice-notes", partnerRoutes.voiceNote);
-app.get("/api/photos/:photoId", visits.servePhoto);
+app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
 // The run goes through visits.run, which calls the pipeline's startRun and adds the sample visit's stand-in run.
