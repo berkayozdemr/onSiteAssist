@@ -1,4 +1,4 @@
-import type { ChecklistItem, Evidence, HumanEdit, ItemStatus, Output, OutputItem, OutreachRequest } from "@onsite/shared";
+import { MEASURE_TARGETS, measureKeysForItem, type ChecklistItem, type Evidence, type HumanEdit, type ItemStatus, type MeasureKey, type Output, type OutputItem, type OutreachRequest } from "@onsite/shared";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { photoUrl } from "../api";
@@ -31,6 +31,8 @@ export type ItemCardProps = {
   onFix: (title: string, targets: FixTarget[]) => void;
   onAsk: (target: { itemId: string; partId: string | null; title: string }) => void;
   onVoiceNote: (heard: string, answer: string | null) => void;
+  /** One of the ways to take a measurement was tapped on an item that takes one. */
+  onMeasure: (mode: "photo" | "type" | "location", keys: MeasureKey[]) => void;
   onError: (message: string) => void;
   /** The latest homeowner request per item or slot, keyed "<itemId>" or "<itemId>:<partId>". */
   asked: Map<string, OutreachRequest>;
@@ -187,7 +189,7 @@ function OptionPill({ selected, status, multi, disabled, onClick, children }: { 
   );
 }
 
-function FreetextBody({ value, rows, saving, onSave }: { value: string; rows: number; saving: boolean; onSave: (text: string) => void }) {
+function FreetextBody({ value, rows, saving, hideEmpty, onSave }: { value: string; rows: number; saving: boolean; hideEmpty?: boolean; onSave: (text: string) => void }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   if (editing) {
@@ -221,6 +223,7 @@ function FreetextBody({ value, rows, saving, onSave }: { value: string; rows: nu
     );
   }
   if (value === "") {
+    if (hideEmpty) return null;
     return (
       <button type="button" onClick={() => { setDraft(""); setEditing(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-dashed border-zinc-300 px-3 py-2 text-left text-sm font-medium text-zinc-600 hover:border-zinc-400 hover:bg-zinc-100/50">
         <Icon name="pencil" className="text-zinc-400" /> Type an answer
@@ -369,6 +372,27 @@ export function ItemCard(props: ItemCardProps) {
       answer.alternatives?.map((alt) => ({ label: `Other side: ${valueText(alt.value)}`, evidence: alt.evidence })),
     );
 
+  // An item that takes a measurement offers the ways to get it right at the field, flagged or not.
+  const measureKeys = measureKeysForItem(item.title);
+  const measureRow = measureKeys.length > 0 && (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Ways to fill this in">
+      {measureKeys.some((key) => MEASURE_TARGETS[key].fromPhoto) && (
+        <button type="button" onClick={() => props.onMeasure("photo", measureKeys)} className={SECONDARY}>
+          <Icon name="camera" /> Take photo
+        </button>
+      )}
+      <button type="button" onClick={() => props.onMeasure("type", measureKeys)} className={SECONDARY}>
+        <Icon name="pencil" /> Type
+      </button>
+      <VoiceNoteButton visitId={props.visitId} itemId={item.id} label="Voice" onSent={props.onVoiceNote} onError={props.onError} />
+      {measureKeys.some((key) => MEASURE_TARGETS[key].fromRoofData) && (
+        <button type="button" onClick={() => props.onMeasure("location", measureKeys)} className={SECONDARY}>
+          <Icon name="pin" /> Measure by location
+        </button>
+      )}
+    </div>
+  );
+
   let control: ReactNode;
   if (item.type === "Radio") {
     const selected = answer?.type === "Radio" ? answer.value?.partId : undefined;
@@ -401,7 +425,7 @@ export function ItemCard(props: ItemCardProps) {
     );
   } else {
     const text = answer?.type === "Freetext" ? (answer.value?.text ?? "") : "";
-    control = <FreetextBody key={text} value={text} rows={item.rows} saving={saving} onSave={(next) => props.onEdit({ type: "Freetext", text: next })} />;
+    control = <FreetextBody key={text} value={text} rows={item.rows} saving={saving} hideEmpty={measureKeys.length > 0} onSave={(next) => props.onEdit({ type: "Freetext", text: next })} />;
   }
 
   return shell(
@@ -419,6 +443,7 @@ export function ItemCard(props: ItemCardProps) {
       ) : (
         control
       )}
+      {measureRow}
       {answer && !isConflict && <EvidenceStrip evidence={answer.evidence} context={context} onOpen={openEvidence} />}
       {answer && (answer.value !== null || allEvidence.length > 0 || flagged) && (
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -431,12 +456,12 @@ export function ItemCard(props: ItemCardProps) {
           <AskedChip request={props.asked.get(item.id)} />
           {flagged && props.output && (
             <div className="ml-auto flex flex-wrap justify-end gap-2">
-              {targets.length > 0 && (
+              {targets.length > 0 && !measureRow && (
                 <button type="button" onClick={() => props.onFix(item.title, targets)} className={SECONDARY}>
                   <Icon name="camera" /> Photo
                 </button>
               )}
-              <VoiceNoteButton visitId={props.visitId} itemId={item.id} onSent={props.onVoiceNote} onError={props.onError} />
+              {!measureRow && <VoiceNoteButton visitId={props.visitId} itemId={item.id} onSent={props.onVoiceNote} onError={props.onError} />}
               <button type="button" onClick={() => props.onAsk({ itemId: item.id, partId: null, title: item.title })} className={SECONDARY}>
                 <Icon name="send" /> Ask homeowner
               </button>

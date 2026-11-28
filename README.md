@@ -109,7 +109,7 @@ Eight steps, one file each, in `packages/server/src/pipeline/`. The header of ea
 
 ## Measurements
 
-The consultant can take sizes without a tape measure or a second trip. Every measurement is a fact with source type `measurement`, so it fills items, feeds risk flags and shows as evidence like any other fact. The contracts and the arithmetic are in `packages/shared/measure.ts`, the server side in `packages/server/src/measure/`, the app side in `MeasureTool.tsx` and `MeasurePanel.tsx`.
+The consultant can take sizes without a tape measure or a second trip. Every measurement is a fact with source type `measurement`, so it fills items, feeds risk flags and shows as evidence like any other fact. The contracts and the arithmetic are in `packages/shared/measure.ts`, the server side in `packages/server/src/measure/`, the app side in `MeasureTool.tsx` and `MeasureSheet.tsx`. There is no separate measurements card: a checklist item that takes a measurement (found by its title, `measureKeysForItem`) shows the ways to fill it right at the field: Take photo, Type, Voice and, for the roof, Measure by location.
 
 | Way | How it works | Needs |
 | --- | --- | --- |

@@ -10,7 +10,7 @@ import { Icon, Spinner } from "./Icon";
  *
  * Without a connection the recording is kept on the phone and sent later. `onError` then gets a line saying so.
  */
-export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId: string; itemId: string; onSent: (heard: string, answer: string | null) => void; onError: (message: string) => void }) {
+export function VoiceNoteButton({ visitId, itemId, label = "Say it", onSent, onError }: { visitId: string; itemId: string; label?: string; onSent: (heard: string, answer: string | null) => void; onError: (message: string) => void }) {
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const [seconds, setSeconds] = useState(0);
   const recording = useRef<WavRecording | null>(null);
@@ -61,7 +61,7 @@ export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId:
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${state === "recording" ? "bg-rose-600 text-white" : "bg-white text-zinc-800 ring-1 ring-inset ring-zinc-300 hover:bg-zinc-50"}`}
     >
       {state === "sending" ? <Spinner /> : <Icon name={state === "recording" ? "stop" : "mic"} />}
-      {state === "recording" ? `Stop, 0:${String(seconds).padStart(2, "0")}` : state === "sending" ? "Listening" : "Say it"}
+      {state === "recording" ? `Stop, 0:${String(seconds).padStart(2, "0")}` : state === "sending" ? "Listening" : label}
     </button>
   );
 }

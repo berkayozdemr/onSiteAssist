@@ -56,6 +56,7 @@ export function MeasureTool({
   photoId,
   photo,
   existing,
+  initialKey,
   onClose,
   onSaved,
 }: {
@@ -64,11 +65,13 @@ export function MeasureTool({
   photo: PhotoRecord | undefined;
   /** An earlier measurement in this photo, to adjust. */
   existing?: Measurement;
+  /** The value to measure, when the tool was opened from a checklist item. It also keeps the AI's guess from changing it. */
+  initialKey?: MeasureKey;
   onClose: () => void;
   onSaved: (result: SaveMeasurementResult) => void;
 }) {
   const earlier = existing?.source.method === "photo_reference" && existing.source.reference && existing.source.line ? existing.source : null;
-  const [key, setKey] = useState<MeasureKey>(existing?.key ?? TARGET_BY_CATEGORY[photo?.category ?? "other"] ?? "narrowest_passage_width_cm");
+  const [key, setKey] = useState<MeasureKey>(existing?.key ?? initialKey ?? TARGET_BY_CATEGORY[photo?.category ?? "other"] ?? "narrowest_passage_width_cm");
   const [kind, setKind] = useState<ReferenceKind>((earlier?.reference?.kind as ReferenceKind | undefined) ?? "folding_rule");
   const [customCm, setCustomCm] = useState(earlier?.reference && earlier.reference.kind === "custom" ? String(earlier.reference.lengthCm) : "");
   const [lines, setLines] = useState<Lines>(earlier ? { reference: earlier.reference!.line, line: earlier.line! } : DEFAULT_LINES);
@@ -95,7 +98,7 @@ export function MeasureTool({
         if (cancelled || touched.current) return;
         setFound(proposal.fromModel ? { reference: proposal.reference !== null, line: proposal.line !== null } : null);
         setNote(proposal.note || null);
-        if (proposal.key && MEASURE_TARGETS[proposal.key].fromPhoto) setKey(proposal.key);
+        if (!initialKey && proposal.key && MEASURE_TARGETS[proposal.key].fromPhoto) setKey(proposal.key);
         if (proposal.reference) setKind(proposal.reference.kind);
         setLines((current) => ({ reference: proposal.reference?.line ?? current.reference, line: proposal.line ?? current.line }));
         if (proposal.reference && proposal.line) setPlacedBy("ai");
