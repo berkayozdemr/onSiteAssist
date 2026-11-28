@@ -1,0 +1,344 @@
+import { HomeownerRequestViewSchema, NameplateCheckSchema, OutreachReplySchema, VoiceNoteReplySchema, type Fact } from "@onsite/shared";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createPartnerRoutes } from "./partnerRoutes";
+import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "./testing/fakes";
+import { clearSpeechCache } from "./voice/speech";
+import { clearRuleSourceMemory } from "./weblookup/ruleSources";
+
+type Options = Parameters<typeof fakeDeps>[0];
+
+/** The partner routes on a bare app, wired like index.ts. */
+function setup(options: Options = {}) {
+  const deps = fakeDeps(options);
+  const routes = createPartnerRoutes(deps);
+  const app = new Hono();
+  app.post("/api/visits/:id/outreach", routes.outreach);
+  app.get("/api/h/:token", routes.homeownerView);
+  app.post("/api/h/:token/photo", routes.homeownerPhoto);
+  app.post("/api/h/:token/answer", routes.homeownerAnswer);
+  app.on(["GET", "POST"], "/webhooks/vonage/inbound", routes.vonageInbound);
+  app.on(["GET", "POST"], "/webhooks/vonage/status", routes.vonageStatus);
+  app.post("/api/visits/:id/voice-notes", routes.voiceNote);
+  app.get("/api/camera/speech", routes.cameraSpeech);
+  app.get("/api/rule-sources", routes.ruleSources);
+  app.post("/api/visits/:id/nameplate-check", routes.nameplateCheck);
+  const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  return { ...deps, app, post };
+}
+
+const vonageAccepts = (call: FetchCall) =>
+  call.url.includes("rest.nexmo.com") ? jsonResponse({ messages: [{ status: "0", "message-id": "vonage_1" }] }) : new Response("unexpected", { status: 500 });
+
+const smsText = (calls: FetchCall[]) => (calls.find((call) => call.url.includes("rest.nexmo.com"))?.init.body as URLSearchParams).get("text") ?? "";
+
+beforeEach(() => {
+  clearSpeechCache();
+  clearRuleSourceMemory();
+});
+
+describe("homeowner loop", () => {
+  it("drafts without sending, then sends the edited text with the upload link on an explicit send", async () => {
+    const t = setup({ fetch: vonageAccepts, gemini: () => ({ message: "Could you tell us the date of birth of the contract holder? You can simply reply to this SMS." }) });
+    const { freetextItem } = await seedVisit(t.store);
+
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id })).json());
+    expect(drafted.request.status).toBe("draft");
+    expect(drafted.request.message).toContain("date of birth");
+    expect(drafted.uploadUrl).toBe(`https://copilot.example/h/${drafted.request.token}`);
+    expect(t.calls).toHaveLength(0);
+    // A draft's link does not work yet.
+    expect((await t.app.request(`/api/h/${drafted.request.token}`)).status).toBe(410);
+
+    const sent = OutreachReplySchema.parse(
+      await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true, message: "When was the contract holder born?" })).json(),
+    );
+    expect(sent.request).toMatchObject({ status: "sent", vonageMessageId: "vonage_1", homeownerPhone: "491701234567" });
+    expect(smsText(t.calls)).toBe(`When was the contract holder born?\n${drafted.uploadUrl}`);
+
+    // A second tap does not text the homeowner again.
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).status).toBe(409);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it("falls back to a fixed text when Gemini is not available", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id })).json());
+    expect(drafted.request.message).toContain(slot.title);
+  });
+
+  it("turns an SMS reply into a transcript segment and a homeowner fact, and closes the request", async () => {
+    const t = setup({
+      fetch: vonageAccepts,
+      gemini: (request) =>
+        request.step === "outreach" && request.prompt.includes("Message from the homeowner")
+          ? {
+              facts: [
+                { key: "customer_date_of_birth", value: "1962-03-15", quote: "15 March 1962", certainty: "measured", confidence: 0.95 },
+                { key: "not_a_key", value: "x", quote: "15 March 1962", certainty: "stated", confidence: 1 },
+                { key: "heating_fuel", value: "gas", quote: "we heat with gas", certainty: "stated", confidence: 1 },
+              ],
+            }
+          : { message: "When was the contract holder born? Simply reply to this SMS." },
+    });
+    const { freetextItem } = await seedVisit(t.store);
+    const { request } = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id, send: true })).json());
+
+    const inbound = await t.app.request("/webhooks/vonage/inbound", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ msisdn: "491701234567", to: "4915700000000", messageId: "in_1", text: "It's 15 March 1962", type: "text" }),
+    });
+    expect(inbound.status).toBe(200);
+
+    expect(await t.store.listSegments(VISIT_ID)).toEqual([
+      { visitId: VISIT_ID, segmentIndex: 0, speaker: "Homeowner (SMS)", speakerRole: "homeowner", text: "It's 15 March 1962", timeSeconds: null, origin: "sms" },
+    ]);
+    // Unknown keys and quotes that are not in the reply are dropped. A homeowner never counts as "measured".
+    const facts = await t.store.listFacts(VISIT_ID);
+    expect(facts).toHaveLength(1);
+    expect(facts[0]).toMatchObject({
+      key: "customer_date_of_birth",
+      value: "1962-03-15",
+      source: { type: "transcript", segmentIndex: 0, quote: "15 March 1962", speakerRole: "homeowner", certainty: "stated", origin: "sms" },
+    });
+    expect((await t.store.findOutreach({ requestId: request.requestId }))[0]?.status).toBe("answered");
+    // One-time: the link is dead and a second SMS matches nothing.
+    expect((await t.app.request(`/api/h/${request.token}`)).status).toBe(410);
+    await t.app.request("/webhooks/vonage/inbound?msisdn=491701234567&messageId=in_2&text=again");
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(1);
+  });
+
+  it("keeps the reply as a segment even when no facts can be taken", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { freetextItem } = await seedVisit(t.store);
+    await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id, send: true });
+    // Vonage may also call with GET and a query string.
+    const inbound = await t.app.request("/webhooks/vonage/inbound?msisdn=491701234567&to=49157&messageId=in_1&text=1962");
+    expect(inbound.status).toBe(200);
+    expect((await t.store.listSegments(VISIT_ID))[0]?.text).toBe("1962");
+    expect(await t.store.listFacts(VISIT_ID)).toEqual([]);
+  });
+
+  it("serves the upload page its question and stores the homeowner's photo for the slot", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const { request } = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id, send: true })).json());
+
+    const view = HomeownerRequestViewSchema.parse(await (await t.app.request(`/api/h/${request.token}`)).json());
+    expect(view).toMatchObject({ kind: "photo", slotTitle: slot.title, question: request.message });
+
+    const text = new FormData();
+    text.set("photo", new File(["not a photo"], "note.txt", { type: "text/plain" }));
+    expect((await t.app.request(`/api/h/${request.token}/photo`, { method: "POST", body: text })).status).toBe(415);
+
+    const form = new FormData();
+    form.set("photo", new File([new Uint8Array([255, 216, 255, 224])], "box.jpg", { type: "image/jpeg" }));
+    expect((await t.app.request(`/api/h/${request.token}/photo`, { method: "POST", body: form })).status).toBe(200);
+
+    const [photo] = await t.store.listPhotos(VISIT_ID);
+    expect(photo).toMatchObject({ origin: "homeowner", mimeType: "image/jpeg", fileName: "box.jpg", category: null });
+    expect((await t.partners.storage.get(photo!.filePath)).data).toEqual(new Uint8Array([255, 216, 255, 224]));
+    expect((await t.store.findOutreach({ requestId: request.requestId }))[0]?.status).toBe("answered");
+    expect((await t.app.request(`/api/h/${request.token}/photo`, { method: "POST", body: form })).status).toBe(410);
+  });
+
+  it("follows the delivery receipt and never reopens an answered request", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { freetextItem } = await seedVisit(t.store);
+    const { request } = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id, send: true })).json());
+    const status = (value: string) =>
+      t.app.request("/webhooks/vonage/status", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ msisdn: "491701234567", messageId: "vonage_1", status: value, "err-code": "0" }),
+      });
+    const current = async () => (await t.store.findOutreach({ requestId: request.requestId }))[0]?.status;
+
+    expect((await status("delivered")).status).toBe(200);
+    expect(await current()).toBe("delivered");
+    await t.post(`/api/h/${request.token}/answer`, { text: "1962" });
+    expect(await current()).toBe("answered");
+    await status("failed");
+    expect(await current()).toBe("answered");
+  });
+
+  it("records a failed send, reports why, and rejects expired links and unknown visits", async () => {
+    const t = setup({ fetch: () => jsonResponse({ messages: [{ status: "29", "error-text": "Non White-listed Destination" }] }) });
+    const { freetextItem } = await seedVisit(t.store);
+    const failed = await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id, send: true });
+    expect(failed.status).toBe(502);
+    expect(((await failed.json()) as { message: string }).message).toContain("Non White-listed Destination");
+    const [request] = await t.store.listOutreach(VISIT_ID);
+    expect(request?.status).toBe("failed");
+
+    await t.store.insert("outreach", [{ ...request!, status: "sent", expiresAt: "2026-01-01T00:00:00.000Z" }]);
+    expect((await t.app.request(`/api/h/${request!.token}`)).status).toBe(410);
+    expect((await t.post("/api/visits/v_missing/outreach", { itemId: freetextItem.id })).status).toBe(404);
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: "nope" })).status).toBe(404);
+  });
+
+  it("does not send when the visit has no phone number", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { freetextItem } = await seedVisit(t.store, null);
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id, send: true })).status).toBe(400);
+    expect(t.calls).toHaveLength(0);
+  });
+
+  it("rejects webhooks with a wrong signature when a secret is set", async () => {
+    const t = setup({ env: { VONAGE_SIGNATURE_SECRET: "s3cret" } });
+    const inbound = await t.app.request("/webhooks/vonage/inbound?msisdn=491701234567&messageId=in_1&text=hi&sig=00000000000000000000000000000000");
+    expect(inbound.status).toBe(401);
+  });
+});
+
+describe("voice", () => {
+  const speech = (text: string) => (call: FetchCall) =>
+    call.url.includes("/post/speech/asr") ? new Response(JSON.stringify({ type: "text", text }) + "\n") : new Response(new Uint8Array([1, 2, 3, 4]));
+  const note = (type = "audio/wav", itemId?: string) => {
+    const form = new FormData();
+    form.set("audio", new File([new Uint8Array([1, 2, 3])], "note.wav", { type }));
+    if (itemId) form.set("itemId", itemId);
+    return { method: "POST", body: form };
+  };
+
+  it("turns a voice note into a consultant fact with the measured value", async () => {
+    const t = setup({
+      fetch: speech("Door is 71 wide, beam at 1.85."),
+      gemini: () => ({
+        facts: [
+          { key: "narrowest_passage_width_cm", value: "71", quote: "Door is 71 wide", certainty: "measured", confidence: 0.9 },
+          { key: "lowest_passage_height_cm", value: "one eighty five", quote: "beam at 1.85", certainty: "measured", confidence: 0.9 },
+        ],
+      }),
+    });
+    const { freetextItem } = await seedVisit(t.store);
+    const response = await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", freetextItem.id));
+    const reply = VoiceNoteReplySchema.parse(await response.json());
+
+    expect(reply.text).toBe("Door is 71 wide, beam at 1.85.");
+    // The badly written number is dropped. The pipeline is not built yet, so no run starts.
+    expect(reply.facts.map((fact: Fact) => `${fact.key}=${fact.value}`)).toEqual(["narrowest_passage_width_cm=71"]);
+    expect(reply.facts[0]?.source).toMatchObject({ type: "transcript", speakerRole: "consultant", certainty: "measured", origin: "voice_note" });
+    expect(reply.runStarted).toBe(false);
+    expect((await t.store.listSegments(VISIT_ID))[0]).toMatchObject({ speakerRole: "consultant", origin: "voice_note" });
+    expect(t.gemini.requests[0]?.prompt).toContain(freetextItem.title);
+  });
+
+  it("refuses formats Gradium cannot read and recordings without speech", async () => {
+    const t = setup({ fetch: speech("") });
+    await seedVisit(t.store);
+    expect((await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/webm"))).status).toBe(415);
+    expect((await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note())).status).toBe(422);
+    expect(await t.store.listSegments(VISIT_ID)).toEqual([]);
+  });
+
+  it("speaks a camera hint as WAV and asks Gradium only once per sentence", async () => {
+    const t = setup({ fetch: speech("") });
+    const first = await t.app.request("/api/camera/speech?hint=open_cover");
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-type")).toBe("audio/wav");
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+    await t.app.request("/api/camera/speech?text=Open%20the%20cover.");
+    expect(t.calls).toHaveLength(1);
+    expect(JSON.parse(String(t.calls[0]?.init.body)).text).toBe("Open the cover.");
+    expect((await t.app.request("/api/camera/speech?hint=nonsense")).status).toBe(400);
+  });
+
+  it("answers 503 when Gradium has no key, so the camera stays silent", async () => {
+    const t = setup({ env: { GRADIUM_API_KEY: "" } });
+    expect((await t.app.request("/api/camera/speech?hint=ok")).status).toBe(503);
+  });
+});
+
+describe("web lookups", () => {
+  const fact = (key: Fact["key"], value: string, source: Fact["source"], factId: string): Fact => ({
+    factId,
+    visitId: VISIT_ID,
+    key,
+    value,
+    confidence: 0.9,
+    source,
+    supersedes: null,
+    createdAt: "2026-11-28T16:00:00.000Z",
+  });
+  const nameplate = [
+    fact("heating_brand", "Viessmann", { type: "photo", photoId: "p_1" }, "f_1"),
+    fact("heating_model", "Vitola 200", { type: "photo", photoId: "p_1" }, "f_2"),
+  ];
+  const said = (value: string) =>
+    fact("heating_fuel", value, { type: "transcript", segmentIndex: 3, quote: "we heat with it", speakerRole: "homeowner", certainty: "stated", origin: "meeting" }, "f_3");
+  const oilResults = () =>
+    jsonResponse({
+      results: [
+        { title: "Viessmann Vitola 200 Öl-Heizkessel Datenblatt", url: "https://example.com/vitola-200.pdf", content: "Niedertemperatur Ölkessel", score: 0.9 },
+        { title: "Vitola 200", url: "https://example.com/shop", content: "Der Vitola 200 ist ein Heizöl Kessel mit 18 bis 63 kW.", score: 0.8 },
+        { title: "Gasbrennwert Therme anderer Hersteller", url: "https://example.com/other", content: "Gastherme", score: 0.5 },
+      ],
+    });
+  const check = async (t: ReturnType<typeof setup>) => NameplateCheckSchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/nameplate-check`, {})).json());
+
+  it("stores a web fact that contradicts what the homeowner said, and searches only once", async () => {
+    const t = setup({ fetch: oilResults });
+    await seedVisit(t.store);
+    await t.store.insert("facts", [...nameplate, said("gas")]);
+
+    const result = await check(t);
+    expect(result).toMatchObject({ verdict: "contradicts", brand: "Viessmann", model: "Vitola 200", webFuel: "oil", sourceUrl: "https://example.com/vitola-200.pdf" });
+    expect(result.fact).toMatchObject({ key: "heating_fuel", value: "oil", source: { type: "web", url: "https://example.com/vitola-200.pdf", fromPhotoId: "p_1" } });
+
+    const again = await check(t);
+    expect(again.fact?.factId).toBe(result.fact?.factId);
+    expect((await t.store.listFacts(VISIT_ID)).filter((f) => f.source.type === "web")).toHaveLength(1);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it("confirms when the web agrees", async () => {
+    const t = setup({ fetch: oilResults });
+    await seedVisit(t.store);
+    await t.store.insert("facts", [...nameplate, said("oil")]);
+    expect((await check(t)).verdict).toBe("confirms");
+  });
+
+  it("stores nothing when the web is the only source: a web fact never fills alone", async () => {
+    const t = setup({ fetch: oilResults });
+    await seedVisit(t.store);
+    await t.store.insert("facts", nameplate);
+    expect(await check(t)).toMatchObject({ verdict: "no_other_evidence", webFuel: "oil", fact: null });
+    expect(await t.store.listFacts(VISIT_ID)).toHaveLength(2);
+  });
+
+  it("reports no nameplate, unclear results and a missing key without failing", async () => {
+    const unclear = setup({ fetch: () => jsonResponse({ results: [{ title: "Vitola 200", url: "https://example.com/a", content: "Ölkessel", score: 1 }] }) });
+    await seedVisit(unclear.store);
+    expect((await check(unclear)).verdict).toBe("no_nameplate");
+    await unclear.store.insert("facts", [...nameplate, said("gas")]);
+    expect((await check(unclear)).verdict).toBe("inconclusive");
+
+    const noKey = setup({ env: { TAVILY_API_KEY: "" } });
+    await seedVisit(noKey.store);
+    await noKey.store.insert("facts", [...nameplate, said("gas")]);
+    expect((await check(noKey)).verdict).toBe("unavailable");
+  });
+
+  it("looks up one link per rule once, saves it, and reads it from the table afterwards", async () => {
+    const t = setup({ fetch: (call) => jsonResponse({ results: [{ title: "Guidance", url: `https://guidance.example/${encodeURIComponent(JSON.parse(String(call.init.body)).query).slice(0, 12)}`, content: "", score: 1 }] }) });
+    const first = (await (await t.app.request("/api/rule-sources")).json()) as { sources: { topic: string; url: string }[] };
+    expect(first.sources).toHaveLength(10);
+    expect(first.sources.map((source) => source.topic)).toContain("possible_asbestos");
+    expect(t.calls).toHaveLength(10);
+    expect((await t.store.getWebLookup("rule:possible_asbestos"))?.resultsJson).toContain("guidance.example");
+
+    // A fresh server copy has no memory but finds the saved rows.
+    clearRuleSourceMemory();
+    await t.app.request("/api/rule-sources");
+    expect(t.calls).toHaveLength(10);
+  });
+
+  it("without Tavily only offers the one link that is known to be right", async () => {
+    const t = setup({ env: { TAVILY_API_KEY: "" } });
+    const reply = (await (await t.app.request("/api/rule-sources")).json()) as { sources: { topic: string; url: string }[] };
+    expect(reply.sources).toEqual([{ topic: "grid_fee_14a", url: "https://www.gesetze-im-internet.de/enwg_2005/__14a.html", title: "§ 14a EnWG, Gesetze im Internet" }]);
+  });
+});
