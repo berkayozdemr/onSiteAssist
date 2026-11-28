@@ -1,0 +1,200 @@
+{
+  "meetingName": "Site visit visit-14",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Guten Tag, Frau Brinkmann. Felix Aydin von Sonnwerk, wir hatten telefoniert."
+    },
+    {
+      "timeSeconds": 9.53,
+      "speaker": "Speaker 2",
+      "text": "Guten Tag, kommen Sie rein. Die Schuhe können Sie anlassen."
+    },
+    {
+      "timeSeconds": 14.84,
+      "speaker": "Speaker 1",
+      "text": "Danke. Sie möchten eine PV-Anlage und eine Wärmepumpe, richtig?"
+    },
+    {
+      "timeSeconds": 20.44,
+      "speaker": "Speaker 2",
+      "text": "Genau. Photovoltaik aufs Dach und die alte Gasheizung soll raus, dafür eine Wärmepumpe."
+    },
+    {
+      "timeSeconds": 27.76,
+      "speaker": "Speaker 1",
+      "text": "Wie groß soll die Anlage werden?"
+    },
+    {
+      "timeSeconds": 31.14,
+      "speaker": "Speaker 2",
+      "text": "Mein Schwager meint, so zwölf Kilowatt Peak. Zwölf kWp, wenn das aufs Dach passt."
+    },
+    {
+      "timeSeconds": 38.03,
+      "speaker": "Speaker 1",
+      "text": "Und wann soll das Ganze umgesetzt werden?"
+    },
+    {
+      "timeSeconds": 42.06,
+      "speaker": "Speaker 2",
+      "text": "Im Frühjahr. Also in etwa fünf Monaten, vorher habe ich das Geld nicht zusammen."
+    },
+    {
+      "timeSeconds": 48.87,
+      "speaker": "Speaker 1",
+      "text": "Haben Sie schon ein anderes Angebot?"
+    },
+    {
+      "timeSeconds": 52.54,
+      "speaker": "Speaker 2",
+      "text": "Nein, noch keins. Sie sind die Ersten."
+    },
+    {
+      "timeSeconds": 56.36,
+      "speaker": "Speaker 1",
+      "text": "Das Haus gehört Ihnen und Sie wohnen selbst hier?"
+    },
+    {
+      "timeSeconds": 60.96,
+      "speaker": "Speaker 2",
+      "text": "Ja, mir gehört das Haus und ich wohne hier, seit einundzwanzig Jahren."
+    },
+    {
+      "timeSeconds": 67.06,
+      "speaker": "Speaker 1",
+      "text": "Steht das Gebäude unter Denkmalschutz?"
+    },
+    {
+      "timeSeconds": 70.87,
+      "speaker": "Speaker 2",
+      "text": "Nein, kein Denkmalschutz."
+    },
+    {
+      "timeSeconds": 73.76,
+      "speaker": "Speaker 1",
+      "text": "Gut. Das Dach habe ich mir vom Dachfenster aus angesehen. Das sind Biberschwanzziegel, Dachneigung fünfundvierzig Grad."
+    },
+    {
+      "timeSeconds": 83.36,
+      "speaker": "Speaker 2",
+      "text": "Wenn Sie das sagen."
+    },
+    {
+      "timeSeconds": 85.81,
+      "speaker": "Speaker 1",
+      "text": "Ein Gerüst kann man rundherum stellen?"
+    },
+    {
+      "timeSeconds": 89.63,
+      "speaker": "Speaker 2",
+      "text": "Ja, ein Gerüst ist kein Problem, vorne und hinten ist Platz."
+    },
+    {
+      "timeSeconds": 95.01,
+      "speaker": "Speaker 1",
+      "text": "Gibt es schon eine PV-Anlage, ein Balkonkraftwerk oder Solarthermie?"
+    },
+    {
+      "timeSeconds": 100.97,
+      "speaker": "Speaker 2",
+      "text": "Nein, nichts davon. Keine PV, keine Solarthermie."
+    },
+    {
+      "timeSeconds": 105.57,
+      "speaker": "Speaker 1",
+      "text": "Dann zum Zählerschrank im Keller. Das ist noch ein Holzbrett mit Schraubsicherungen, und es hängen zwei Zähler drauf."
+    },
+    {
+      "timeSeconds": 115.03,
+      "speaker": "Speaker 2",
+      "text": "Der zweite war für die Nachtspeicheröfen, die gibt es schon lange nicht mehr."
+    },
+    {
+      "timeSeconds": 121.63,
+      "speaker": "Speaker 1",
+      "text": "Der Zählerschrank muss komplett erneuert werden, das sage ich Ihnen gleich. Und die zwei Zähler legen wir dabei zu einem zusammen."
+    },
+    {
+      "timeSeconds": 132.01,
+      "speaker": "Speaker 2",
+      "text": "Das habe ich befürchtet."
+    },
+    {
+      "timeSeconds": 134.83,
+      "speaker": "Speaker 1",
+      "text": "Die Hauptsicherung habe ich am Hausanschlusskasten abgelesen: drei mal fünfundzwanzig Ampere."
+    },
+    {
+      "timeSeconds": 142.57,
+      "speaker": "Speaker 2",
+      "text": "Reicht das?"
+    },
+    {
+      "timeSeconds": 144.46,
+      "speaker": "Speaker 1",
+      "text": "Mit Wärmepumpe wird das knapp, das muss der Netzbetreiber wahrscheinlich verstärken."
+    },
+    {
+      "timeSeconds": 151.56,
+      "speaker": "Speaker 1",
+      "text": "Wie machen Sie Ihr Warmwasser?"
+    },
+    {
+      "timeSeconds": 154.8,
+      "speaker": "Speaker 2",
+      "text": "Über Durchlauferhitzer. Einer im Bad und einer in der Küche. Einen Speicher gibt es nicht."
+    },
+    {
+      "timeSeconds": 162.33,
+      "speaker": "Speaker 1",
+      "text": "Also kein Warmwasserspeicher. Den brauchen wir mit der Wärmepumpe dann neu."
+    },
+    {
+      "timeSeconds": 168.79,
+      "speaker": "Speaker 1",
+      "text": "Die Kellertür habe ich gemessen: zweiundsiebzig Zentimeter breit und eins fünfundachtzig hoch."
+    },
+    {
+      "timeSeconds": 176.6,
+      "speaker": "Speaker 2",
+      "text": "Die war schon immer eng."
+    },
+    {
+      "timeSeconds": 179.41,
+      "speaker": "Speaker 1",
+      "text": "Das wird eng für das Innengerät, das schaut sich unser Planer an."
+    },
+    {
+      "timeSeconds": 185.16,
+      "speaker": "Speaker 1",
+      "text": "Draußen bleibt für das Außengerät nur der Gang neben dem Haus. Von dort sind es knapp vier Meter bis zur Hauswand vom Nachbarn."
+    },
+    {
+      "timeSeconds": 195.33,
+      "speaker": "Speaker 2",
+      "text": "Die Nachbarn sind zum Glück nett."
+    },
+    {
+      "timeSeconds": 198.79,
+      "speaker": "Speaker 1",
+      "text": "Für die Anmeldung beim Netzbetreiber brauche ich noch Ihr Geburtsdatum."
+    },
+    {
+      "timeSeconds": 204.96,
+      "speaker": "Speaker 2",
+      "text": "Vierzehnter März neunzehnhundertachtundsiebzig."
+    },
+    {
+      "timeSeconds": 209.41,
+      "speaker": "Speaker 1",
+      "text": "Danke, Frau Brinkmann. Dann mache ich jetzt noch die Fotos und Sie bekommen nächste Woche das Angebot."
+    },
+    {
+      "timeSeconds": 217.8,
+      "speaker": "Speaker 2",
+      "text": "Vielen Dank, Herr Aydin."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "visitId": "visit-12",
+  "title": "Numbers spoken vaguely: -ish, a couple of, between this and that",
+  "profile": "A relaxed retired couple who never give a plain number. Eight and a half-ish kilowatt peak, a battery of ten-ish kilowatt hours, a quarter of a year or so, forty to forty-five degrees, a door that is eighty-ish, a neighbour six or seven metres beyond a fence that is a couple of metres away, a main fuse of three times thirty-five \"I believe\", and a date of birth given as the seventh of the eleventh, fifty-eight. Every one of these has to land in the right option or as the right number, and the two that are on the risky side of a threshold must raise their flag.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner",
+    "Speaker 3": "wife of the homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "vague_size",
+      "description": "\"Between eight and nine, call it eight and a half\": the 7-10 kWp option."
+    },
+    {
+      "id": "vague_battery",
+      "description": "\"Ten-ish kilowatt hours, maybe a touch more\": 10."
+    },
+    {
+      "id": "vague_timing",
+      "description": "\"In a quarter of a year or so\": in 2-3 months."
+    },
+    {
+      "id": "vague_pitch",
+      "description": "\"Forty, forty-five degrees, something like that\": a number in that range."
+    },
+    {
+      "id": "vague_door",
+      "description": "\"Eighty-ish, give or take\", a guess by the owner: 80 as the answer or a human check."
+    },
+    {
+      "id": "vague_distance",
+      "description": "A couple of metres to the fence plus six or seven to the house, \"call it eight or nine\": the 5-10 m option, and the neighbour flag fires."
+    },
+    {
+      "id": "vague_fuse",
+      "description": "\"Three times thirty-five, I believe\" with a heat pump planned: the weak main fuse flag fires."
+    },
+    {
+      "id": "spoken_date",
+      "description": "\"The seventh of the eleventh, fifty-eight\": 7 November 1958."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1201.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+      "shows": "House from the street",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1204.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_dick59dick59dick.jpeg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1207.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "shows": "Wall-hung gas boiler with a separate hot water tank",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1210.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "shows": "Lawn along the house wall by the cellar window",
+      "quality": "ok"
+    }
+  ]
+}
