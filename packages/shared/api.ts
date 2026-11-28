@@ -2,6 +2,7 @@
  * What the visit routes answer with. Used by the server (packages/server/src/visits) and the checklist app.
  *
  *   POST  /api/visits                      CreateVisitBody in, VisitSummary out
+ *   GET   /api/address/search?q=           AddressSearchReply out (address.ts)
  *   GET   /api/visits                      VisitSummary[]
  *   GET   /api/visits/:id                  VisitDetail
  *   POST  /api/visits/:id/photos           multipart field "photos" (many files), UploadPhotosResult out
@@ -14,6 +15,7 @@
  *   POST  /api/visits/:id/reopen           VisitClosure out
  */
 import { z } from "zod";
+import { VisitAddressSchema } from "./address";
 import { MeasurementSchema } from "./measure";
 import { FeasibilitySchema } from "./feasibility";
 import { VisitClosureSchema } from "./leaveGate";
@@ -37,6 +39,8 @@ export const CreateVisitBodySchema = z.object({
   /** Shown in the visit list, for example the customer's name or the address. */
   name: z.string().trim().max(120).optional(),
   homeownerPhone: z.string().trim().max(40).optional(),
+  /** The house the visit is at, as picked from the address search (see address.ts). */
+  address: VisitAddressSchema.optional(),
   /** True loads the sample visit (photos, transcript and facts from the shared fixtures) instead of an empty one. */
   sample: z.boolean().optional(),
   /** A checklist template in Reonic's format. Left out, the example checklist is used. */
@@ -59,6 +63,8 @@ export type StatusCounts = z.infer<typeof StatusCountsSchema>;
 export const VisitSummarySchema = z.object({
   visitId: VisitIdSchema,
   name: z.string(),
+  /** Null or absent for a visit created without an address. */
+  address: VisitAddressSchema.nullable().optional(),
   createdAt: TimestampSchema,
   isSample: z.boolean(),
   photoCount: z.number().int(),

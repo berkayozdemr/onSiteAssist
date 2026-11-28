@@ -1,5 +1,5 @@
-import { FACT_KEYS, MEASURE_TARGETS, measureUnit, type Measurement, type MeasureKey, type PhotoRecord, type RoofData, type SaveMeasurementResult } from "@onsite/shared";
-import { useState } from "react";
+import { FACT_KEYS, MEASURE_TARGETS, formatAddress, measureUnit, type Measurement, type MeasureKey, type PhotoRecord, type RoofData, type SaveMeasurementResult, type VisitAddress } from "@onsite/shared";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { lookupRoof, saveMeasurement } from "../api";
 import { Icon, Spinner } from "./Icon";
@@ -25,6 +25,7 @@ export type MeasureAsk = {
  */
 export function MeasureSheet({
   visitId,
+  visitAddress,
   ask,
   photos,
   measurements,
@@ -33,6 +34,8 @@ export function MeasureSheet({
   onClose,
 }: {
   visitId: string;
+  /** The address picked when the visit was created. With it the roof is looked up without the phone's position. */
+  visitAddress?: VisitAddress | null;
   ask: MeasureAsk;
   photos: PhotoRecord[];
   measurements: Measurement[];
@@ -77,7 +80,7 @@ export function MeasureSheet({
   if (ask.mode === "location") {
     return (
       <Sheet title="Measure by location" subtitle="Roof pitch, direction, area and how many modules fit, from aerial data" onClose={onClose}>
-        <RoofLookup visitId={visitId} onSaved={(result) => onSaved(result, "Roof data saved. The checklist is being updated.")} />
+        <RoofLookup visitId={visitId} visitAddress={visitAddress ?? null} onSaved={(result) => onSaved(result, "Roof data saved. The checklist is being updated.")} />
       </Sheet>
     );
   }
@@ -90,13 +93,15 @@ export function MeasureSheet({
 
 const ORIENTATION_TEXT = (value: string) => value.replaceAll("_", " ");
 
-function RoofLookup({ visitId, onSaved }: { visitId: string; onSaved: (result: SaveMeasurementResult) => void }) {
-  const [address, setAddress] = useState("");
-  const [busy, setBusy] = useState<null | "position" | "address" | "save">(null);
-  const [error, setError] = useState<string | null>(null);
-  const [found, setFound] = useState<{ roof: RoofData; asked: { latitude: number; longitude: number } | { address: string } } | null>(null);
+type RoofAsk = { latitude: number; longitude: number } | { address: string } | { visitAddress: true };
 
-  const look = async (asked: { latitude: number; longitude: number } | { address: string }, how: "position" | "address") => {
+function RoofLookup({ visitId, visitAddress, onSaved }: { visitId: string; visitAddress: VisitAddress | null; onSaved: (result: SaveMeasurementResult) => void }) {
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState<null | "visit" | "position" | "address" | "save">(null);
+  const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState<{ roof: RoofData; asked: RoofAsk } | null>(null);
+
+  const look = async (asked: RoofAsk, how: "visit" | "position" | "address") => {
     setBusy(how);
     setError(null);
     try {
@@ -107,6 +112,11 @@ function RoofLookup({ visitId, onSaved }: { visitId: string; onSaved: (result: S
     }
     setBusy(null);
   };
+
+  // The visit already knows the house: the roof is looked up on opening, with nothing to type or tap.
+  useEffect(() => {
+    if (visitAddress) void look({ visitAddress: true }, "visit");
+  }, []);
 
   const usePosition = () => {
     if (!("geolocation" in navigator)) return setError("This device does not share its position. Type the address instead.");
@@ -148,9 +158,39 @@ function RoofLookup({ visitId, onSaved }: { visitId: string; onSaved: (result: S
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={usePosition} disabled={busy !== null} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-base font-semibold text-white disabled:opacity-40">
-        {busy === "position" ? <Spinner /> : <Icon name="pin" />} Use my position at the house
+      {visitAddress && (
+        <div className="rounded-xl bg-zinc-50 px-3 py-2.5">
+          <p className="flex items-start gap-2 text-base text-ink">
+            <Icon name="pin" className="mt-1 size-4 shrink-0 text-zinc-500" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold uppercase tracking-wide text-zinc-500">Address of the visit</span>
+              <span className="block font-medium">{formatAddress(visitAddress)}</span>
+              {!visitAddress.houseNumber && <span className="block text-sm text-amber-700">No house number, so check it is the right house.</span>}
+            </span>
+          </p>
+          {busy === "visit" ? (
+            <p className="mt-2 flex items-center gap-2 text-sm text-zinc-600">
+              <Spinner /> Looking up the roof
+            </p>
+          ) : (
+            !found && (
+              <button type="button" onClick={() => void look({ visitAddress: true }, "visit")} disabled={busy !== null} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                <Icon name="refresh" /> Try again
+              </button>
+            )
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={usePosition}
+        disabled={busy !== null}
+        className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-base font-semibold disabled:opacity-40 ${visitAddress ? "text-ink ring-1 ring-inset ring-zinc-300" : "bg-ink text-white"}`}
+      >
+        {busy === "position" ? <Spinner /> : <Icon name="pin" />} {visitAddress ? "Use my position at the house instead" : "Use my position at the house"}
       </button>
+      {/* Only a visit created without an address is asked for one here. */}
+      {!visitAddress && (
       <form
         className="flex gap-2"
         onSubmit={(event) => {
@@ -163,6 +203,7 @@ function RoofLookup({ visitId, onSaved }: { visitId: string; onSaved: (result: S
           {busy === "address" ? <Spinner /> : "Search"}
         </button>
       </form>
+      )}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
 
       {roof && (
@@ -183,7 +224,7 @@ function RoofLookup({ visitId, onSaved }: { visitId: string; onSaved: (result: S
           <p className={`flex items-start gap-1.5 text-sm ${roof.distanceM > 30 ? "text-amber-700" : "text-zinc-600"}`}>
             <Icon name={roof.distanceM > 30 ? "alert" : "info"} className="mt-0.5" />
             <span>
-              Building {roof.distanceM} m from {"address" in found.asked ? "the address" : "your position"}
+              Building {roof.distanceM} m from {"latitude" in found.asked ? "your position" : "the address"}
               {roof.imageryYear ? `, imagery from ${roof.imageryYear}` : ""}
               {roof.imageryQuality ? `, quality ${roof.imageryQuality.toLowerCase()}` : ""}.{" "}
               <a href={roof.mapUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">

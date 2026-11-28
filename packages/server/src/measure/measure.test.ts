@@ -198,6 +198,17 @@ describe("roof data", () => {
     const address = await setup({}, (url) => (url.includes("geocode") ? jsonResponse({ status: "OK", results: [{ geometry: { location: { lat: 52.52, lng: 13.405 } } }] }) : jsonResponse(SOLAR_REPLY)));
     expect((await address.post(`/api/visits/${VISIT_ID}/roof-data`, { address: "Musterstr. 1, Berlin" })).status).toBe(200);
     expect((await address.post(`/api/visits/${VISIT_ID}/roof-data`, {})).status).toBe(400);
+    // A visit without an address cannot be looked up by it.
+    expect((await address.post(`/api/visits/${VISIT_ID}/roof-data`, { visitAddress: true })).status).toBe(400);
+  });
+
+  it("uses the position stored with the visit's address, with no geocoding", async () => {
+    const t = await setup();
+    await t.store.insert("visits", [{ ...(await t.store.getVisit(VISIT_ID))!, address: { street: "Musterstr.", houseNumber: "1", postalCode: "10115", city: "Berlin", countryCode: "DE", latitude: 52.52, longitude: 13.405 } }]);
+    const looked = RoofLookupResultSchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/roof-data`, { visitAddress: true })).json());
+    expect(looked.roof.distanceM).toBeLessThan(5);
+    expect(t.solarCalls).toHaveLength(1);
+    expect(t.solarCalls[0]!.url).toContain("location.latitude=52.52&location.longitude=13.405");
 
     const noKey = createRoofDataClient({ apiKey: undefined });
     await expect(noKey.lookup({ latitude: 1, longitude: 1 })).rejects.toMatchObject({ status: 503 });

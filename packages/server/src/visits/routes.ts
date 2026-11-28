@@ -7,6 +7,7 @@ import {
   CreateVisitBodySchema,
   HumanEditSchema,
   SAMPLE_VISIT_ID,
+  addressStreetLine,
   answerKey,
   newId,
   type Answer,
@@ -43,6 +44,8 @@ const badRequest = (c: Context, message: string) => c.json({ error: "bad_request
 
 function visitName(visit: VisitRow): string {
   if (visit.name?.trim()) return visit.name.trim();
+  // No name typed: the house says which visit it is. The full address is shown next to it.
+  if (visit.address) return `${addressStreetLine(visit.address)}, ${visit.address.city}`;
   const date = new Date(visit.createdAt);
   return `Visit of ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}, ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}`;
 }
@@ -75,6 +78,7 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
   return {
     visitId,
     name: visitName(visit),
+    address: visit.address ?? null,
     createdAt: new Date(visit.createdAt).toISOString(),
     isSample: visitId === SAMPLE_VISIT_ID,
     photoCount: photos.length,
@@ -117,6 +121,7 @@ export function createVisitRoutes(deps: Deps) {
       name: body.data.name || null,
       checklistJson: JSON.stringify(checklist),
       homeownerPhone: body.data.homeownerPhone || null,
+      address: body.data.address ?? null,
       createdAt: new Date().toISOString(),
     };
     await store.insert("visits", [visit]);
