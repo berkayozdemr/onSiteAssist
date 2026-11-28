@@ -93,6 +93,7 @@ export function sourceLabel(evidence: Evidence[]): string {
   for (const entry of evidence) {
     if (entry.type === "photo") kinds.add("Photo");
     else if (entry.type === "web") kinds.add("Web source");
+    else if (entry.type === "measurement") kinds.add(entry.method === "manual" ? "Entered on site" : entry.method === "roof_data" ? "Roof data" : "Measured in a photo");
     else kinds.add(entry.speakerRole === "consultant" ? "Consultant said" : entry.speakerRole === "homeowner" ? "Homeowner said" : "Said in the talk");
   }
   return kinds.size ? [...kinds].join(" + ") : "No evidence";

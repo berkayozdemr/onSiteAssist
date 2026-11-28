@@ -1,4 +1,4 @@
-import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, VisitDetail } from "@onsite/shared";
+import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, Measurement, SaveMeasurementResult, VisitDetail } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
@@ -11,6 +11,8 @@ import { Icon, Spinner } from "../components/Icon";
 import { LeaveBar } from "../components/LeaveBar";
 import { ItemCard } from "../components/ItemCard";
 import { Lightbox } from "../components/Lightbox";
+import { MeasurePanel } from "../components/MeasurePanel";
+import { MeasureTool } from "../components/MeasureTool";
 import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
 import { STATUS, StatusBadge, StatusBar } from "../components/StatusBadge";
@@ -55,6 +57,7 @@ export function Checklist() {
   const [filter, setFilter] = useState<Filter>("all");
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [openPhoto, setOpenPhoto] = useState<OpenPhoto>(null);
+  const [measuring, setMeasuring] = useState<{ photoId: string; existing?: Measurement } | null>(null);
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [runId, setRunId] = useState<string | null>(cameraResult?.runId ?? null);
   const [starting, setStarting] = useState(false);
@@ -198,6 +201,17 @@ export function Checklist() {
   };
 
   const onEdit = (itemId: string, edit: HumanEdit) => void withSaving(itemId, () => editItem(visitId, itemId, edit), { kind: "edit", visitId, itemId, edit });
+
+  /** A measurement was stored. The run that brings it into the checklist is followed like a camera photo's. */
+  const onMeasured = (result: SaveMeasurementResult, message: string) => {
+    setMeasuring(null);
+    setToast(result.runId || !visit?.output ? message : "Saved. It shows in the checklist after the next run.");
+    if (result.runId) {
+      setQuietRun(false);
+      setRunId(result.runId);
+    }
+    void reload();
+  };
 
   const onRun = async () => {
     setStarting(true);
@@ -357,6 +371,14 @@ export function Checklist() {
         {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
+
+        <MeasurePanel
+          visitId={visitId}
+          measurements={visit.measurements ?? []}
+          photos={visit.photos}
+          onMeasurePhoto={(photoId, existing) => setMeasuring({ photoId, existing })}
+          onSaved={onMeasured}
+        />
 
         {!output && !running && (
           <p className="px-1 text-sm text-zinc-500">
@@ -526,7 +548,18 @@ export function Checklist() {
           photo={context.photos.get(openPhoto.photoId)}
           onClose={() => setOpenPhoto(null)}
           actions={
-            slotPhoto && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setMeasuring({ photoId: openPhoto.photoId });
+                  setOpenPhoto(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-zinc-100"
+              >
+                <Icon name="ruler" /> Measure in this photo
+              </button>
+              {slotPhoto && (
               <button
                 type="button"
                 onClick={() => {
@@ -543,13 +576,26 @@ export function Checklist() {
               >
                 <Icon name="trash" /> Wrong slot, remove it here
               </button>
-            )
+              )}
+            </>
           }
         />
       )}
 
       {/* While the live coach records, its dock takes the bottom of the screen. The bar is back once it stops. */}
       {!(coach.status === "recording" && coach.visitId === visitId) && <LeaveBar visit={visit} />}
+
+      {measuring && (
+        <MeasureTool
+          key={measuring.photoId}
+          visitId={visitId}
+          photoId={measuring.photoId}
+          photo={context.photos.get(measuring.photoId)}
+          existing={measuring.existing}
+          onClose={() => setMeasuring(null)}
+          onSaved={(result) => onMeasured(result, visit.output ? "Measurement saved. The checklist is being updated." : "Measurement saved. It fills the checklist on the first run.")}
+        />
+      )}
 
       {toast && (
         <div className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">

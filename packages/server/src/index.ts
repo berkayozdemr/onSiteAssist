@@ -16,6 +16,7 @@ import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
 import { errorHandler, requestLogging } from "./httpLog";
 import { liveAudioRoute } from "./live/routes";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
+import { createMeasureRoutes } from "./measure/routes";
 import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
@@ -101,6 +102,12 @@ app.post("/api/visits/:id/finish", leave.finish);
 app.post("/api/visits/:id/reopen", leave.reopen);
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
 app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
+
+// --- measuring: distances from a photo, roof data, values typed in
+const measure = createMeasureRoutes({ config, partners });
+app.post("/api/visits/:id/photos/:photoId/measure", measure.propose);
+app.post("/api/visits/:id/measurements", measure.save);
+app.post("/api/visits/:id/roof-data", measure.roofData);
 
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", partnerRoutes.outreach);

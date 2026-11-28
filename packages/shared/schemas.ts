@@ -219,10 +219,50 @@ export const WebFactSourceSchema = z.object({
   fromPhotoId: PhotoIdSchema.optional(),
 });
 
+/** A point in a photo. x and y run from 0 (left, top) to 1 (right, bottom) of the upright photo. */
+export const PhotoPointSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+export type PhotoPoint = z.infer<typeof PhotoPointSchema>;
+export const PhotoLineSchema = z.object({ a: PhotoPointSchema, b: PhotoPointSchema });
+export type PhotoLine = z.infer<typeof PhotoLineSchema>;
+
+/**
+ * How a measurement was taken.
+ *   photo_reference  two points in a photo, scaled by an object of known size in the same photo
+ *   roof_data        roof geometry from aerial data (Google Solar API) for the building at the visit's location
+ *   manual           the consultant typed the value in on site
+ */
+export const MeasurementMethodSchema = z.enum(["photo_reference", "roof_data", "manual"]);
+export type MeasurementMethod = z.infer<typeof MeasurementMethodSchema>;
+
+/**
+ * A measurement taken with the measuring tool. Everything needed to show and check it again travels with
+ * the fact: the photo, the two lines and the reference object. See measure.ts.
+ */
+export const MeasurementFactSourceSchema = z.object({
+  type: z.literal("measurement"),
+  method: MeasurementMethodSchema,
+  /** How far off the value may be, as a share of the value (0.08 is plus or minus 8 percent). Null for manual values. */
+  tolerance: z.number().min(0).max(1).nullable(),
+  /** photo_reference: the photo that was measured in. */
+  photoId: PhotoIdSchema.optional(),
+  /** photo_reference: the object of known size, for example "Folding rule, fully open", its length and where it is. */
+  reference: z.object({ kind: z.string(), label: z.string(), lengthCm: z.number().positive(), line: PhotoLineSchema }).optional(),
+  /** photo_reference: the measured distance. */
+  line: PhotoLineSchema.optional(),
+  /** photo_reference: who placed the points last. The consultant always confirms before a value is saved. */
+  placedBy: z.enum(["ai", "human"]).optional(),
+  /** roof_data: where the data comes from, to open and check. */
+  url: z.url().optional(),
+  /** One short sentence, for example "Aerial imagery from 2023, quality HIGH, 4 roof faces." */
+  note: z.string().optional(),
+});
+export type MeasurementFactSource = z.infer<typeof MeasurementFactSourceSchema>;
+
 export const FactSourceSchema = z.discriminatedUnion("type", [
   PhotoFactSourceSchema,
   TranscriptFactSourceSchema,
   WebFactSourceSchema,
+  MeasurementFactSourceSchema,
 ]);
 export type FactSource = z.infer<typeof FactSourceSchema>;
 
@@ -373,6 +413,18 @@ export const EvidenceSchema = z.discriminatedUnion("type", [
     type: z.literal("web"),
     url: z.url(),
     title: z.string().optional(),
+    factId: FactIdSchema.optional(),
+    fact: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("measurement"),
+    method: MeasurementMethodSchema,
+    /** One sentence that says how it was measured, for example "Measured in a photo against a folding rule (200 cm), plus or minus 6 percent." */
+    how: z.string(),
+    photoId: PhotoIdSchema.optional(),
+    reference: PhotoLineSchema.optional(),
+    line: PhotoLineSchema.optional(),
+    url: z.url().optional(),
     factId: FactIdSchema.optional(),
     fact: z.string().optional(),
   }),

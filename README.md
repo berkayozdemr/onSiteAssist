@@ -49,6 +49,7 @@ packages/
                            and the pre-visit prep (previsit.ts): the bot asks before the visit
     src/voice/             consultant voice notes and spoken camera hints
     src/weblookup/         guidance link per risk rule, nameplate lookup
+    src/measure/           measuring tool: Gemini proposal for a photo, roof data, measurements stored as facts
     src/partnerRoutes.ts   route handlers of the partners module
     db/schema.sql          ClickHouse tables
   web/
@@ -70,7 +71,7 @@ import { exampleChecklist, sampleFacts, sampleOutput, samplePhotos, sampleProgre
 | Contract | What it is | Produced by |
 | --- | --- | --- |
 | `PhotoRecord` | One photo: file, category, caption, quality, readable text. | Upload, then step 2 |
-| `Fact` | One small claim (`key = value`) with exactly one source: a photo, a transcript segment with an exact quote, or a web page. | Steps 2 and 4 |
+| `Fact` | One small claim (`key = value`) with exactly one source: a photo, a transcript segment with an exact quote, a web page, or a measurement taken on site. | Steps 2 and 4 |
 | `FACT_KEYS` | The only keys a fact may use, with the kind and allowed values of each. | `factKeys.ts` |
 | `FlatChecklist` | Flat items and photo slots, with the show/hide rule chain per item. | Step 1 |
 | `Answer` | One versioned answer per item, or per photo slot for Image items. Points at facts by id. | Steps 5 and 6, human edits |
@@ -106,6 +107,26 @@ Eight steps, one file each, in `packages/server/src/pipeline/`. The header of ea
 
 `run.ts` is the single entry point for the API, the fix loop and the eval runner.
 
+## Measurements
+
+The consultant can take sizes without a tape measure or a second trip. Every measurement is a fact with source type `measurement`, so it fills items, feeds risk flags and shows as evidence like any other fact. The contracts and the arithmetic are in `packages/shared/measure.ts`, the server side in `packages/server/src/measure/`, the app side in `MeasureTool.tsx` and `MeasurePanel.tsx`.
+
+| Way | How it works | Needs |
+| --- | --- | --- |
+| In a photo | The photo shows an object of known length (best: an open 2 m folding rule) in the same plane as the distance. Gemini proposes both lines, the consultant checks and drags them, and the distance follows from the ratio. | Gemini for the proposal. Without it the lines are placed by hand. |
+| Roof from aerial data | The Google Solar API returns roof area, the area modules fit on, how many fit, and pitch and direction per roof face, for the building at the phone's position or at an address. | `GOOGLE_MAPS_API_KEY` |
+| Typed in | A value from a tape or a laser. Counts as measured by the consultant. | nothing |
+
+The confidence is worked out by code, not by the model: it follows from the tolerance (how long the two lines are in the photo, how exact the reference is, how far the scale has to be carried). Below the threshold the item becomes `needs_human`. A value from the conversation that lies inside the tolerance agrees with the measurement; outside it, step 6 shows a conflict. Measuring the same thing again replaces the earlier measurement.
+
+To switch the roof lookup on, enable the Solar API (and the Geocoding API for address search), create a key and put it in `.env`:
+
+```bash
+gcloud services enable solar.googleapis.com geocoding-backend.googleapis.com apikeys.googleapis.com --project "$GCP_PROJECT_ID"
+gcloud services api-keys create --project "$GCP_PROJECT_ID" --display-name "site-visit-copilot roof data" \
+  --api-target=service=solar.googleapis.com --api-target=service=geocoding-backend.googleapis.com
+# copy keyString from the output into .env as GOOGLE_MAPS_API_KEY, then ./scripts/deploy.sh
+```
 ## Live coach
 
 "Start live coach" on a visit records the talk while the visit is going on, so nothing is forgotten before leaving.

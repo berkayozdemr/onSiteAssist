@@ -104,6 +104,8 @@ export type RunRequest =
   | { scope: "full"; visitId: string }
   | { scope: "partial"; visitId: string; trigger: { type: "new_photo"; photoId: string; itemId: string; partId: string } }
   | { scope: "partial"; visitId: string; trigger: { type: "human_edit"; itemId: string } }
-  | { scope: "partial"; visitId: string; trigger: { type: "new_text"; segmentIndexes: number[] } };
+  | { scope: "partial"; visitId: string; trigger: { type: "new_text"; segmentIndexes: number[] } }
+  /** Facts that were stored outside a run, for example measurements. Step 5 runs for the segments they touch. */
+  | { scope: "partial"; visitId: string; trigger: { type: "new_facts"; factIds: string[] } };
 
 export type { Answer, Fact, FlatChecklist, PhotoRecord, PipelineStep, TranscriptSegment };

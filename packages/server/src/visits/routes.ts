@@ -27,6 +27,7 @@ import type { VisitRow } from "../partners/clickhouse";
 import { feasibilityVerdict } from "../feasibility/verdict";
 import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
+import { measurementsOf } from "../measure/save";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -49,7 +50,7 @@ function visitName(visit: VisitRow): string {
 export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, run, outreach, closure] = await Promise.all([
+  const [photos, segments, answers, run, outreach, closure, measuredFacts] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
@@ -57,6 +58,7 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     store.listOutreach(visitId).catch(() => []),
     // A table newer than the first deploy: until it exists the visit simply reads as open.
     store.latestClosure(visitId).catch(() => null),
+    store.listFacts(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
   // The same output the export route gives, with flags worked out again from the latest answers.
@@ -87,11 +89,12 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     segments: segments.map(({ visitId: _visitId, ...segment }) => segment),
     homeownerPhone: visit.homeownerPhone,
     outreach,
+    measurements: measurementsOf(measuredFacts),
   };
 }
 
 function summaryOf(detail: VisitDetail): VisitSummary {
-  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, ...summary } = detail;
+  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, measurements: _measurements, ...summary } = detail;
   return summary;
 }
 

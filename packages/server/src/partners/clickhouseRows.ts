@@ -76,7 +76,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     value: f.value,
     confidence: f.confidence,
     source_type: f.source.type,
-    source_ref: f.source.type === "photo" ? f.source.photoId : f.source.type === "transcript" ? String(f.source.segmentIndex) : f.source.url,
+    source_ref: f.source.type === "photo" ? f.source.photoId : f.source.type === "transcript" ? String(f.source.segmentIndex) : f.source.type === "web" ? f.source.url : (f.source.photoId ?? f.source.url ?? f.source.method),
     quote: f.source.type === "transcript" ? f.source.quote : null,
     source_json: JSON.stringify(f.source),
     supersedes: f.supersedes,

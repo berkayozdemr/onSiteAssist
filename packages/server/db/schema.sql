@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.facts
     key         LowCardinality(String),
     value       String,
     confidence  Float32,
-    source_type LowCardinality(String),                     -- photo, transcript, web
+    source_type LowCardinality(String),                     -- photo, transcript, web, measurement
     source_ref  String,                                     -- photo_id, segment_index or url
     quote       Nullable(String),                           -- transcript facts only
     source_json String,                                     -- the full FactSource

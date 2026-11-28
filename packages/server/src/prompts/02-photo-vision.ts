@@ -26,6 +26,15 @@ const NOT_FROM_A_PHOTO: readonly FactKey[] = [
   "hp_indoor_location",
   "hp_outdoor_location",
   "hp_neighbour_distance_m",
+  // Sizes and distances are never guessed from a photo. They come from the measuring tool (shared/measure.ts).
+  "roof_usable_area_m2",
+  "roof_orientation",
+  "roof_area_m2",
+  "pv_max_modules",
+  "pv_max_kwp",
+  "cable_run_length_m",
+  "pipe_run_length_m",
+  "hp_wall_clearance_cm",
 ];
 
 export const PHOTO_FACT_KEYS: FactKey[] = FACT_KEY_LIST.filter(

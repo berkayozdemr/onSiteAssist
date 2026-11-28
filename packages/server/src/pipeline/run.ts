@@ -7,6 +7,7 @@
  *
  *   new photo for a slot   step 2 for that photo, the photo goes into its slot, step 5 for the slot's segment, then 6, 7, 8
  *   human edit             show/hide again, then 6, 7, 8. Step 5 only for segments where an item became visible
+ *   new facts              facts stored outside a run (measurements): step 5 for the segments they touch, then 6, 7, 8
  *   new text               step 4 for the new segments unless their facts already exist, step 5 for the
  *                          segments the new facts touch, then 6, 7, 8
  *
@@ -183,6 +184,9 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
         if (!hasFactsFor(indexes)) await readText(segments.filter((segment) => indexes.has(segment.segmentIndex)), facts);
         const newFacts = facts.filter((fact) => fact.source.type === "transcript" && indexes.has(fact.source.segmentIndex));
         segmentKeys = segmentsTouchedBy(flat, existingAnswers, newFacts, facts);
+      } else if (trigger.type === "new_facts") {
+        const ids = new Set(trigger.factIds);
+        segmentKeys = segmentsTouchedBy(flat, existingAnswers, facts.filter((fact) => ids.has(fact.factId)), facts);
       }
 
       // Items that a changed answer made visible have never been filled, so their segments are filled now.

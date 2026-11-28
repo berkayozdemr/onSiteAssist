@@ -5,7 +5,7 @@
  * reply safe, items are named I1, I2, ... and options 1, 2, ... inside the prompt. Code maps them back to the
  * Reonic ids and drops anything that does not exist.
  */
-import { FACT_KEYS, type Fact, type FactKeySpec, type FlatItem, type FlatSegment } from "@onsite/shared";
+import { FACT_KEYS, measurementHow, type Fact, type FactKeySpec, type FlatItem, type FlatSegment } from "@onsite/shared";
 import { z } from "zod";
 
 const choice = {
@@ -34,7 +34,7 @@ export type FillReply = z.infer<typeof FillReplySchema>;
 
 export const FILL_SYSTEM = `You fill out one section of a site-visit checklist for a solar and heat pump installer.
 You get the section's items and a list of facts. Each fact was extracted earlier from a photo, from the
-conversation between consultant and homeowner, or from a web page.
+conversation between consultant and homeowner, from a web page, or from a measurement taken on site.
 
 Rules:
 - Use only the facts given. Never use outside knowledge and never guess.
@@ -49,7 +49,7 @@ Rules:
 - "factIds" lists every fact the value rests on. A value without a fact id is thrown away.
 - A web fact may confirm an answer but can never be the only fact behind it.
 - When facts disagree about an item, choose the best supported value, prefer a clear photo over something
-  said from memory and a measurement by the consultant over everything else, and put each other supported
+  said from memory and a measurement (by the consultant, in a photo, or from roof data) over everything else, and put each other supported
   value in "alternatives" with its own fact ids.
 - "confidence" is between 0 and 1: how sure you are that the value is right, given the facts.
 - Return every item you were given exactly once, using its id (I1, I2, ...).`;
@@ -65,6 +65,8 @@ function factLine(fact: Fact): string {
       ? `photo ${source.photoId}`
       : source.type === "web"
         ? `web page ${source.url}`
+        : source.type === "measurement"
+          ? `measurement: ${measurementHow(source)}`
         : `${source.origin === "meeting" ? "conversation" : source.origin.replace("_", " ")}, ${source.speakerRole}, ${source.certainty}: "${source.quote}"`;
   return `${fact.factId} | ${fact.key} = ${value} | ${from} | confidence ${fact.confidence.toFixed(2)}`;
 }

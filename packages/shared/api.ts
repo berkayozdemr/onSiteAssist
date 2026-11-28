@@ -14,6 +14,7 @@
  *   POST  /api/visits/:id/reopen           VisitClosure out
  */
 import { z } from "zod";
+import { MeasurementSchema } from "./measure";
 import { FeasibilitySchema } from "./feasibility";
 import { VisitClosureSchema } from "./leaveGate";
 import {
@@ -93,6 +94,8 @@ export const VisitDetailSchema = VisitSummarySchema.extend({
   homeownerPhone: z.string().nullable(),
   /** The current state of every homeowner request of the visit, newest first. */
   outreach: z.array(OutreachRequestSchema),
+  /** The current measurements of the visit, newest first. See measure.ts. */
+  measurements: z.array(MeasurementSchema).optional(),
   /** The on-site feasibility verdict. Null until facts or answers exist. Only on `GET /api/visits/:id`. */
   feasibility: FeasibilitySchema.nullable().optional(),
 });

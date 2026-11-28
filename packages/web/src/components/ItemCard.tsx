@@ -79,8 +79,9 @@ function editFor(type: AnswerItem["type"], value: AnswerValue): HumanEdit {
 /** A one-line preview of the evidence: photo thumbnails and the first quote with its time. Opens the drawer. */
 function EvidenceStrip({ evidence, context, onOpen }: { evidence: Evidence[]; context: EvidenceContext; onOpen: () => void }) {
   if (evidence.length === 0) return null;
-  const photoIds = [...new Set(evidence.flatMap((entry) => (entry.type === "photo" ? [entry.photoId] : [])))];
+  const photoIds = [...new Set(evidence.flatMap((entry) => ((entry.type === "photo" || entry.type === "measurement") && entry.photoId ? [entry.photoId] : [])))];
   const quote = evidence.find((entry) => entry.type === "transcript");
+  const measured = evidence.find((entry) => entry.type === "measurement");
   const time = quote ? formatTime(context.segments.get(quote.segment)?.timeSeconds) : null;
   return (
     <button type="button" onClick={onOpen} className="group flex w-full items-center gap-2.5 rounded-xl bg-zinc-50 p-2 text-left ring-1 ring-inset ring-zinc-200 transition hover:bg-zinc-100">
@@ -91,7 +92,7 @@ function EvidenceStrip({ evidence, context, onOpen }: { evidence: Evidence[]; co
         {quote ? (
           <span className="line-clamp-2 text-sm italic leading-snug text-zinc-700">“{quote.quote}”</span>
         ) : (
-          <span className="line-clamp-2 text-sm leading-snug text-zinc-700">{context.photos.get(photoIds[0] ?? "")?.caption ?? "Photo evidence"}</span>
+          <span className="line-clamp-2 text-sm leading-snug text-zinc-700">{measured?.how ?? context.photos.get(photoIds[0] ?? "")?.caption ?? "Photo evidence"}</span>
         )}
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-500">
           {time && <span className="font-mono tabular-nums">{time}</span>}
