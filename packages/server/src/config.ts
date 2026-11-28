@@ -1,0 +1,100 @@
+/**
+ * All settings in one place, read from environment variables. See .env.example for what each one means.
+ * Nothing else in the server reads process.env.
+ */
+import { DEFAULT_CONFIDENCE_THRESHOLD } from "@onsite/shared";
+import { z } from "zod";
+
+const optional = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
+const optionalNumber = z.preprocess((value) => (value === "" || value === undefined ? undefined : Number(value)), z.number().optional());
+const numberOr = (fallback: number) => optionalNumber.transform((value) => value ?? fallback);
+
+const EnvSchema = z.object({
+  PORT: numberOr(8787),
+  PUBLIC_BASE_URL: optional,
+  NODE_ENV: optional,
+
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL_FAST: optional,
+  GEMINI_MODEL_STRONG: optional,
+  GEMINI_MODEL_IMAGE: optional,
+  GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
+  GEMINI_CONCURRENCY_TOTAL: numberOr(24),
+
+  CLICKHOUSE_URL: optional,
+  CLICKHOUSE_USER: optional,
+  CLICKHOUSE_PASSWORD: optional,
+  CLICKHOUSE_DATABASE: optional,
+
+  GCP_PROJECT_ID: optional,
+  GCP_REGION: optional,
+  GCS_BUCKET: optional,
+  LOCAL_PHOTO_DIR: optional,
+
+  VONAGE_API_KEY: optional,
+  VONAGE_API_SECRET: optional,
+  VONAGE_FROM: optional,
+  VONAGE_SIGNATURE_SECRET: optional,
+
+  GRADIUM_API_KEY: optional,
+  GRADIUM_VOICE_ID: optional,
+
+  TAVILY_API_KEY: optional,
+
+  CONFIDENCE_THRESHOLD: numberOr(DEFAULT_CONFIDENCE_THRESHOLD),
+  RISK_MAIN_FUSE_MIN_AMPS: optionalNumber,
+  RISK_PASSAGE_MIN_WIDTH_CM: optionalNumber,
+});
+
+export type Config = ReturnType<typeof loadConfig>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = EnvSchema.parse(env);
+  return {
+    port: e.PORT,
+    publicBaseUrl: e.PUBLIC_BASE_URL ?? `http://localhost:${e.PORT}`,
+    isProduction: e.NODE_ENV === "production",
+    gemini: {
+      apiKey: e.GEMINI_API_KEY,
+      /** Model names are only written here. "fast" reads photos and camera frames, "strong" reads the transcript and fills. */
+      models: {
+        fast: e.GEMINI_MODEL_FAST ?? "gemini-2.5-flash",
+        strong: e.GEMINI_MODEL_STRONG ?? "gemini-2.5-pro",
+        image: e.GEMINI_MODEL_IMAGE ?? "gemini-2.5-flash-image",
+      },
+      concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
+      concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
+    },
+    clickhouse: {
+      url: e.CLICKHOUSE_URL,
+      user: e.CLICKHOUSE_USER ?? "default",
+      password: e.CLICKHOUSE_PASSWORD,
+      database: e.CLICKHOUSE_DATABASE ?? "site_visit_copilot",
+    },
+    storage: {
+      projectId: e.GCP_PROJECT_ID,
+      bucket: e.GCS_BUCKET,
+      localDir: e.LOCAL_PHOTO_DIR ?? ".data/photos",
+    },
+    vonage: { apiKey: e.VONAGE_API_KEY, apiSecret: e.VONAGE_API_SECRET, from: e.VONAGE_FROM, signatureSecret: e.VONAGE_SIGNATURE_SECRET },
+    gradium: { apiKey: e.GRADIUM_API_KEY, voiceId: e.GRADIUM_VOICE_ID },
+    tavily: { apiKey: e.TAVILY_API_KEY },
+    pipeline: {
+      confidenceThreshold: e.CONFIDENCE_THRESHOLD,
+      /** Open thresholds, to confirm with Reonic. Undefined switches the numeric part of the rule off. */
+      risk: { mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS, passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM },
+    },
+  };
+}
+
+/** Which partners have a key. Shown by GET /api/health, never the keys themselves. */
+export function configuredPartners(config: Config): Record<string, boolean> {
+  return {
+    gemini: Boolean(config.gemini.apiKey),
+    clickhouse: Boolean(config.clickhouse.url && config.clickhouse.password),
+    storage: Boolean(config.storage.bucket),
+    vonage: Boolean(config.vonage.apiKey && config.vonage.apiSecret),
+    gradium: Boolean(config.gradium.apiKey),
+    tavily: Boolean(config.tavily.apiKey),
+  };
+}

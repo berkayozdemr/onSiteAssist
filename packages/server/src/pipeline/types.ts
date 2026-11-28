@@ -1,0 +1,96 @@
+/**
+ * Inputs and outputs of the pipeline steps. Things that leave the server (facts, answers, flags, output,
+ * progress events) are defined in @onsite/shared. This file only holds what passes between steps.
+ */
+import type {
+  Answer,
+  CheckboxValue,
+  Fact,
+  FlatChecklist,
+  FreetextValue,
+  PhotoRecord,
+  PipelineStep,
+  ProgressEvent,
+  RadioValue,
+  RunScope,
+  TranscriptSegment,
+} from "@onsite/shared";
+import type { Config } from "../config";
+import type { Partners } from "../partners";
+
+/** A progress event before the run adds visitId, runId, seq and at. */
+export type ProgressInput = ProgressEvent extends infer E ? (E extends ProgressEvent ? Omit<E, "visitId" | "runId" | "seq" | "at"> : never) : never;
+
+/** Handed to every step that calls a partner or reports progress. */
+export type RunContext = {
+  visitId: string;
+  runId: string;
+  scope: RunScope;
+  config: Config;
+  partners: Partners;
+  /** Stores a progress row. The live stream reads those rows, so any server copy can serve it. */
+  emit(event: ProgressInput): Promise<void>;
+};
+
+// --- step 2
+export type PhotoAnalysis = {
+  /** The record with category, caption, quality and readable text filled in. */
+  photo: PhotoRecord;
+  /** Facts with source type "photo". Keys come from the fixed vocabulary only. */
+  facts: Fact[];
+};
+
+// --- step 3
+export type SlotAssignment = {
+  /** "<itemId>:<partId>" */
+  slotId: string;
+  itemId: string;
+  partId: string;
+  /** Best photo first. Never more than the slot's maxAttachments. One photo may sit in several slots. */
+  photoIds: string[];
+  /** Why Gemini put the photos here. Shown in the evidence view. */
+  reason: string | null;
+};
+export type SlotMatching = {
+  assignments: SlotAssignment[];
+  /** Slots with no usable photo. They become missing. */
+  emptySlotIds: string[];
+  /** Photos that fit no slot. */
+  unsortedPhotoIds: string[];
+};
+
+// --- step 4
+export type TranscriptUnderstanding = {
+  /** The same segments with speakerRole filled in. */
+  segments: TranscriptSegment[];
+  /** Facts with source type "transcript". Every quote has been checked against its segment. */
+  facts: Fact[];
+};
+
+// --- step 5
+/** What Gemini proposes for one item, before code decides the status. Image and Signature items have no draft. */
+export type DraftAnswer = {
+  itemId: string;
+  evidenceFactIds: string[];
+  confidence: number;
+} & (
+  | { type: "Radio"; value: RadioValue | null }
+  | { type: "Checkbox"; value: CheckboxValue | null }
+  | { type: "Freetext"; value: FreetextValue | null }
+);
+
+// --- step 6
+export type CrossCheckResult = {
+  /** One answer per visible answerable item and per photo slot, with the final status. Hidden items have status hidden. */
+  answers: Answer[];
+};
+
+// --- run.ts
+/** What to run. See architecture section 4, "What gets re-run after a fix". */
+export type RunRequest =
+  | { scope: "full"; visitId: string }
+  | { scope: "partial"; visitId: string; trigger: { type: "new_photo"; photoId: string; itemId: string; partId: string } }
+  | { scope: "partial"; visitId: string; trigger: { type: "human_edit"; itemId: string } }
+  | { scope: "partial"; visitId: string; trigger: { type: "new_text"; segmentIndexes: number[] } };
+
+export type { Answer, Fact, FlatChecklist, PhotoRecord, PipelineStep, TranscriptSegment };

@@ -1,0 +1,226 @@
+-- Site Visit Copilot: ClickHouse tables.
+--
+-- Apply with:  clickhouse client --host <host> --secure --password <password> --multiquery < packages/server/db/schema.sql
+-- or paste into the ClickHouse Cloud SQL console. Every statement is safe to run again.
+--
+-- Rules:
+--   * Rows are only ever added. A changed answer is a new row with a higher `version`, read with
+--     argMax(..., version) or ORDER BY version DESC LIMIT 1 BY item_id, part_id.
+--   * Column names are the snake_case form of the fields in packages/shared/schemas.ts.
+--   * Nested values are JSON text in String columns (value_json, source_json, evidence_json).
+--   * Everything carries visit_id, so the server holds no state of its own.
+
+CREATE DATABASE IF NOT EXISTS site_visit_copilot;
+
+-- One row per visit.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.visits
+(
+    visit_id        String,
+    checklist_json  String,
+    homeowner_phone Nullable(String),
+    created_at      DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY visit_id;
+
+-- PhotoRecord. A photo gets a second row once step 2 has analysed it; read the latest by analyzed_at.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.photos
+(
+    visit_id              String,
+    photo_id              String,
+    file_path             String,
+    file_hash             String,
+    mime_type             String,
+    origin                LowCardinality(String),           -- upload, guided_camera, homeowner
+    uploaded_at           DateTime64(3, 'UTC'),
+    file_name             Nullable(String),
+    category              LowCardinality(Nullable(String)),
+    caption               Nullable(String),
+    quality_json          Nullable(String),                 -- PhotoQuality
+    quality_score         Nullable(Float32),                -- copy of quality.score, for sorting
+    usable                Nullable(Bool),                   -- copy of quality.usable
+    readable_text_json    String DEFAULT '[]',
+    duplicate_of_photo_id Nullable(String),
+    model                 Nullable(String),
+    analyzed_at           Nullable(DateTime64(3, 'UTC')),
+    inserted_at           DateTime64(3, 'UTC') DEFAULT now64(3),
+    INDEX idx_file_hash file_hash TYPE bloom_filter GRANULARITY 4
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, photo_id, inserted_at);
+
+-- TranscriptSegment. Voice notes and SMS replies are appended with the next free segment_index.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.transcript_segments
+(
+    visit_id      String,
+    segment_index UInt32,
+    speaker       String,
+    speaker_role  LowCardinality(String),                   -- consultant, homeowner, other, unknown
+    text          String,
+    time_seconds  Nullable(Float64),
+    origin        LowCardinality(String),                   -- meeting, voice_note, sms
+    inserted_at   DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, segment_index, inserted_at);
+
+-- Fact. One small claim with exactly one source.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.facts
+(
+    visit_id    String,
+    fact_id     String,
+    key         LowCardinality(String),
+    value       String,
+    confidence  Float32,
+    source_type LowCardinality(String),                     -- photo, transcript, web
+    source_ref  String,                                     -- photo_id, segment_index or url
+    quote       Nullable(String),                           -- transcript facts only
+    source_json String,                                     -- the full FactSource
+    supersedes  Nullable(String),
+    run_id      Nullable(String),
+    created_at  DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, fact_id);
+
+-- Answer. One row per version. part_id is '' except for photo slots.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.answers
+(
+    visit_id          String,
+    item_id           String,
+    part_id           String DEFAULT '',
+    version           UInt32,
+    type              LowCardinality(String),               -- Radio, Checkbox, Freetext, Image, Signature
+    value_json        Nullable(String),
+    alternatives_json Nullable(String),
+    status            LowCardinality(String),               -- filled, needs_human, missing, conflict, hidden
+    confidence        Float32,
+    evidence_fact_ids Array(String),
+    source            LowCardinality(String),               -- ai, human
+    note              Nullable(String),
+    run_id            Nullable(String),
+    created_at        DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, item_id, part_id, version);
+
+-- Which photos step 3 put into which slot, per run.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.slot_assignments
+(
+    visit_id   String,
+    run_id     String,
+    item_id    String,
+    part_id    String,
+    photo_ids  Array(String),
+    reason     Nullable(String),
+    created_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, item_id, part_id, created_at);
+
+-- Flag. The flags of the latest run_id are the current ones.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.flags
+(
+    visit_id          String,
+    run_id            String,
+    rule_id           LowCardinality(String),
+    level             LowCardinality(String),               -- high, medium, info
+    text              String,
+    evidence_json     String,
+    evidence_fact_ids Array(String),
+    source_url        Nullable(String),
+    created_at        DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, created_at, rule_id);
+
+-- ProgressEvent. The live stream reads these rows, so any server copy can serve it.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.progress_events
+(
+    visit_id   String,
+    run_id     String,
+    seq        UInt32,
+    type       LowCardinality(String),
+    step       LowCardinality(Nullable(String)),
+    event_json String,                                      -- the full ProgressEvent
+    at         DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, run_id, seq);
+
+-- OutreachRequest. One row per status change; read the latest by updated_at.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.outreach
+(
+    visit_id          String,
+    request_id        String,
+    item_id           String,
+    part_id           Nullable(String),
+    token             String,
+    message           String,
+    status            LowCardinality(String),               -- draft, sent, delivered, answered, expired, failed
+    homeowner_phone   Nullable(String),
+    vonage_message_id Nullable(String),
+    created_at        DateTime64(3, 'UTC'),
+    expires_at        DateTime64(3, 'UTC'),
+    updated_at        DateTime64(3, 'UTC') DEFAULT now64(3),
+    INDEX idx_token token TYPE bloom_filter GRANULARITY 4
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, request_id, updated_at);
+
+-- One row per Gemini call: tokens and cost per visit and per step.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls
+(
+    visit_id      Nullable(String),
+    run_id        Nullable(String),
+    step          LowCardinality(String),
+    model         LowCardinality(String),
+    input_tokens  UInt32,
+    output_tokens UInt32,
+    duration_ms   UInt32,
+    at            DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY at;
+
+-- Cached web lookups: one guidance link per risk rule, and nameplate lookups.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.web_lookups
+(
+    cache_key    String,                                    -- "rule:<rule_id>" or "nameplate:<brand> <model>"
+    query        String,
+    results_json String,
+    at           DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (cache_key, at);
+
+-- Test harness: one row per eval run and one per scored item.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.eval_runs
+(
+    eval_run_id      String,
+    pipeline_version String,
+    test_visit       String,
+    visit_id         String,
+    started_at       DateTime64(3, 'UTC'),
+    finished_at      Nullable(DateTime64(3, 'UTC')),
+    summary_json     Nullable(String)
+)
+ENGINE = MergeTree
+ORDER BY (started_at, eval_run_id);
+
+CREATE TABLE IF NOT EXISTS site_visit_copilot.eval_item_results
+(
+    eval_run_id String,
+    test_visit  String,
+    item_id     String,
+    part_id     String DEFAULT '',
+    item_type   LowCardinality(String),
+    metric      LowCardinality(String),                     -- value, status, slot, flag, evidence
+    expected    String,
+    actual      String,
+    correct     Bool,
+    error_type  LowCardinality(Nullable(String)),
+    at          DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (eval_run_id, test_visit, item_id, part_id, metric);

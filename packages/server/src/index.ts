@@ -1,0 +1,80 @@
+/**
+ * HTTP server: API routes, Vonage webhooks, and the built web app from the same container.
+ * Every route from architecture section 9 is registered here as a stub that answers 501 and names the
+ * module that will fill it in. Replace `todo(...)` with the real handler in your module's branch.
+ */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono, type Handler } from "hono";
+import { logger } from "hono/logger";
+import { configuredPartners, loadConfig } from "./config";
+import { NotImplementedError } from "./errors";
+import { createPartners } from "./partners";
+
+const config = loadConfig();
+const partners = createPartners(config);
+
+export const app = new Hono();
+app.use(logger());
+
+app.onError((error, c) => {
+  if (error instanceof NotImplementedError) return c.json({ error: "not_implemented", message: error.message }, 501);
+  console.error(error);
+  return c.json({ error: "internal_error", message: "Something went wrong." }, 500);
+});
+
+const todo = (owner: string): Handler => (c) =>
+  c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
+
+// --- health. Cloud Run and the deploy check call this.
+app.get("/healthz", (c) => c.text("ok"));
+app.get("/api/health", async (c) =>
+  c.json({ ok: true, partners: configuredPartners(config), clickhouseReachable: await partners.store.ping().catch(() => false) }),
+);
+
+// --- visits
+app.post("/api/visits", todo("checklist app"));
+app.get("/api/visits", todo("checklist app"));
+app.get("/api/visits/:id", todo("checklist app"));
+app.post("/api/visits/:id/photos", todo("photo pipeline"));
+app.post("/api/visits/:id/transcript", todo("transcript pipeline"));
+app.post("/api/visits/:id/voice-notes", todo("partners"));
+app.get("/api/photos/:photoId", todo("photo pipeline"));
+
+// --- pipeline
+app.post("/api/visits/:id/run", todo("fill, cross-check, flags"));
+app.get("/api/visits/:id/events", todo("checklist app"));
+app.get("/api/visits/:id/export", todo("fill, cross-check, flags"));
+
+// --- fixing
+app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
+app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", todo("guided camera"));
+app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
+app.post("/api/camera/hint", todo("guided camera"));
+
+// --- homeowner loop
+app.post("/api/visits/:id/outreach", todo("partners"));
+app.get("/api/h/:token", todo("partners"));
+app.post("/api/h/:token/photo", todo("partners"));
+app.post("/webhooks/vonage/inbound", todo("partners"));
+app.post("/webhooks/vonage/status", todo("partners"));
+
+// --- evals
+app.post("/api/eval/runs", todo("test visits"));
+app.get("/api/eval/runs", todo("test visits"));
+app.get("/api/eval/runs/:runId", todo("test visits"));
+
+app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
+
+// --- the built web app, when present (always in the container, optional in development)
+const webDist = resolve(process.env.WEB_DIST ?? "packages/web/dist");
+if (existsSync(webDist)) {
+  app.use("*", serveStatic({ root: webDist }));
+  app.get("*", serveStatic({ root: webDist, path: "index.html" }));
+}
+
+serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
+  console.log(`Site Visit Copilot server on http://localhost:${info.port}`);
+});
