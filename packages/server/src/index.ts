@@ -10,6 +10,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
+import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
 import { errorHandler, requestLogging } from "./httpLog";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
 import { opsSummaryRoute } from "./ops/routes";
@@ -30,7 +31,11 @@ const visits = createVisitRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 
 export const app = new Hono();
+app.use(securityHeaders());
 app.use(requestLogging());
+// Both guards sit behind the request log, so a refused request is still one log line.
+app.use("/api/*", rateLimit(), bodySizeLimit());
+app.use("/webhooks/*", rateLimit(), bodySizeLimit());
 app.onError(errorHandler);
 
 const todo = (owner: string): Handler => (c) =>
