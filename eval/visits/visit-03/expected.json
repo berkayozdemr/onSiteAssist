@@ -1,0 +1,826 @@
+{
+  "visitId": "visit-03",
+  "checklist": "../../checklists/example.en.json",
+  "conventions": "Statuses: filled | missing | conflict | needs_human | hidden. A status given as a list means any of them is right. Transcript segments are 0-based indexes into transcript.json segments[]. Items listed under notScored have no fixed right answer.",
+  "items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": {
+      "type": "Radio",
+      "title": "Desired system size in kWp",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          11
+        ],
+        "quotes": [
+          "Small. Five to seven kilowatt peak, something like that. The tenants have their own electricity, so I only need it for the heating and the common areas."
+        ]
+      },
+      "value": {
+        "partId": "868861be-1ddf-42f9-94f6-cdf56288e0ba",
+        "text": "5-7 kWp"
+      }
+    },
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+      "type": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "status": "missing",
+      "note": "Smart energy management is never discussed."
+    },
+    "9e6950c6-70b7-4121-acb7-f4a348826585": {
+      "type": "Radio",
+      "title": "When should the project be carried out?",
+      "status": "filled",
+      "case": "changed_timeline",
+      "evidence": {
+        "segments": [
+          78,
+          79
+        ],
+        "quotes": [
+          "Actually, wait. The family upstairs is moving out in spring and I'm redoing the bathroom up there. I don't want two building sites at once. Let's say after that, in four to six months.",
+          "So four to six months from now. I'll put that instead."
+        ]
+      },
+      "value": {
+        "partId": "74500378-6d1d-4d7c-bfe3-ca2e3b15da79",
+        "text": "In 4-6 months"
+      }
+    },
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+      "type": "Radio",
+      "title": "Competing offer received?",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          16
+        ],
+        "quotes": [
+          "Yes, one. I filled in one of those online forms and got an offer by email the next day. No visit, nothing."
+        ]
+      },
+      "value": {
+        "partId": "c780a948-ab37-458a-91f4-1f64c5536bdb",
+        "text": "Yes"
+      }
+    },
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": {
+      "type": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          18
+        ],
+        "quotes": [
+          "No. It's from the fifties, nothing special."
+        ]
+      },
+      "value": {
+        "partId": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd",
+        "text": "No"
+      }
+    },
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+      "type": "Radio",
+      "title": "Ownership",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          3
+        ],
+        "quotes": [
+          "No, no. I own the house but I don't live in it. Both flats are rented out, I live across town."
+        ]
+      },
+      "value": {
+        "partId": "a7c2f8ea-6665-4148-bb26-4c4ce0510efa",
+        "text": "Owner only"
+      }
+    },
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": {
+      "type": "Radio",
+      "title": "Can scaffolding be put up?",
+      "status": "filled",
+      "evidence": {
+        "photos": [
+          "IMG_3334.jpg"
+        ],
+        "segments": [
+          37
+        ],
+        "quotes": [
+          "Scaffolding, that works. There's a paved path all along the side of the house."
+        ]
+      },
+      "value": {
+        "partId": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+        "text": "Yes"
+      }
+    },
+    "b3d365c5-3e1b-44f1-a790-d3f8cb089a81": {
+      "type": "Image",
+      "title": "Scaffolding area",
+      "parts": {
+        "806a352f-7026-44bc-9101-d8dc8f9bd449": {
+          "title": "Scaffolding area on every side of the house that needs it",
+          "status": "filled",
+          "photos": [
+            "IMG_3334.jpg"
+          ],
+          "alsoOk": [
+            "IMG_3321.jpg",
+            "IMG_3320.jpg",
+            "IMG_3307.jpg"
+          ]
+        }
+      }
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "1aa2942f-cf3c-4dbc-bd41-354d75390a11": {
+      "type": "Image",
+      "title": "Photos of the roof surfaces",
+      "parts": {
+        "842e9534-7f80-452a-b4af-4f8159b44e9a": {
+          "title": "Roof surfaces to cover",
+          "status": "filled",
+          "photos": [
+            "IMG_3321.jpg"
+          ],
+          "alsoOk": [
+            "IMG_3320.jpg"
+          ]
+        },
+        "c917b002-098d-4a22-bc66-b1846b33a641": {
+          "title": "Roof surfaces not to cover",
+          "photos": [],
+          "alsoOk": [
+            "IMG_3321.jpg",
+            "IMG_3320.jpg"
+          ]
+        }
+      }
+    },
+    "faf31360-166e-49e0-b2e1-0448c2138fc5": {
+      "type": "Freetext",
+      "title": "Roof pitch",
+      "status": "missing",
+      "note": "The roof pitch is never mentioned."
+    },
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "type": "Radio",
+      "title": "Tile type",
+      "status": "conflict",
+      "case": "tile_conflict",
+      "evidence": {
+        "photos": [
+          "IMG_3338.jpg"
+        ],
+        "segments": [
+          20
+        ],
+        "quotes": [
+          "Those are Frankfurt pans, I believe. The roofer told me that years ago when he fixed the ridge."
+        ]
+      },
+      "value": {
+        "partId": "1b6d6905-c58b-4505-88e7-330c4eeaa753",
+        "text": "Beaver tail"
+      }
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "type": "Image",
+      "title": "Photo of a roof tile",
+      "parts": {
+        "a21f5534-2048-4635-9a47-4786677b58da": {
+          "title": "Roof tile",
+          "status": "filled",
+          "photos": [
+            "IMG_3338.jpg"
+          ],
+          "alsoOk": []
+        }
+      }
+    },
+    "b14c6c6c-7d71-40de-8909-6c2b4ff99954": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "type": "Image",
+      "title": "Photos of the meter cabinet",
+      "parts": {
+        "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": {
+          "title": "Open meter cabinet",
+          "status": "filled",
+          "photos": [
+            "IMG_3303.jpg"
+          ],
+          "alsoOk": []
+        }
+      }
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "type": "Radio",
+      "title": "Meter cabinet replacement",
+      "status": [
+        "filled",
+        "needs_human"
+      ],
+      "evidence": {
+        "photos": [
+          "IMG_3303.jpg"
+        ],
+        "segments": [
+          49
+        ],
+        "quotes": [
+          "I honestly can't tell from here whether there's a free meter slot. I'm not sure. I'll let our electrician decide that from the photos."
+        ]
+      },
+      "value": {
+        "partId": "d9a266f2-2f5e-451f-abf5-cf68bcb8cda5",
+        "text": "Not sure"
+      }
+    },
+    "adf45a2f-3f33-4c4f-a737-c1ea25e40034": {
+      "type": "Freetext",
+      "title": "Meter cabinet number",
+      "status": "missing"
+    },
+    "68c09b71-848e-4ce9-aa6e-0ef8574accba": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "type": "Checkbox",
+      "title": "How is hot water supplied?",
+      "status": "conflict",
+      "case": "hot_water_conflict",
+      "evidence": {
+        "photos": [
+          "IMG_3329.jpg"
+        ],
+        "segments": [
+          29
+        ],
+        "quotes": [
+          "Oh, we just have a small heater under the sink. In each flat."
+        ]
+      },
+      "value": {
+        "partIds": [
+          "9bf40ee2-5231-49c2-af35-8b44eccbd5eb"
+        ],
+        "texts": [
+          "Hot water storage tank"
+        ]
+      }
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "type": "Radio",
+      "title": "Is there a solar thermal system?",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          24
+        ],
+        "quotes": [
+          "No solar thermal, no."
+        ]
+      },
+      "value": {
+        "partId": "7c454444-86a4-4995-8aac-2abdaa94133a",
+        "text": "No"
+      }
+    },
+    "b410e00a-2258-4c9b-b1a6-9a1f691150fe": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0": {
+      "type": "Image",
+      "title": "Photos of the current heating system",
+      "parts": {
+        "a154952f-5a94-4b6b-b528-904b8e5683f7": {
+          "title": "Current heating system",
+          "status": "filled",
+          "photos": [
+            "IMG_3329.jpg"
+          ],
+          "alsoOk": []
+        },
+        "02baa8c8-cfca-40e3-a872-f7e2c1b1221e": {
+          "title": "Nameplate of the current heating system",
+          "status": "missing",
+          "photos": [],
+          "alsoOk": []
+        }
+      }
+    },
+    "4de79312-09c1-4786-af04-56ff91d32a12": {
+      "type": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "status": [
+        "filled",
+        "needs_human"
+      ],
+      "case": "homeowner_guess",
+      "evidence": {
+        "segments": [
+          66
+        ],
+        "quotes": [
+          "The cellar door? About 90 centimetres, I'd say. It's a normal door."
+        ]
+      },
+      "keyFacts": [
+        [
+          "90"
+        ]
+      ]
+    },
+    "7715652d-e2de-475b-9653-781ce74620f3": {
+      "type": "Image",
+      "title": "Location of the new heat pump's indoor unit",
+      "parts": {
+        "30ec4aa4-f3d4-4958-adc6-c342358069c9": {
+          "title": "Location of the heat pump indoor unit",
+          "photos": [],
+          "alsoOk": [
+            "IMG_3329.jpg"
+          ]
+        }
+      }
+    },
+    "409f7ad8-414c-4014-9461-a28450eae8d7": {
+      "type": "Image",
+      "title": "Wall penetration, inside",
+      "parts": {
+        "7f133743-6191-4ac3-8edb-3cdb1310937b": {
+          "title": "Wall penetration, inside",
+          "status": "missing",
+          "photos": [],
+          "alsoOk": []
+        }
+      }
+    },
+    "44085697-ac56-4715-9bed-c58b9f3d4d1e": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "11344ad3-ca3c-4a8e-b027-a62e2f5d6549": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9": {
+      "type": "Image",
+      "title": "Heat pump location outdoors",
+      "parts": {
+        "1d850399-40ad-4972-ac1e-cdada9ff973c": {
+          "title": "Location, showing some of the surroundings",
+          "status": "filled",
+          "photos": [
+            "IMG_3307.jpg"
+          ],
+          "alsoOk": []
+        }
+      }
+    },
+    "5dd345d5-89fc-4db5-a60c-31599a7fdf5c": {
+      "type": "Image",
+      "title": "Wall penetration, outside",
+      "parts": {
+        "401c890e-5d90-461d-98ee-d9b7073abbb9": {
+          "title": "Wall penetration, outside",
+          "photos": [],
+          "alsoOk": [
+            "IMG_3307.jpg"
+          ]
+        }
+      }
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "type": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          41
+        ],
+        "quotes": [
+          "Okay. That's good, the next house is a fair bit away. I paced it out, roughly twelve metres to the neighbour's house."
+        ]
+      },
+      "value": {
+        "partId": "0fd29168-7a9e-402f-ad51-bdda3d772d14",
+        "text": "10-20 m"
+      }
+    },
+    "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are never filled by the pipeline."
+    },
+    "04111cdb-40ae-4417-a193-33ded8e28e7d": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          76
+        ],
+        "quotes": [
+          "Third of September, 1965."
+        ]
+      },
+      "keyFacts": [
+        [
+          "1965"
+        ]
+      ]
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing"
+    },
+    "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing"
+    },
+    "0c08e347-ba0f-481b-875a-622e45450818": {
+      "type": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "status": "filled",
+      "case": "balcony_solar",
+      "evidence": {
+        "segments": [
+          25,
+          26
+        ],
+        "quotes": [
+          "Well. The tenant downstairs has one of those balcony panels. 600 watts, I think. He plugged it in on the terrace last year.",
+          "That counts, actually. An existing balcony system has to go on the registration. 600 watts, since last year, belongs to the tenant."
+        ]
+      },
+      "value": {
+        "partId": "3ce3e0ff-d955-4e79-ab40-d9734e8a7678",
+        "text": "Yes"
+      }
+    },
+    "f730f804-c238-4e42-aa2e-a58745297225": {
+      "type": "Freetext",
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "status": "filled",
+      "case": "balcony_solar",
+      "evidence": {
+        "segments": [
+          25,
+          26
+        ],
+        "quotes": [
+          "Well. The tenant downstairs has one of those balcony panels. 600 watts, I think. He plugged it in on the terrace last year.",
+          "That counts, actually. An existing balcony system has to go on the registration. 600 watts, since last year, belongs to the tenant."
+        ]
+      },
+      "keyFacts": [
+        [
+          "600"
+        ]
+      ]
+    },
+    "02312763-1094-45f4-89a8-7df62a843f2e": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": [
+        "missing",
+        "needs_human"
+      ],
+      "case": "glare_meter_photo",
+      "evidence": {
+        "photos": [
+          "IMG_3318.jpg"
+        ],
+        "segments": [
+          51,
+          53
+        ],
+        "quotes": [
+          "I'm trying to get the meter itself. The display reflects my flash every time. I'll try again later without the flash.",
+          "Then send me the bill, please, that's easier."
+        ]
+      }
+    },
+    "28e68255-1c6f-4cec-93a1-f13444060f26": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": [
+        "filled",
+        "needs_human"
+      ],
+      "keyFacts": [
+        [
+          "cellar",
+          "basement"
+        ]
+      ]
+    },
+    "95a7efc3-2acd-4307-a42a-d973f618f6bc": {
+      "type": "Radio",
+      "title": "Property type",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          4,
+          3
+        ],
+        "quotes": [
+          "Two flats. So ground floor and upstairs, two households?",
+          "No, no. I own the house but I don't live in it. Both flats are rented out, I live across town."
+        ]
+      },
+      "value": {
+        "partId": "7f4c2afe-bac1-475f-a962-c83c527afdd3",
+        "text": "Multi-family house"
+      }
+    },
+    "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "case": "glare_meter_photo",
+      "parts": {
+        "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "needs_human",
+          "photos": [
+            "IMG_3318.jpg"
+          ],
+          "alsoOk": [
+            "IMG_3303.jpg"
+          ]
+        }
+      }
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "type": "Image",
+      "title": "Photo of the service connection box",
+      "case": "missing_service_box_photo",
+      "evidence": {
+        "segments": [
+          56,
+          57
+        ],
+        "quotes": [
+          "It's behind the upstairs tenant's storage compartment. That one's locked, and I don't have that key today.",
+          "Okay. Then I can't photograph it today. I'll need a photo of the house connection box later, that one's important."
+        ]
+      },
+      "parts": {
+        "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": {
+          "title": "Service connection box",
+          "status": "missing",
+          "photos": [],
+          "alsoOk": []
+        }
+      }
+    },
+    "c53e0089-f574-4d16-87e6-12e4046ac946": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photos": [],
+          "alsoOk": []
+        }
+      }
+    },
+    "148134d0-069e-402e-8098-3799af32c279": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "filled",
+      "case": "finger_photo",
+      "note": "Flash glare on the meter and a finger in the house photo.",
+      "mustExclude": [
+        {
+          "partId": "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+          "text": "No distracting reflections"
+        },
+        {
+          "partId": "3e7dea0b-fe56-4e28-ade2-544ad842e264",
+          "text": "No fingers, shadows or other objects in the picture"
+        }
+      ]
+    },
+    "6e3005da-1499-4a57-91de-79d6f15719b5": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "filled",
+      "evidence": {
+        "segments": [
+          76
+        ],
+        "quotes": [
+          "Third of September, 1965."
+        ]
+      },
+      "keyFacts": [
+        [
+          "1965"
+        ]
+      ]
+    },
+    "493519fa-c6eb-463f-bc3b-1585317f8716": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing"
+    },
+    "562091a5-de37-4c4a-93a9-500f85b53a52": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing"
+    },
+    "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": [
+        "missing",
+        "needs_human"
+      ],
+      "case": "glare_meter_photo",
+      "evidence": {
+        "photos": [
+          "IMG_3318.jpg"
+        ],
+        "segments": [
+          51,
+          53
+        ],
+        "quotes": [
+          "I'm trying to get the meter itself. The display reflects my flash every time. I'll try again later without the flash.",
+          "Then send me the bill, please, that's easier."
+        ]
+      }
+    },
+    "56a5c6e3-8b48-4181-9015-1ba7b54b6282": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": [
+        "filled",
+        "needs_human"
+      ],
+      "keyFacts": [
+        [
+          "cellar",
+          "basement"
+        ]
+      ]
+    },
+    "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "case": "glare_meter_photo",
+      "parts": {
+        "c2cc9f8f-e808-45d9-aae5-762d7e284408": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "needs_human",
+          "photos": [
+            "IMG_3318.jpg"
+          ],
+          "alsoOk": [
+            "IMG_3303.jpg"
+          ]
+        }
+      }
+    },
+    "ddae4772-80e2-452f-b0a7-d32d8fc084e9": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "90b82921-6619-43ba-a147-0b9f91d87485": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photos": [],
+          "alsoOk": []
+        }
+      }
+    },
+    "025b3032-678d-4113-828c-ac733e37f1cf": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "filled",
+      "mustExclude": [
+        {
+          "partId": "8e265141-9379-4d7f-9483-1a8643034c63",
+          "text": "No distracting reflections"
+        },
+        {
+          "partId": "8e5ad284-dca6-4635-8efe-b923d2448222",
+          "text": "No fingers, shadows or other objects in the picture"
+        }
+      ]
+    }
+  },
+  "flags": {
+    "required": [
+      {
+        "ruleId": "existing_pv_or_solar_thermal",
+        "level": "info",
+        "evidence": {
+          "segments": [
+            25,
+            26
+          ],
+          "quotes": [
+            "Well. The tenant downstairs has one of those balcony panels. 600 watts, I think. He plugged it in on the terrace last year.",
+            "That counts, actually. An existing balcony system has to go on the registration. 600 watts, since last year, belongs to the tenant."
+          ]
+        },
+        "case": "balcony_solar"
+      }
+    ],
+    "optional": [
+      "no_hot_water_tank",
+      "weak_main_fuse"
+    ],
+    "forbidden": []
+  },
+  "unsortedPhotos": [],
+  "unsortedCase": null,
+  "badPhotos": [
+    {
+      "file": "IMG_3320.jpg",
+      "problem": "obstruction",
+      "case": "finger_photo"
+    },
+    {
+      "file": "IMG_3318.jpg",
+      "problem": "glare",
+      "case": "glare_meter_photo"
+    }
+  ],
+  "notScored": [
+    {
+      "itemId": "3a610b58-00e9-4a9f-8250-dfde30075803",
+      "title": "Other customer wishes"
+    },
+    {
+      "itemId": "c492d8da-7a50-4054-b0ee-6a3420847abf",
+      "title": "More information about the building"
+    },
+    {
+      "itemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "title": "Photos of the solar thermal system"
+    },
+    {
+      "itemId": "aeea755f-d220-41f8-9175-f22d35fbc349",
+      "title": "More information about the hot water"
+    },
+    {
+      "itemId": "f2efc498-c270-4a19-8943-9f390c5c98c6",
+      "title": "Anything else noticeable"
+    },
+    {
+      "itemId": "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0",
+      "title": "More information about the outdoor area"
+    },
+    {
+      "itemId": "4e92c68d-178d-421d-bfe0-e730784e6feb",
+      "title": "If meters are merged: both meter numbers"
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "title": "Meters need merging?"
+    },
+    {
+      "itemId": "c72e7218-9c14-4299-84a9-f85a80aee8dc",
+      "title": "Meter change needed?"
+    },
+    {
+      "itemId": "05b94107-b12a-45c5-9682-a538d7f8a6e4",
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)"
+    },
+    {
+      "itemId": "3f99f655-a4fe-4fc8-87d0-411c9d5083c7",
+      "title": "Apply for a meter?"
+    }
+  ]
+}
