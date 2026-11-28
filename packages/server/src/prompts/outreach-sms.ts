@@ -34,3 +34,15 @@ export function outreachSmsPrompt(input: {
     .filter(Boolean)
     .join("\n");
 }
+
+/** The same writer for several open items at once: one model call after a run, one message per item. */
+export const outreachBatchSystem = `${outreachSmsSystem}
+
+You get several open items, numbered. Write one message for each, by the rules above. Every message stands alone: the homeowner gets them one at a time, so never refer to another item.
+Reply with the number of each item and its message.`;
+
+export const OutreachBatchReplySchema = z.object({ messages: z.array(z.object({ number: z.number(), message: z.string() })) });
+
+export function outreachBatchPrompt(items: Parameters<typeof outreachSmsPrompt>[0][]): string {
+  return items.map((item, index) => `Item ${index + 1}\n${outreachSmsPrompt(item)}`).join("\n\n");
+}

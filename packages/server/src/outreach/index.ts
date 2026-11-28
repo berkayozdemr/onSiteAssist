@@ -42,7 +42,7 @@ export const uploadUrl = (deps: Deps, request: OutreachRequest) => `${deps.confi
 export const kindOf = (target: ItemTarget): "photo" | "text" => (target.slot ? "photo" : "text");
 
 /** Used when Gemini is not available or writes something unusable. */
-function fallbackMessage(target: ItemTarget): string {
+export function fallbackMessage(target: ItemTarget): string {
   if (target.slot) {
     return `Hello, this is your energy consultant. We still need one photo for your project: ${target.slot.title}. Please take it with the link below. Thank you!`;
   }
@@ -59,9 +59,41 @@ export async function loadTarget(deps: Deps, visitId: string, itemId: string, pa
   return { visit, target };
 }
 
-/** Writes the message text with Gemini and stores a draft request with a one-time token. Sends nothing. */
+/** Keeps a model-written message only when it can be sent as it is. The link is ours to add, and it must fit an SMS. */
+export function usableMessage(written: string): string | null {
+  const text = written.replace(/\s+/g, " ").trim();
+  return text.length >= 10 && text.length <= 300 && !/https?:\/\//i.test(text) ? text : null;
+}
+
+/** A stored draft with a one-time token. Sends nothing. */
+export function newDraft(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }, message: string): OutreachRequest {
+  const now = Date.now();
+  return {
+    requestId: newId("o"),
+    visitId: input.visitId,
+    itemId: input.itemId,
+    partId: input.partId,
+    token: randomBytes(18).toString("base64url"),
+    message,
+    status: "draft",
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + deps.config.outreach.ttlDays * 24 * 60 * 60 * 1000).toISOString(),
+    homeownerPhone: null,
+    vonageMessageId: null,
+  };
+}
+
+/**
+ * The draft for an open item. One that was written ahead after the last run (prepare.ts) is handed out as it
+ * is, so the consultant does not wait. Otherwise the message is written with Gemini now. Sends nothing.
+ */
 export async function draftOutreach(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }): Promise<OutreachRequest> {
   const { target } = await loadTarget(deps, input.visitId, input.itemId, input.partId);
+
+  const waiting = (await deps.partners.store.listOutreach(input.visitId)).find(
+    (request) => request.itemId === input.itemId && (request.partId ?? null) === input.partId && request.status === "draft" && Date.parse(request.expiresAt) > Date.now(),
+  );
+  if (waiting) return waiting;
 
   let message = fallbackMessage(target);
   try {
@@ -80,27 +112,12 @@ export async function draftOutreach(deps: Deps, input: { visitId: string; itemId
       visitId: input.visitId,
       step: "outreach",
     });
-    const written = data.message.replace(/\s+/g, " ").trim();
-    // The link is ours to add. A text with its own link, or one that is too long for an SMS, is not used.
-    if (written.length >= 10 && written.length <= 300 && !/https?:\/\//i.test(written)) message = written;
+    message = usableMessage(data.message) ?? message;
   } catch (error) {
     console.warn(`Message text for item ${input.itemId} uses the fallback: ${error instanceof Error ? error.message : error}`);
   }
 
-  const now = Date.now();
-  const request: OutreachRequest = {
-    requestId: newId("o"),
-    visitId: input.visitId,
-    itemId: input.itemId,
-    partId: input.partId,
-    token: randomBytes(18).toString("base64url"),
-    message,
-    status: "draft",
-    createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + deps.config.outreach.ttlDays * 24 * 60 * 60 * 1000).toISOString(),
-    homeownerPhone: null,
-    vonageMessageId: null,
-  };
+  const request = newDraft(deps, input, message);
   await deps.partners.store.insert("outreach", [request]);
   return request;
 }

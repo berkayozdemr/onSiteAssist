@@ -10,16 +10,34 @@ export type AskTarget = { itemId: string; partId: string | null; title: string }
  * after the conversation (checks the photo, explains what is wrong, leads back when the reply is about
  * something else), and by SMS when WhatsApp cannot be used. The text is drafted by the server and can be
  * edited. Nothing is sent until the consultant taps Send.
+ *
+ * After a run the server writes the messages for everything that is still missing ahead of time. Such a draft
+ * comes in as `prepared` and is shown at once; only an item without one is drafted when the sheet opens.
  */
-export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: string; target: AskTarget; phone: string | null; onSent: () => void }) {
-  const [request, setRequest] = useState<OutreachRequest | null>(null);
-  const [uploadUrl, setUploadUrl] = useState("");
-  const [message, setMessage] = useState("");
+export function AskHomeowner({
+  visitId,
+  target,
+  phone,
+  prepared,
+  onSent,
+}: {
+  visitId: string;
+  target: AskTarget;
+  phone: string | null;
+  /** The draft the server wrote ahead for this item, if there is one. */
+  prepared?: OutreachRequest;
+  onSent: () => void;
+}) {
+  const ready = prepared?.status === "draft" ? prepared : null;
+  const [request, setRequest] = useState<OutreachRequest | null>(ready);
+  const [uploadUrl, setUploadUrl] = useState(ready ? `${window.location.origin}/h/${ready.token}` : "");
+  const [message, setMessage] = useState(ready?.message ?? "");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<OutreachRequest | null>(null);
 
   useEffect(() => {
+    if (ready) return;
     let stale = false;
     outreach(visitId, { itemId: target.itemId, partId: target.partId })
       .then((reply) => {
@@ -32,7 +50,8 @@ export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: stri
     return () => {
       stale = true;
     };
-  }, [visitId, target.itemId, target.partId]);
+    // `ready` is read once, when the sheet opens. A draft that arrives later does not replace what is being edited.
+  }, [visitId, target.itemId, target.partId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
     if (!request) return;

@@ -416,7 +416,12 @@ export function Checklist() {
 
       {drawer?.kind === "ask" && (
         <Sheet title="Ask the homeowner" subtitle={drawer.target.title} onClose={() => setDrawer(null)}>
-          <AskHomeowner visitId={visitId} target={drawer.target} phone={visit.homeownerPhone} onSent={() => void reload()} />
+          <AskHomeowner
+            visitId={visitId}
+            target={drawer.target}
+            phone={visit.homeownerPhone}
+            prepared={asked.get(drawer.target.partId ? `${drawer.target.itemId}:${drawer.target.partId}` : drawer.target.itemId)}
+            onSent={() => void reload()} />
         </Sheet>
       )}
 

@@ -14,7 +14,10 @@
  *                none of them, the bot lists the options and asks once more. A question about the request gets help. "Later" and "I can't" are accepted.
  *                "Stop" closes the request. Anything else gets a short friendly reply that leads back to the
  *                one thing that is still needed.
- *   other        (voice message, video, sticker): the bot says it can only read text and photos.
+ *   a voice      fetched from Vonage and turned into text by Gradium (the same speech to text as the
+ *   message      consultant's voice notes), then handled exactly like a typed text. When it cannot be
+ *                understood, the bot asks for it once more or in writing.
+ *   other        (video, sticker, location): the bot says what it can read.
  *
  * The bot never talks about anything but the open request, never sends more than MAX_BOT_TURNS messages per
  * request, and only ever writes to a number a consultant has written to first. What it has to remember
@@ -23,6 +26,7 @@
  */
 import type { OutreachChat, OutreachRequest } from "@onsite/shared";
 import { log } from "../log";
+import { GradiumError, speechInputType } from "../partners/gradium";
 import type { InboundWhatsApp } from "../partners/vonageMessages";
 import { homeownerChatPrompt, HomeownerChatReplySchema, homeownerChatSystem, type HomeownerChatIntent } from "../prompts/homeowner-chat";
 import type { ItemTarget } from "./checklistLookup";
@@ -46,6 +50,7 @@ export type ChatAction =
   | "answer_recorded"
   | "answer_unclear"
   | "unsupported_type"
+  | "voice_unreadable"
   | HomeownerChatIntent;
 
 // --- small memories that only save work. Losing them (a restart, another server copy) changes nothing important.
@@ -197,10 +202,27 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     return done("photo_accepted");
   }
 
+  // --- a voice message: speech to text, then on as if it had been typed
+  let text = message.text.slice(0, 2000);
+  if (message.audioUrl) {
+    try {
+      const audio = await whatsapp.downloadMedia(message.audioUrl, "audio");
+      if (!speechInputType(audio.mimeType)) throw new GradiumError("This audio format cannot be read.");
+      text = (await deps.partners.gradium.speechToText(audio)).text.trim().slice(0, 2000);
+    } catch (error) {
+      log.warn("A WhatsApp voice message could not be turned into text", { event: "chat_voice_failed", visitId: request.visitId, reason: error instanceof Error ? error.message : String(error) });
+      text = "";
+    }
+    if (!text) {
+      await say("I am sorry, I could not understand that voice message. Could you say it once more, a little closer to the phone, or simply type your answer?");
+      return done("voice_unreadable");
+    }
+    log.info("WhatsApp voice message turned into text", { event: "chat_voice", visitId: request.visitId, characters: text.length });
+  }
+
   // --- something the bot cannot read
-  const text = message.text.slice(0, 2000);
   if (!text) {
-    await say(`I am sorry, I can only read text messages and photos. What your consultant still needs is ${what(target)}.${target.slot ? `\n\n${linkLine(link)}` : " Simply reply here in writing."}`);
+    await say(`I am sorry, I can only read text messages, voice messages and photos. What your consultant still needs is ${what(target)}.${target.slot ? `\n\n${linkLine(link)}` : " Simply reply here, typed or spoken."}`);
     return done("unsupported_type");
   }
 
