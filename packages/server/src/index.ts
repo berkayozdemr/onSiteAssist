@@ -23,6 +23,8 @@ import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
 import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
+import { createSettingsRoutes } from "./settings";
+import { createUserDirectory, createUserRoutes } from "./users";
 import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
 
@@ -35,7 +37,8 @@ const visits = createVisitRoutes({ config, partners });
 const leave = createLeaveRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 // Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
-void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns could not be added", { event: "schema_update_failed", error }));
+// The users table is among them: until it exists, only the numbers in ADMIN_PHONES and LOGIN_PHONE_ALLOWLIST sign in.
+void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns and tables could not be added", { event: "schema_update_failed", error }));
 
 export const app = new Hono();
 app.use(securityHeaders());
@@ -45,12 +48,19 @@ app.use("/api/*", rateLimit(), bodySizeLimit());
 app.use("/webhooks/*", rateLimit(), bodySizeLimit());
 
 // --- signing in: a code by SMS, or the shared access code. Behind the rate limit, so guessing is slowed down.
+const users = createUserDirectory({ store: partners.store, adminPhones: config.adminPhones, installerPhones: config.loginPhones });
 const auth = createAuth({
   accessCode: config.accessCode,
-  sms: { phones: config.loginPhones, verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
+  adminCode: config.adminAccessCode,
+  sms: { verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
+  users,
   secureCookie: config.isProduction,
 });
+const userRoutes = createUserRoutes({ users, identify: auth.identify });
+const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify });
 app.use("/api/*", auth.guard);
+// Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
+for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
 app.post("/api/auth/login", auth.login);
 app.post("/api/auth/sms/request", auth.requestCode);
 app.post("/api/auth/sms/check", auth.checkCode);
@@ -108,6 +118,13 @@ app.post("/api/visits/:id/nameplate-check", partnerRoutes.nameplateCheck);
 
 // --- ops: runs, failures, step timings, tokens and cost
 app.get("/api/ops/summary", opsSummaryRoute({ config, partners }));
+
+// --- users: who may sign in, and with which role
+app.get("/api/admin/users", userRoutes.list);
+app.put("/api/admin/users", userRoutes.save);
+app.delete("/api/admin/users/:phone", userRoutes.remove);
+app.get("/api/admin/settings", settingsRoutes.get);
+app.put("/api/admin/settings", settingsRoutes.save);
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));

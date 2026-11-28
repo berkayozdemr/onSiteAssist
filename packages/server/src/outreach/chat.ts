@@ -37,6 +37,7 @@ import type { ItemTarget } from "./checklistLookup";
 import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
 import { continuePrep, isSkip, skipPrepQuestion, stopPrep } from "./previsit";
 import { recordTextEvidence, type Deps } from "./textFacts";
+import { homeownerContact } from "../settings";
 
 /** The most messages the bot sends for one request after the first. Then it stays quiet and the link still works. */
 export const MAX_BOT_TURNS = 12;
@@ -272,7 +273,7 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     );
     return done("answer_recorded");
   }
-  const contact = deps.config.outreach.contact;
+  const contact = await homeownerContact(deps);
   const withContact = (message: string) => (contact ? `${message}\n\n${contactLine(contact)}` : message);
   if (intent === "stop") {
     await say(withContact(reply));

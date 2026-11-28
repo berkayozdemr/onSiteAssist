@@ -9,6 +9,7 @@ import {
   OutreachRequestSchema,
   PhotoRecordSchema,
   ProgressEventSchema,
+  RoleSchema,
   TranscriptSegmentSchema,
   VisitClosureSchema,
   type Answer,
@@ -20,7 +21,7 @@ import {
   type TranscriptSegment,
   type VisitClosure,
 } from "@onsite/shared";
-import type { Tables, VisitRow, WebLookupRow } from "./clickhouse";
+import type { SettingRow, Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
 
 export type Row = Record<string, unknown>;
 
@@ -146,6 +147,8 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     duration_ms: Math.round(c.durationMs),
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
+  users: (u) => ({ phone: u.phone, name: u.name, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
+  settings: (s) => ({ key: s.key, value: s.value, updated_by: s.updatedBy, updated_at: s.updatedAt }),
   visit_closures: (c) => ({ visit_id: c.visitId, status: c.status, override_reason: c.overrideReason, open_gaps_json: JSON.stringify(c.openGaps), at: c.at }),
 };
 
@@ -251,4 +254,14 @@ export const fromRow = {
     resultsJson: str(r.results_json),
     at: isoTime(r.at),
   }),
+  /** A role this version does not know reads as an installer, the role with the fewest rights. */
+  user: (r: Row): UserRow => ({
+    phone: str(r.phone),
+    name: strOrNull(r.name),
+    role: RoleSchema.catch("installer").parse(r.role),
+    removed: r.removed === true || r.removed === 1 || r.removed === "true",
+    updatedBy: strOrNull(r.updated_by),
+    updatedAt: isoTime(r.updated_at),
+  }),
+  setting: (r: Row): SettingRow => ({ key: str(r.key), value: str(r.value), updatedBy: strOrNull(r.updated_by), updatedAt: isoTime(r.updated_at) }),
 };
