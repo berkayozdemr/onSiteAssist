@@ -1,0 +1,108 @@
+# Deploys every merge to main: checks, one container image, staging, then production.
+#
+#   check       the same type check, tests and build as on a pull request
+#   build       builds the container once and pushes it. Staging and production run this exact image.
+#   staging     puts it on the staging service. Skipped with a note while staging does not exist.
+#   production  puts it on the production service, after staging has passed.
+#
+# On each service the new version must pass its health check before it gets any traffic (scripts/ci-deploy.sh).
+# Only the image changes here. Settings and keys are changed with scripts/deploy.sh.
+#
+# There is no Google key in GitHub. Google trusts this repository's main branch directly (Workload Identity
+# Federation), set up once with scripts/setup-ci-deploy.sh. Until that has run, the three variables below are
+# empty and this workflow only runs the checks. See docs/deployment.md.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  # "Run workflow" on the Actions page deploys main again, for example to roll forward after a fix to a setting.
+  workflow_dispatch:
+permissions:
+  contents: read
+# One deploy at a time, in order. A deploy that is under way is never cancelled half way.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION || 'europe-west3' }}
+  SERVICE: ${{ vars.CLOUD_RUN_SERVICE || 'site-visit-copilot' }}
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: check
+    # Only from main, and only once the Google side is set up.
+    if: github.ref == 'refs/heads/main' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # lets the job prove to Google which repository and branch it runs for
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      # Actions are pinned to a commit, so a moved tag cannot change what runs here. The comment names the release.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - id: push
+        name: Build and push the image
+        run: |
+          image="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$SERVICE/server:$GITHUB_SHA"
+          gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
+          docker build --tag "$image" .
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  staging:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Deploy to staging
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+        run: scripts/ci-deploy.sh "$SERVICE-staging" "$IMAGE"
+
+  production:
+    needs: [build, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Add yourself as a required reviewer on this environment in the repository settings, and every production
+    # deploy waits for your click.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Deploy to production
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+        run: scripts/ci-deploy.sh "$SERVICE" "$IMAGE"
