@@ -12,6 +12,7 @@ import { logger } from "hono/logger";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
+import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 
 const config = loadConfig();
 const partners = createPartners(config);
@@ -38,10 +39,10 @@ app.get("/api/health", async (c) =>
 app.post("/api/visits", todo("checklist app"));
 app.get("/api/visits", todo("checklist app"));
 app.get("/api/visits/:id", todo("checklist app"));
-app.post("/api/visits/:id/photos", todo("photo pipeline"));
+app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", todo("transcript pipeline"));
 app.post("/api/visits/:id/voice-notes", todo("partners"));
-app.get("/api/photos/:photoId", todo("photo pipeline"));
+app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
 app.post("/api/visits/:id/run", todo("fill, cross-check, flags"));

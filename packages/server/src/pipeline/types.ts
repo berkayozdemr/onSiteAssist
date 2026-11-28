@@ -46,14 +46,24 @@ export type SlotAssignment = {
   slotId: string;
   itemId: string;
   partId: string;
-  /** Best photo first. Never more than the slot's maxAttachments. One photo may sit in several slots. */
+  /**
+   * Best photo first: usable photos by quality score, then the poor ones. Never more than the slot's
+   * maxAttachments. One photo may sit in several slots. A poor photo is still listed, see `reshootPhotoIds`.
+   */
   photoIds: string[];
   /** Why Gemini put the photos here. Shown in the evidence view. */
   reason: string | null;
+  /** The photos in `photoIds` that are not usable as evidence (blur, glare, dark, finger, partly hidden). */
+  reshootPhotoIds?: string[];
+  /** True when the slot has no usable photo at all, so it should be retaken. Step 6 turns this into needs_human. */
+  needsReshoot?: boolean;
+  /** One sentence for the consultant when `needsReshoot` is true, for example "Retake: flash glare hides the meter display." */
+  note?: string | null;
 };
 export type SlotMatching = {
+  /** One entry per slot that got at least one photo, including slots whose only photos are poor. */
   assignments: SlotAssignment[];
-  /** Slots with no usable photo. They become missing. */
+  /** Slots with no photo at all. They become missing. */
   emptySlotIds: string[];
   /** Photos that fit no slot. */
   unsortedPhotoIds: string[];
