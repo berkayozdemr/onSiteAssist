@@ -133,7 +133,7 @@ Keys live only in `.env` (git-ignored) and in Secret Manager, where the deploy s
 
 ## Production readiness
 
-What is in place, and what a real rollout still needs. The runbook is in [docs/runbook.md](docs/runbook.md).
+What is in place, and what a real rollout still needs. The runbook is in [docs/runbook.md](docs/runbook.md). The security scan and what was done about each finding is in [docs/security-scan.md](docs/security-scan.md).
 
 **Done**
 
