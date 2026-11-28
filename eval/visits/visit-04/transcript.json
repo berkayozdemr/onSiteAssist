@@ -1,0 +1,370 @@
+{
+  "meetingName": "Site visit - PV extension, battery, heat pump",
+  "segments": [
+    {
+      "timeSeconds": 3.74,
+      "speaker": "Speaker 1",
+      "text": "Hello, Lena Hartwig from Sonnwerk. Mr Novak?"
+    },
+    {
+      "timeSeconds": 6.43,
+      "speaker": "Speaker 2",
+      "text": "That's me. Come in. You found the place okay?"
+    },
+    {
+      "timeSeconds": 11.13,
+      "speaker": "Speaker 1",
+      "text": "Easily. I saw the panels on the roof from the street."
+    },
+    {
+      "timeSeconds": 16.07,
+      "speaker": "Speaker 2",
+      "text": "The old ones, yes. That's part of why you're here."
+    },
+    {
+      "timeSeconds": 19.97,
+      "speaker": "Speaker 1",
+      "text": "Tell me. What's the idea?"
+    },
+    {
+      "timeSeconds": 22.13,
+      "speaker": "Speaker 2",
+      "text": "So. We want more PV on the roof, a battery, and we were also thinking about a heat pump. The whole package."
+    },
+    {
+      "timeSeconds": 29.97,
+      "speaker": "Speaker 1",
+      "text": "PV extension, battery, heat pump. Okay. And a wallbox?"
+    },
+    {
+      "timeSeconds": 34.11,
+      "speaker": "Speaker 2",
+      "text": "We've already got one. It's in the garage, since 2022. My wife drives electric."
+    },
+    {
+      "timeSeconds": 39.86,
+      "speaker": "Speaker 1",
+      "text": "Good, then I'll just take a photo of it. Let's start with what's already there. The existing PV, what do you know about it?"
+    },
+    {
+      "timeSeconds": 48.17,
+      "speaker": "Speaker 2",
+      "text": "It's about three kilowatt peak, from 2009. With an SMA inverter in the utility room. It's still on the old feed-in tariff."
+    },
+    {
+      "timeSeconds": 56.2,
+      "speaker": "Speaker 1",
+      "text": "2009, so the tariff runs another few years. We leave that system exactly as it is and build a second one next to it."
+    },
+    {
+      "timeSeconds": 65.45,
+      "speaker": "Speaker 2",
+      "text": "That's what I hoped."
+    },
+    {
+      "timeSeconds": 67.77,
+      "speaker": "Speaker 1",
+      "text": "How much more do you want?"
+    },
+    {
+      "timeSeconds": 70.22,
+      "speaker": "Speaker 2",
+      "text": "Another ten to twelve kilowatt peak, if the roof takes it. The other half of the south side is empty and the garage roof too."
+    },
+    {
+      "timeSeconds": 79.13,
+      "speaker": "Speaker 1",
+      "text": "Ten to twelve on top. Okay. And the battery?"
+    },
+    {
+      "timeSeconds": 82.63,
+      "speaker": "Speaker 2",
+      "text": "Around ten kilowatt hours. That's what the neighbour has and it gets him through the night."
+    },
+    {
+      "timeSeconds": 89.33,
+      "speaker": "Speaker 1",
+      "text": "Ten kilowatt hours. And where would it go?"
+    },
+    {
+      "timeSeconds": 93.75,
+      "speaker": "Speaker 2",
+      "text": "In the utility room, next to the meter cabinet. There's a free wall."
+    },
+    {
+      "timeSeconds": 99.0,
+      "speaker": "Speaker 1",
+      "text": "Good spot. Smart energy management, do you want that? So the battery and the wallbox are controlled together."
+    },
+    {
+      "timeSeconds": 105.42,
+      "speaker": "Speaker 2",
+      "text": "Yes, with the battery that makes sense. I want the car to charge from the roof, not from the grid."
+    },
+    {
+      "timeSeconds": 112.56,
+      "speaker": "Speaker 1",
+      "text": "Okay. Is this your own house, do you live here?"
+    },
+    {
+      "timeSeconds": 117.26,
+      "speaker": "Speaker 2",
+      "text": "Yes, ours, we built it in 1998 and we've lived here ever since."
+    },
+    {
+      "timeSeconds": 122.57,
+      "speaker": "Speaker 1",
+      "text": "Single-family house. And not listed, I assume."
+    },
+    {
+      "timeSeconds": 126.72,
+      "speaker": "Speaker 2",
+      "text": "No, it's not listed."
+    },
+    {
+      "timeSeconds": 128.53,
+      "speaker": "Speaker 1",
+      "text": "Any other offers yet?"
+    },
+    {
+      "timeSeconds": 131.47,
+      "speaker": "Speaker 2",
+      "text": "No. We wanted to hear what you say first."
+    },
+    {
+      "timeSeconds": 135.56,
+      "speaker": "Speaker 1",
+      "text": "And timing?"
+    },
+    {
+      "timeSeconds": 136.83,
+      "speaker": "Speaker 2",
+      "text": "No hurry at all. Sometime in the next year. Let's say in six to twelve months, we have a holiday to pay for first."
+    },
+    {
+      "timeSeconds": 145.05,
+      "speaker": "Speaker 1",
+      "text": "Six to twelve months, fine. Then let's look at the heating for the heat pump. Where's the boiler?"
+    },
+    {
+      "timeSeconds": 151.62,
+      "speaker": "Speaker 2",
+      "text": "In the kitchen, in the cupboard."
+    },
+    {
+      "timeSeconds": 154.4,
+      "speaker": "Speaker 1",
+      "text": "Ah, okay. A gas combi boiler in the kitchen cabinet. I'll take a photo."
+    },
+    {
+      "timeSeconds": 160.08,
+      "speaker": "Speaker 2",
+      "text": "It does the hot water directly. There's no tank."
+    },
+    {
+      "timeSeconds": 163.67,
+      "speaker": "Speaker 1",
+      "text": "Right. With a heat pump you'd need a tank, and the indoor unit can't go in the kitchen cupboard. We'd have to find a room for that."
+    },
+    {
+      "timeSeconds": 172.64,
+      "speaker": "Speaker 2",
+      "text": "Hm. The utility room is already getting the battery."
+    },
+    {
+      "timeSeconds": 177.21,
+      "speaker": "Speaker 3",
+      "text": "Sorry, can I say something? That boiler is only six years old. We replaced it in 2020."
+    },
+    {
+      "timeSeconds": 183.25,
+      "speaker": "Speaker 1",
+      "text": "Hello. Six years, that's young for a gas boiler, yes."
+    },
+    {
+      "timeSeconds": 187.88,
+      "speaker": "Speaker 3",
+      "text": "And now we throw it out? And lose a room for a tank? I don't see it."
+    },
+    {
+      "timeSeconds": 194.0,
+      "speaker": "Speaker 2",
+      "text": "She has a point."
+    },
+    {
+      "timeSeconds": 196.21,
+      "speaker": "Speaker 1",
+      "text": "It's a fair point. A six-year-old boiler has a lot of life left."
+    },
+    {
+      "timeSeconds": 201.79,
+      "speaker": "Speaker 2",
+      "text": "You know what, she's right. Let's leave the heat pump out for now. Just the PV and the battery. We can talk about the heat pump again in a few years."
+    },
+    {
+      "timeSeconds": 213.43,
+      "speaker": "Speaker 1",
+      "text": "Okay. So I take the heat pump out. PV extension plus battery, no heat pump."
+    },
+    {
+      "timeSeconds": 218.7,
+      "speaker": "Speaker 3",
+      "text": "Thank you."
+    },
+    {
+      "timeSeconds": 220.63,
+      "speaker": "Speaker 2",
+      "text": "Yes. That's the plan now."
+    },
+    {
+      "timeSeconds": 223.51,
+      "speaker": "Speaker 1",
+      "text": "No problem at all. That makes today shorter, too. Then I need the roof, the meter and the house connection box."
+    },
+    {
+      "timeSeconds": 230.72,
+      "speaker": "Speaker 2",
+      "text": "Roof first?"
+    },
+    {
+      "timeSeconds": 233.36,
+      "speaker": "Speaker 1",
+      "text": "Roof first. I'll get the ladder."
+    },
+    {
+      "timeSeconds": 236.82,
+      "speaker": "Speaker 1",
+      "text": "So, I measured the roof pitch, it's 35 degrees."
+    },
+    {
+      "timeSeconds": 240.85,
+      "speaker": "Speaker 1",
+      "text": "The tiles are concrete pan tiles, Frankfurt pans. Good condition. I've got a close-up."
+    },
+    {
+      "timeSeconds": 246.9,
+      "speaker": "Speaker 2",
+      "text": "They're the original ones."
+    },
+    {
+      "timeSeconds": 248.88,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding is fine, you have the paved path along the house."
+    },
+    {
+      "timeSeconds": 254.11,
+      "speaker": "Speaker 2",
+      "text": "We can move the bins."
+    },
+    {
+      "timeSeconds": 257.39,
+      "speaker": "Speaker 1",
+      "text": "Then inside again. Meter cabinet is in the utility room, you said?"
+    },
+    {
+      "timeSeconds": 263.05,
+      "speaker": "Speaker 2",
+      "text": "Yes, utility room on the ground floor, right behind the front door."
+    },
+    {
+      "timeSeconds": 268.16,
+      "speaker": "Speaker 1",
+      "text": "Okay. That's a modern cabinet, plenty of space. No replacement needed."
+    },
+    {
+      "timeSeconds": 273.34,
+      "speaker": "Speaker 2",
+      "text": "It was new when we built."
+    },
+    {
+      "timeSeconds": 276.79,
+      "speaker": "Speaker 1",
+      "text": "The meter number is 1 I S K 0 0 7 1 2 3 4 5 6 7."
+    },
+    {
+      "timeSeconds": 283.56,
+      "speaker": "Speaker 1",
+      "text": "It's one bidirectional meter, it counts consumption and feed-in. So nothing to merge and no meter change. I'll photograph both readings, 1.8.0 and 2.8.0."
+    },
+    {
+      "timeSeconds": 292.95,
+      "speaker": "Speaker 2",
+      "text": "2.8.0 is what we feed in?"
+    },
+    {
+      "timeSeconds": 295.7,
+      "speaker": "Speaker 1",
+      "text": "Exactly. And the house connection box?"
+    },
+    {
+      "timeSeconds": 298.35,
+      "speaker": "Speaker 2",
+      "text": "In the basement, under the stairs."
+    },
+    {
+      "timeSeconds": 301.51,
+      "speaker": "Speaker 1",
+      "text": "Found it. It's open, I can see the fuses. Good."
+    },
+    {
+      "timeSeconds": 305.87,
+      "speaker": "Speaker 2",
+      "text": "Is it enough?"
+    },
+    {
+      "timeSeconds": 308.47,
+      "speaker": "Speaker 1",
+      "text": "For PV and a battery, absolutely."
+    },
+    {
+      "timeSeconds": 310.83,
+      "speaker": "Speaker 1",
+      "text": "And the garage, for the wallbox photo."
+    },
+    {
+      "timeSeconds": 315.08,
+      "speaker": "Speaker 2",
+      "text": "It's open."
+    },
+    {
+      "timeSeconds": 316.39,
+      "speaker": "Speaker 1",
+      "text": "Got it. Wallbox on the garage wall, cable looks tidy."
+    },
+    {
+      "timeSeconds": 320.57,
+      "speaker": "Speaker 2",
+      "text": "An electrician friend did that."
+    },
+    {
+      "timeSeconds": 322.97,
+      "speaker": "Speaker 1",
+      "text": "Last thing, your date of birth for the grid operator."
+    },
+    {
+      "timeSeconds": 326.79,
+      "speaker": "Speaker 2",
+      "text": "Twenty-second of June, 1982."
+    },
+    {
+      "timeSeconds": 328.75,
+      "speaker": "Speaker 1",
+      "text": "Thank you. Then I have everything. The planner will do a layout for the second system and send you the offer."
+    },
+    {
+      "timeSeconds": 336.94,
+      "speaker": "Speaker 2",
+      "text": "Without the heat pump."
+    },
+    {
+      "timeSeconds": 339.75,
+      "speaker": "Speaker 1",
+      "text": "Without the heat pump. I've written it down twice."
+    },
+    {
+      "timeSeconds": 343.49,
+      "speaker": "Speaker 2",
+      "text": "(laughs) Good. Thank you."
+    }
+  ]
+}

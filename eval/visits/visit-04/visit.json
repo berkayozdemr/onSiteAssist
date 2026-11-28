@@ -1,0 +1,104 @@
+{
+  "visitId": "visit-04",
+  "title": "Heat pump dropped mid-conversation, on the checklist with show/hide rules",
+  "profile": "1998 single-family house with a 3 kWp PV system from 2009 and a wallbox from 2022. The owner starts with \"more PV, a battery and a heat pump\". After the consultant photographs the six-year-old gas combi boiler, the partner objects and the heat pump is dropped. Final scope: PV extension of 10 to 12 kWp plus a 10 kWh battery. On this checklist the heat pump blocks and the wallbox segment must end up hidden, the battery segment and the existing-PV details must show.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner",
+    "Speaker 3": "homeowner partner"
+  },
+  "plantedCases": [
+    {
+      "id": "heat_pump_dropped",
+      "description": "The heat pump is wanted at first and dropped later: the products answer must not include it and both heat pump blocks must be hidden, not missing."
+    },
+    {
+      "id": "orphan_photos",
+      "description": "The boiler and wallbox photos belong to hidden slots and must end up unsorted."
+    },
+    {
+      "id": "existing_pv",
+      "description": "Existing 3 kWp system from 2009, seen on the roof and described in the talk."
+    },
+    {
+      "id": "existing_wallbox",
+      "description": "A wallbox is already in the garage: info flag, and the wallbox segment stays hidden."
+    },
+    {
+      "id": "no_heat_pump_flags",
+      "description": "A combi boiler without a tank is visible, but no heat pump is planned any more: heat pump flags must not fire."
+    },
+    {
+      "id": "conditional_rules",
+      "description": "Segment and item rules: battery segment shown, existing-PV details shown, feed-in meter slot shown, merged-meter numbers hidden."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_4402.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_1q04fs1q04fs1q04.jpeg",
+      "shows": "House with an existing PV array on the pan tile roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4410.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_7fn4l17fn4l17fn4.jpeg",
+      "shows": "Digital meter display: 1.8.0, 48312.7 kWh",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4422.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_g9h527g9h527g9h5.jpeg",
+      "shows": "House connection box, open, fuses visible",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4427.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_lqvh9llqvh9llqvh.jpeg",
+      "shows": "Garage with an existing wallbox on the wall",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4434.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+      "shows": "Paved path along the house: scaffolding area",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4435.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4443.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_ud0zlwud0zlwud0z.jpeg",
+      "shows": "Close-up of concrete pan tiles from the ladder",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4447.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_y6e1xey6e1xey6e1.jpeg",
+      "shows": "Gas combi boiler in a kitchen cupboard, taken before the heat pump was dropped",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_4491.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/meter-2-8-0.jpg",
+      "shows": "Same meter display: 2.8.0, 21740.3 kWh (feed-in)",
+      "quality": "ok"
+    }
+  ]
+}

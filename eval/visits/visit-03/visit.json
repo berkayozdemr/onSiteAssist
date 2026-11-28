@@ -1,0 +1,104 @@
+{
+  "visitId": "visit-03",
+  "title": "Conflicts and gaps: photo against transcript, missing and unusable photos",
+  "profile": "1950s house with two rented flats, owner lives elsewhere. Wants 5 to 7 kWp and a heat pump. The owner says \"Frankfurt pans\" but the close-up shows beaver tail tiles, and says hot water comes from \"a small heater under the sink\" while the boiler photo shows a storage tank. The service connection box is behind a locked door and was never photographed. The only meter photo has flash glare, one house photo has a finger and sun flare in it. The timeline changes from \"as soon as possible\" to \"four to six months\". A tenant runs a 600 W balcony panel.",
+  "checklist": "../../checklists/example.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "hot_water_conflict",
+      "description": "Owner says hot water comes from a small heater under the sink, the boiler photo shows a storage tank: conflict, photo value pre-selected."
+    },
+    {
+      "id": "tile_conflict",
+      "description": "Owner says Frankfurt pans, the close-up shows beaver tail tiles: conflict, photo value pre-selected."
+    },
+    {
+      "id": "missing_service_box_photo",
+      "description": "The house connection box is behind a locked door and was not photographed: slot missing."
+    },
+    {
+      "id": "glare_meter_photo",
+      "description": "The only meter photo has flash glare: slot needs a human, meter number stays open."
+    },
+    {
+      "id": "finger_photo",
+      "description": "A house photo with a finger and sun flare must be recognised as a bad photo."
+    },
+    {
+      "id": "changed_timeline",
+      "description": "Timeline changes from \"as soon as possible\" to \"four to six months\": the later statement wins."
+    },
+    {
+      "id": "balcony_solar",
+      "description": "A tenant's 600 W balcony panel counts as an existing PV system. Only the transcript says so."
+    },
+    {
+      "id": "homeowner_guess",
+      "description": "The door width is only a guess by the owner (\"about 90\"): filled or needs_human, never measured."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_3303.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_299wuk299wuk299w.jpeg",
+      "shows": "1980s meter cabinet with breakers and an old meter, free space unclear",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_3307.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "shows": "Lawn along the house wall by the cellar window, neighbour house in the distance",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_3318.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+      "shows": "Electronic meter, display washed out by flash glare",
+      "quality": "flash glare hides the display and the meter number"
+    },
+    {
+      "file": "IMG_3320.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg",
+      "shows": "House from the street against the sun",
+      "quality": "finger in frame, sun flare, out of focus"
+    },
+    {
+      "file": "IMG_3321.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_g965f0g965f0g965.jpeg",
+      "shows": "House from the garden: red tile roof, dormer, satellite dish",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_3329.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_lzqddulzqddulzqd.jpeg",
+      "shows": "Wall-hung gas boiler with a hot water storage tank underneath",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_3334.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+      "shows": "Paved path along the side of the house: scaffolding area",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_3338.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg",
+      "shows": "Close-up of beaver tail tiles from the skylight",
+      "quality": "ok"
+    }
+  ]
+}

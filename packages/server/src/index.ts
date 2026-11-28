@@ -9,6 +9,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
 import { logger } from "hono/logger";
+import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
@@ -52,9 +53,9 @@ app.get("/api/visits/:id/export", pipeline.exportOutput);
 
 // --- fixing
 app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
-app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", todo("guided camera"));
+app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
-app.post("/api/camera/hint", todo("guided camera"));
+app.post("/api/camera/hint", cameraHintRoute({ partners }));
 
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", todo("partners"));

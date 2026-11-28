@@ -503,7 +503,14 @@ export const OutputSchema = z.object({
   /** Photos that fit no slot. */
   unsortedPhotoIds: z.array(PhotoIdSchema),
   /** Every photo of the visit, so a photo id can be mapped back to the uploaded file name. */
-  photos: z.array(z.object({ photoId: PhotoIdSchema, fileName: z.string() })),
+  photos: z.array(
+    z.object({
+      photoId: PhotoIdSchema,
+      fileName: z.string(),
+      /** Copy of PhotoRecord.quality.usable. Absent while the photo has not been analysed. */
+      usable: z.boolean().optional(),
+    }),
+  ),
 });
 export type Output = z.infer<typeof OutputSchema>;
 
@@ -624,5 +631,9 @@ export const OutreachRequestSchema = z.object({
   status: OutreachStatusSchema,
   createdAt: TimestampSchema,
   expiresAt: TimestampSchema,
+  /** The number the SMS went to, digits only with country code (491701234567). Set once the request is sent. */
+  homeownerPhone: z.string().nullable().optional(),
+  /** Vonage's id of the sent SMS. The delivery status webhook is matched to the request through it. */
+  vonageMessageId: z.string().nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;
