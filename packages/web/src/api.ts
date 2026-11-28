@@ -12,7 +12,7 @@ import {
   type HumanEdit,
   type OutreachBody,
 } from "@onsite/shared";
-import type { z } from "zod";
+import { z } from "zod";
 
 export class ApiError extends Error {
   constructor(
@@ -34,10 +34,19 @@ export async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestI
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = body && typeof body === "object" && "message" in body ? String(body.message) : response.statusText;
+    // The session ran out, or the code was changed. AccessGate listens and shows the sign-in form again.
+    if (response.status === 401 && body && typeof body === "object" && "error" in body && body.error === "sign_in_required") {
+      window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
+    }
     throw new ApiError(response.status, message);
   }
   return schema.parse(body);
 }
+
+export const SIGN_IN_REQUIRED_EVENT = "svc:sign-in-required";
+const SessionSchema = z.object({ required: z.boolean(), signedIn: z.boolean() });
+export const getSession = () => api("/api/auth/session", SessionSchema);
+export const signIn = (code: string) => api("/api/auth/login", SessionSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
 
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const visitPath = (visitId: string) => `/api/visits/${encodeURIComponent(visitId)}`;

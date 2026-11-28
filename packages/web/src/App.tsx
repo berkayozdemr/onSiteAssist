@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from "react-router-dom";
+import { AccessGate } from "./components/AccessGate";
 import { Camera } from "./pages/Camera";
 import { Checklist } from "./pages/Checklist";
 import { EvalDashboard } from "./pages/EvalDashboard";
@@ -29,12 +30,22 @@ export function App() {
       </header>
       <main className="mx-auto max-w-3xl px-4 pt-3">
         <Routes>
-          <Route path="/" element={<VisitList />} />
-          <Route path="/visits/:visitId" element={<Checklist />} />
-          <Route path="/visits/:visitId/camera/:itemId/:partId" element={<Camera />} />
+          {/* The homeowner's link is its own key, so this page never asks for the access code. */}
           <Route path="/h/:token" element={<HomeownerUpload />} />
-          <Route path="/eval" element={<EvalDashboard />} />
-          <Route path="/ops" element={<Ops />} />
+          <Route
+            path="*"
+            element={
+              <AccessGate>
+                <Routes>
+                  <Route path="/" element={<VisitList />} />
+                  <Route path="/visits/:visitId" element={<Checklist />} />
+                  <Route path="/visits/:visitId/camera/:itemId/:partId" element={<Camera />} />
+                  <Route path="/eval" element={<EvalDashboard />} />
+                  <Route path="/ops" element={<Ops />} />
+                </Routes>
+              </AccessGate>
+            }
+          />
         </Routes>
       </main>
     </div>

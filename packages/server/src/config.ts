@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   PORT: numberOr(8787),
   PUBLIC_BASE_URL: optional,
   NODE_ENV: optional,
+  ACCESS_CODE: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
   LOG_FORMAT: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["json", "text"]).optional()),
   /** Set by Cloud Run. */
@@ -71,6 +72,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     port: e.PORT,
     publicBaseUrl: e.PUBLIC_BASE_URL ?? `http://localhost:${e.PORT}`,
     isProduction: e.NODE_ENV === "production",
+    /** The shared code people enter to use the app. Empty leaves the app open. See auth.ts. */
+    accessCode: e.ACCESS_CODE,
     log: {
       /** One JSON object per line for Cloud Logging, or short text for a terminal. */
       format: e.LOG_FORMAT ?? (e.NODE_ENV === "production" ? ("json" as const) : ("text" as const)),
