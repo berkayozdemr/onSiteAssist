@@ -133,7 +133,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     outreach: {
       ttlDays: e.OUTREACH_TTL_DAYS,
       /** How the homeowner can reach the company back: a phone number, an email address or both. Shown in every first message and on the homeowner page. */
-      contact: e.HOMEOWNER_CONTACT?.trim() || null,
+      /** Quotes around the value are dropped: .env needs them for a value with spaces, and the deploy script passes them on. */
+      contact: e.HOMEOWNER_CONTACT?.trim().replace(/^(["'])(.*)\1$/, "$2").trim() || null,
     },
     /**
      * WhatsApp through the Vonage Messages API. It uses the same key and secret as SMS. Without a sender number

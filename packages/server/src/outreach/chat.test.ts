@@ -121,7 +121,7 @@ describe("sending", () => {
 
   it("tells the homeowner how to reach the company, by WhatsApp, by SMS and on the page", async () => {
     const CONTACT = "+49 30 1234567 or service@example.com";
-    const t = setup({ env: { HOMEOWNER_CONTACT: CONTACT }, gemini: gemini({}) });
+    const t = setup({ env: { HOMEOWNER_CONTACT: `"${CONTACT}"` }, gemini: gemini({}) });
     const { imageItem, slot } = await seedVisit(t.store);
     const { request } = await t.send({ itemId: imageItem.id, partId: slot.id });
     expect(t.whatsAppTexts()[0]).toContain(`You can reach us at ${CONTACT}.`);
