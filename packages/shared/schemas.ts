@@ -607,5 +607,9 @@ export const OutreachRequestSchema = z.object({
   status: OutreachStatusSchema,
   createdAt: TimestampSchema,
   expiresAt: TimestampSchema,
+  /** The number the SMS went to, digits only with country code (491701234567). Set once the request is sent. */
+  homeownerPhone: z.string().nullable().optional(),
+  /** Vonage's id of the sent SMS. The delivery status webhook is matched to the request through it. */
+  vonageMessageId: z.string().nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;
