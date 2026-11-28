@@ -1,0 +1,1452 @@
+{
+  "visitId": "v_8qr876sg0a7o",
+  "runId": "r_uhr1lvgf4nsh",
+  "generatedAt": "2026-11-28T22:18:59.805Z",
+  "items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": {
+      "type": "Radio",
+      "title": "Desired system size in kWp",
+      "status": "filled",
+      "value": {
+        "partId": "7c0e8c64-0a1e-4bd0-8cd9-d630a13a38e8",
+        "text": "As much as possible"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 26,
+          "quote": "As much as fits on there.",
+          "speakerRole": "homeowner",
+          "factId": "f_8fpen0s31oqe",
+          "fact": "pv_size_as_much_as_possible = yes"
+        }
+      ]
+    },
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+      "type": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "status": "filled",
+      "value": {
+        "partId": "9cb92d4d-9520-42c8-a490-c83eb4d04a2b",
+        "text": "No"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 28,
+          "quote": "No. None of that app business.",
+          "speakerRole": "homeowner",
+          "factId": "f_ambhgc3dsg01",
+          "fact": "smart_energy_management_wanted = no"
+        }
+      ]
+    },
+    "9e6950c6-70b7-4121-acb7-f4a348826585": {
+      "type": "Radio",
+      "title": "When should the project be carried out?",
+      "status": "filled",
+      "value": {
+        "partId": "01f71abe-0b92-4e40-ba72-73718b31accf",
+        "text": "As soon as possible"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 30,
+          "quote": "As soon as possible.",
+          "speakerRole": "homeowner",
+          "factId": "f_zkvzo3kgvf9x",
+          "fact": "project_timing_months = 0"
+        }
+      ]
+    },
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+      "type": "Radio",
+      "title": "Competing offer received?",
+      "status": "filled",
+      "value": {
+        "partId": "c780a948-ab37-458a-91f4-1f64c5536bdb",
+        "text": "Yes"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 32,
+          "quote": "Yes, one, from a company in Fulda.",
+          "speakerRole": "homeowner",
+          "factId": "f_4iupab03feyk",
+          "fact": "competing_offer_received = yes"
+        }
+      ]
+    },
+    "3a610b58-00e9-4a9f-8250-dfde30075803": {
+      "type": "Freetext",
+      "title": "Other customer wishes",
+      "status": "filled",
+      "value": {
+        "text": "Emergency backup power"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 34,
+          "quote": "One thing. Emergency power.",
+          "speakerRole": "homeowner",
+          "factId": "f_sxspvdf4s1ph",
+          "fact": "customer_wish_other = Emergency backup power"
+        }
+      ]
+    },
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": {
+      "type": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "status": "needs_human",
+      "value": {
+        "partId": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd",
+        "text": "No"
+      },
+      "confidence": 0.6,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 14,
+          "quote": "No, I don't think so.",
+          "speakerRole": "homeowner",
+          "factId": "f_utqhr5gwgtap",
+          "fact": "building_listed = no"
+        }
+      ]
+    },
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+      "type": "Radio",
+      "title": "Ownership",
+      "status": "filled",
+      "value": {
+        "partId": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+        "text": "Owner and primary residence"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 10,
+          "quote": "It's mine. I inherited it from my father four years ago and I've lived here all my life.",
+          "speakerRole": "homeowner",
+          "factId": "f_7jgfiyrljkh4",
+          "fact": "ownership = owner_occupier"
+        }
+      ]
+    },
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": {
+      "type": "Radio",
+      "title": "Can scaffolding be put up?",
+      "status": "filled",
+      "value": {
+        "partId": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+        "text": "Yes"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 40,
+          "quote": "yes, scaffolding can be put up.",
+          "speakerRole": "consultant",
+          "factId": "f_2r08kb5zducb",
+          "fact": "scaffolding_possible = yes"
+        }
+      ]
+    },
+    "b3d365c5-3e1b-44f1-a790-d3f8cb089a81": {
+      "type": "Image",
+      "title": "Scaffolding area",
+      "parts": {
+        "806a352f-7026-44bc-9101-d8dc8f9bd449": {
+          "title": "Scaffolding area on every side of the house that needs it",
+          "status": "filled",
+          "photoIds": [
+            "p_njihjsytdlw7",
+            "p_v3uoigo8z2p7"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "c492d8da-7a50-4054-b0ee-6a3420847abf": {
+      "type": "Freetext",
+      "title": "More information about the building",
+      "status": "conflict",
+      "value": {
+        "text": "Built around 1890 with a half-timbered facade and a white-framed glass conservatory attached to the side. PV panels are planned for the workshop extension out the back rather than the main house; its 1970s corrugated fibre cement roof may contain asbestos and likely needs replacement first."
+      },
+      "confidence": 0.6,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_njihjsytdlw7",
+          "factId": "f_mbmtuclru0po",
+          "fact": "facade_style = half_timbered"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "Proper half-timbered facade.",
+          "speakerRole": "consultant",
+          "factId": "f_oz42xm8acrvd",
+          "fact": "facade_style = half_timbered"
+        },
+        {
+          "type": "transcript",
+          "segment": 4,
+          "quote": "Eighteen ninety, roughly.",
+          "speakerRole": "homeowner",
+          "factId": "f_lnl2ujpyanbd",
+          "fact": "building_note = Built around 1890"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_v3uoigo8z2p7",
+          "factId": "f_saw1olywnj1x",
+          "fact": "building_note = White-framed glass conservatory attached to the side of the house"
+        },
+        {
+          "type": "transcript",
+          "segment": 18,
+          "quote": "No, not the house. On the workshop out the back, the long extension.",
+          "speakerRole": "homeowner",
+          "factId": "f_hqz8inftu19w",
+          "fact": "building_note = PV panels to be mounted on the workshop extension out the back, not the main house"
+        },
+        {
+          "type": "transcript",
+          "segment": 23,
+          "quote": "So that roof probably has to be replaced first, by a specialist company.",
+          "speakerRole": "consultant",
+          "factId": "f_e7jtpbcvneh4",
+          "fact": "building_note = Workshop roof is 1970s corrugated fibre cement, may contain asbestos and likely needs replacement first"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_v3uoigo8z2p7",
+          "factId": "f_qy5xg2e7cn22",
+          "fact": "facade_style = conventional"
+        }
+      ],
+      "note": "Sources disagree on facade style: a photo shows half timbered, but a photo shows conventional. Pre-selected: half timbered, because a photo usually beats a spoken statement.",
+      "alternatives": [
+        {
+          "value": {
+            "text": "conventional"
+          },
+          "evidence": [
+            {
+              "type": "photo",
+              "photoId": "p_v3uoigo8z2p7",
+              "factId": "f_qy5xg2e7cn22",
+              "fact": "facade_style = conventional"
+            }
+          ]
+        }
+      ]
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "1aa2942f-cf3c-4dbc-bd41-354d75390a11": {
+      "type": "Image",
+      "title": "Photos of the roof surfaces",
+      "parts": {
+        "842e9534-7f80-452a-b4af-4f8159b44e9a": {
+          "title": "Roof surfaces to cover",
+          "status": "filled",
+          "photoIds": [
+            "p_njihjsytdlw7",
+            "p_v3uoigo8z2p7"
+          ],
+          "source": "ai"
+        },
+        "c917b002-098d-4a22-bc66-b1846b33a641": {
+          "title": "Roof surfaces not to cover",
+          "status": "filled",
+          "photoIds": [
+            "p_45wje1g6c43d"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "faf31360-166e-49e0-b2e1-0448c2138fc5": {
+      "type": "Freetext",
+      "title": "Roof pitch",
+      "status": "filled",
+      "value": {
+        "text": "15 degrees"
+      },
+      "confidence": 0.95,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 39,
+          "quote": "I measured about 15 degrees.",
+          "speakerRole": "consultant",
+          "factId": "f_s4w8nfb9sbso",
+          "fact": "roof_pitch_deg = 15"
+        }
+      ]
+    },
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "type": "Radio",
+      "title": "Tile type",
+      "status": "conflict",
+      "value": {
+        "partId": "ffd2bb0f-a95b-4646-9773-2b72075e369d",
+        "text": "Other"
+      },
+      "confidence": 0.6,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_45wje1g6c43d",
+          "factId": "f_byh43ce78z4d",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "transcript",
+          "segment": 37,
+          "quote": "It is corrugated fibre cement, like you said",
+          "speakerRole": "consultant",
+          "factId": "f_4op5wua59p6k",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "transcript",
+          "segment": 18,
+          "quote": "No, not the house. On the workshop out the back, the long extension.",
+          "speakerRole": "homeowner",
+          "factId": "f_hqz8inftu19w",
+          "fact": "building_note = PV panels to be mounted on the workshop extension out the back, not the main house"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_njihjsytdlw7",
+          "factId": "f_z4bqpjxjaw3t",
+          "fact": "roof_material = clay_tile"
+        }
+      ],
+      "note": "Sources disagree on roof material: a photo shows fibre cement, but a photo shows clay tile. Pre-selected: fibre cement, because a photo usually beats a spoken statement."
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "type": "Image",
+      "title": "Photo of a roof tile",
+      "parts": {
+        "a21f5534-2048-4635-9a47-4786677b58da": {
+          "title": "Roof tile",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Roof tile\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "b14c6c6c-7d71-40de-8909-6c2b4ff99954": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "type": "Image",
+      "title": "Photos of the meter cabinet",
+      "parts": {
+        "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": {
+          "title": "Open meter cabinet",
+          "status": "filled",
+          "photoIds": [
+            "p_lemec7m8e7zd"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "type": "Radio",
+      "title": "Meter cabinet replacement",
+      "status": "filled",
+      "value": {
+        "partId": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+        "text": "Yes"
+      },
+      "confidence": 0.95,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 51,
+          "quote": "it has to be replaced.",
+          "speakerRole": "consultant",
+          "factId": "f_wbatjvb83l8g",
+          "fact": "meter_cabinet_replacement_needed = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_lemec7m8e7zd",
+          "factId": "f_t4o3mp69194f",
+          "fact": "meter_cabinet_wooden_board = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 49,
+          "quote": "that's a wooden board",
+          "speakerRole": "consultant",
+          "factId": "f_ltucyvwzvrvc",
+          "fact": "meter_cabinet_wooden_board = yes"
+        }
+      ]
+    },
+    "adf45a2f-3f33-4c4f-a737-c1ea25e40034": {
+      "type": "Freetext",
+      "title": "Meter cabinet number",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "68c09b71-848e-4ce9-aa6e-0ef8574accba": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "type": "Checkbox",
+      "title": "How is hot water supplied?",
+      "status": "filled",
+      "value": {
+        "partIds": [
+          "827fc899-04bc-45eb-856c-1256b88c168c"
+        ],
+        "texts": [
+          "Instantaneous water heater"
+        ]
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 66,
+          "quote": "there's an instantaneous heater in the bathroom and a small one in the kitchen.",
+          "speakerRole": "homeowner",
+          "factId": "f_2l2kxaqnsgo8",
+          "fact": "hot_water_supply = instantaneous_heater"
+        },
+        {
+          "type": "transcript",
+          "segment": 67,
+          "quote": "So no hot water tank at all. With a heat pump we'd add one",
+          "speakerRole": "consultant",
+          "factId": "f_9mid4riixb31",
+          "fact": "hot_water_note = No existing hot water tank; one will be added with the heat pump"
+        }
+      ]
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "type": "Radio",
+      "title": "Is there a solar thermal system?",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "4a8e978c-35ba-49ef-b311-dc0b423a03d7": {
+      "type": "Image",
+      "title": "Photos of the solar thermal system",
+      "parts": {
+        "755742a1-44b7-4967-87e8-8d4a28a44bd9": {
+          "title": "Solar thermal system, outside view",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Solar thermal system, outside view\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "aeea755f-d220-41f8-9175-f22d35fbc349": {
+      "type": "Freetext",
+      "title": "More information about the hot water",
+      "status": "filled",
+      "value": {
+        "text": "No existing hot water tank; one will be added with the heat pump. Currently an instantaneous water heater in the bathroom and a small one in the kitchen."
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 67,
+          "quote": "So no hot water tank at all. With a heat pump we'd add one",
+          "speakerRole": "consultant",
+          "factId": "f_9mid4riixb31",
+          "fact": "hot_water_note = No existing hot water tank; one will be added with the heat pump"
+        },
+        {
+          "type": "transcript",
+          "segment": 66,
+          "quote": "there's an instantaneous heater in the bathroom and a small one in the kitchen.",
+          "speakerRole": "homeowner",
+          "factId": "f_2l2kxaqnsgo8",
+          "fact": "hot_water_supply = instantaneous_heater"
+        }
+      ]
+    },
+    "b410e00a-2258-4c9b-b1a6-9a1f691150fe": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0": {
+      "type": "Image",
+      "title": "Photos of the current heating system",
+      "parts": {
+        "a154952f-5a94-4b6b-b528-904b8e5683f7": {
+          "title": "Current heating system",
+          "status": "filled",
+          "photoIds": [
+            "p_cd3xu82oe7y2",
+            "p_cgic9uv16pny"
+          ],
+          "source": "ai"
+        },
+        "02baa8c8-cfca-40e3-a872-f7e2c1b1221e": {
+          "title": "Nameplate of the current heating system",
+          "status": "needs_human",
+          "photoIds": [
+            "p_hfztnz74gpma"
+          ],
+          "source": "ai",
+          "note": "The nameplate is severely out of focus and partially blocked by a pipe, making the text unreadable."
+        }
+      }
+    },
+    "4de79312-09c1-4786-af04-56ff91d32a12": {
+      "type": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "status": "filled",
+      "value": {
+        "text": "Narrowest width: 68 cm (cellar door), lowest height: 175 cm (headroom on stairs)"
+      },
+      "confidence": 0.98,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 45,
+          "quote": "The cellar door is only 68 centimetres wide",
+          "speakerRole": "consultant",
+          "factId": "f_ivoy5ij773ny",
+          "fact": "narrowest_passage_width_cm = 68"
+        },
+        {
+          "type": "transcript",
+          "segment": 45,
+          "quote": "the headroom on the stairs is 1.75.",
+          "speakerRole": "consultant",
+          "factId": "f_o6u0cqkngpf7",
+          "fact": "lowest_passage_height_cm = 175"
+        }
+      ]
+    },
+    "7715652d-e2de-475b-9653-781ce74620f3": {
+      "type": "Image",
+      "title": "Location of the new heat pump's indoor unit",
+      "parts": {
+        "30ec4aa4-f3d4-4958-adc6-c342358069c9": {
+          "title": "Location of the heat pump indoor unit",
+          "status": "filled",
+          "photoIds": [
+            "p_cd3xu82oe7y2",
+            "p_cgic9uv16pny"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "409f7ad8-414c-4014-9461-a28450eae8d7": {
+      "type": "Image",
+      "title": "Wall penetration, inside",
+      "parts": {
+        "7f133743-6191-4ac3-8edb-3cdb1310937b": {
+          "title": "Wall penetration, inside",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Wall penetration, inside\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "f2efc498-c270-4a19-8943-9f390c5c98c6": {
+      "type": "Freetext",
+      "title": "Anything else noticeable",
+      "status": "filled",
+      "value": {
+        "text": "Steep stairs to the cellar. Two oil tanks behind a low concrete block containment wall next to the boiler. Free tiled floor space to the right of the existing boiler (planned indoor unit location) with a wall outlet and overhead pipes."
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 43,
+          "quote": "The stairs are steep",
+          "speakerRole": "homeowner",
+          "factId": "f_sqiebg44nosa",
+          "fact": "steep_stairs = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_cd3xu82oe7y2",
+          "factId": "f_8zlmlwdgnlfr",
+          "fact": "indoor_note = Two oil tanks behind a low concrete block containment wall next to the boiler"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_cd3xu82oe7y2",
+          "factId": "f_qk9y0290cpct",
+          "fact": "indoor_note = Free floor space available to the right of the boiler"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_cgic9uv16pny",
+          "factId": "f_z82z2ajckfau",
+          "fact": "indoor_note = Free tiled floor space next to the existing boiler with a wall outlet and overhead pipes"
+        },
+        {
+          "type": "transcript",
+          "segment": 72,
+          "quote": "where the empty floor is, next to the old boiler",
+          "speakerRole": "consultant",
+          "factId": "f_0icnwej1awlr",
+          "fact": "hp_indoor_location = cellar next to the old boiler"
+        }
+      ]
+    },
+    "44085697-ac56-4715-9bed-c58b9f3d4d1e": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "11344ad3-ca3c-4a8e-b027-a62e2f5d6549": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9": {
+      "type": "Image",
+      "title": "Heat pump location outdoors",
+      "parts": {
+        "1d850399-40ad-4972-ac1e-cdada9ff973c": {
+          "title": "Location, showing some of the surroundings",
+          "status": "filled",
+          "photoIds": [
+            "p_lfii8uq4nji2"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "5dd345d5-89fc-4db5-a60c-31599a7fdf5c": {
+      "type": "Image",
+      "title": "Wall penetration, outside",
+      "parts": {
+        "401c890e-5d90-461d-98ee-d9b7073abbb9": {
+          "title": "Wall penetration, outside",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Wall penetration, outside\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "type": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "status": "filled",
+      "value": {
+        "partId": "4039a434-bbc9-4785-9ec3-6a8913f91df2",
+        "text": "< 5 m"
+      },
+      "confidence": 0.98,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 78,
+          "quote": "I measured 3 metres from wall to wall.",
+          "speakerRole": "consultant",
+          "factId": "f_eum0l0o2luac",
+          "fact": "hp_neighbour_distance_m = 3"
+        }
+      ]
+    },
+    "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0": {
+      "type": "Freetext",
+      "title": "More information about the outdoor area",
+      "status": "filled",
+      "value": {
+        "text": "Planned location is on the east side in the passage to the neighbour (narrow gravel path between two buildings with a wheeled trash bin and a wooden gate). Uneven, sloped ground and dense bushes along the house walls. Planner needs to check noise limits due to 3 m distance to neighbour."
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 75,
+          "quote": "Only on the east side really, in the passage to the neighbour.",
+          "speakerRole": "homeowner",
+          "factId": "f_xt8novan7djt",
+          "fact": "hp_outdoor_location = east side, in the passage to the neighbour"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_lfii8uq4nji2",
+          "factId": "f_bvq673dkcdtg",
+          "fact": "outdoor_note = Narrow gravel path between two buildings with a wheeled trash bin and a wooden gate"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_v3uoigo8z2p7",
+          "factId": "f_f6zycfnawwjf",
+          "fact": "outdoor_note = Uneven, sloped ground and dense bushes along the house walls"
+        },
+        {
+          "type": "transcript",
+          "segment": 80,
+          "quote": "the planner has to check the noise limits.",
+          "speakerRole": "consultant",
+          "factId": "f_99sx1zwhsli3",
+          "fact": "outdoor_note = Planner needs to check noise limits due to 3 m distance to neighbour"
+        }
+      ]
+    },
+    "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "04111cdb-40ae-4417-a193-33ded8e28e7d": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "0c08e347-ba0f-481b-875a-622e45450818": {
+      "type": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "f730f804-c238-4e42-aa2e-a58745297225": {
+      "type": "Freetext",
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "02312763-1094-45f4-89a8-7df62a843f2e": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": "filled",
+      "value": {
+        "text": "4407192"
+      },
+      "confidence": 0.98,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 54,
+          "quote": "I'll read the meter number. 4 4 0 7 1 9 2.",
+          "speakerRole": "consultant",
+          "factId": "f_orulx57wnx1n",
+          "fact": "meter_number = 4407192"
+        }
+      ]
+    },
+    "28e68255-1c6f-4cec-93a1-f13444060f26": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": "filled",
+      "value": {
+        "text": "Cellar corridor"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 48,
+          "quote": "Here in the cellar corridor, behind this door.",
+          "speakerRole": "homeowner",
+          "factId": "f_34dvnvz7475l",
+          "fact": "meter_location = cellar corridor"
+        }
+      ]
+    },
+    "4e92c68d-178d-421d-bfe0-e730784e6feb": {
+      "type": "Freetext",
+      "title": "If meters are merged: both meter numbers",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "95a7efc3-2acd-4307-a42a-d973f618f6bc": {
+      "type": "Radio",
+      "title": "Property type",
+      "status": "filled",
+      "value": {
+        "partId": "a26318e2-382e-40e9-a795-680e89ef7f04",
+        "text": "Single-family house"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_v3uoigo8z2p7",
+          "factId": "f_zb8x9ugj5irl",
+          "fact": "property_type = single_family_house"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_njihjsytdlw7",
+          "factId": "f_zcy1leow5upa",
+          "fact": "property_type = single_family_house"
+        },
+        {
+          "type": "transcript",
+          "segment": 11,
+          "quote": "a single-family house.",
+          "speakerRole": "consultant",
+          "factId": "f_70ro1z3u2e3l",
+          "fact": "property_type = single_family_house"
+        }
+      ]
+    },
+    "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+      "type": "Radio",
+      "title": "Meters need merging?",
+      "status": "filled",
+      "value": {
+        "partId": "7a6cd366-e365-4625-8d57-0d5083ed54fd",
+        "text": "No"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 55,
+          "quote": "nothing to merge.",
+          "speakerRole": "consultant",
+          "factId": "f_7ntsq3tmprwq",
+          "fact": "meters_need_merging = no"
+        },
+        {
+          "type": "transcript",
+          "segment": 55,
+          "quote": "There's only this one meter",
+          "speakerRole": "consultant",
+          "factId": "f_795fvhpvu7bm",
+          "fact": "active_meter_count = 1"
+        }
+      ]
+    },
+    "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+      "type": "Radio",
+      "title": "Meter change needed?",
+      "status": "filled",
+      "value": {
+        "partId": "79565e30-ddba-4d23-8c30-919750cdd168",
+        "text": "Yes"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 55,
+          "quote": "the meter itself has to be changed as well",
+          "speakerRole": "consultant",
+          "factId": "f_hcbtd87o8b3y",
+          "fact": "meter_change_needed = yes"
+        }
+      ]
+    },
+    "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "parts": {
+        "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "filled",
+          "photoIds": [
+            "p_hk9h332zid7g"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "05b94107-b12a-45c5-9682-a538d7f8a6e4": {
+      "type": "Image",
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)",
+      "parts": {
+        "c7fb337b-54fe-4fa1-80a9-39bf2db2740b": {
+          "title": "Meter 2.8.0",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Meter 2.8.0\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "type": "Image",
+      "title": "Photo of the service connection box",
+      "parts": {
+        "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": {
+          "title": "Service connection box",
+          "status": "filled",
+          "photoIds": [
+            "p_nvkk5i34gbf3"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "c53e0089-f574-4d16-87e6-12e4046ac946": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Power of attorney\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "148134d0-069e-402e-8098-3799af32c279": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "filled",
+      "value": {
+        "partIds": [
+          "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+          "35835be6-be60-4433-9ec5-3ddcecf98151"
+        ],
+        "texts": [
+          "No distracting reflections",
+          "Correct brightness (adjust the brightness settings)"
+        ]
+      },
+      "confidence": 0.8,
+      "source": "ai",
+      "evidence": [],
+      "note": "Not ticked: something in the way (IMG_2291.jpg). Retake these photos or tick the point by hand."
+    },
+    "6e3005da-1499-4a57-91de-79d6f15719b5": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "493519fa-c6eb-463f-bc3b-1585317f8716": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "562091a5-de37-4c4a-93a9-500f85b53a52": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": "filled",
+      "value": {
+        "text": "4407192"
+      },
+      "confidence": 0.98,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 54,
+          "quote": "I'll read the meter number. 4 4 0 7 1 9 2.",
+          "speakerRole": "consultant",
+          "factId": "f_orulx57wnx1n",
+          "fact": "meter_number = 4407192"
+        }
+      ]
+    },
+    "56a5c6e3-8b48-4181-9015-1ba7b54b6282": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": "filled",
+      "value": {
+        "text": "Cellar corridor"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 48,
+          "quote": "Here in the cellar corridor, behind this door.",
+          "speakerRole": "homeowner",
+          "factId": "f_34dvnvz7475l",
+          "fact": "meter_location = cellar corridor"
+        }
+      ]
+    },
+    "3f99f655-a4fe-4fc8-87d0-411c9d5083c7": {
+      "type": "Radio",
+      "title": "Apply for a meter?",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "parts": {
+        "c2cc9f8f-e808-45d9-aae5-762d7e284408": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "filled",
+          "photoIds": [
+            "p_hk9h332zid7g"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "ddae4772-80e2-452f-b0a7-d32d8fc084e9": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "90b82921-6619-43ba-a147-0b9f91d87485": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Power of attorney\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "025b3032-678d-4113-828c-ac733e37f1cf": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "filled",
+      "value": {
+        "partIds": [
+          "8e265141-9379-4d7f-9483-1a8643034c63",
+          "8ed0718b-6f99-4a57-8aec-2f66ed9cc929"
+        ],
+        "texts": [
+          "No distracting reflections",
+          "Correct brightness (adjust the brightness settings)"
+        ]
+      },
+      "confidence": 0.8,
+      "source": "ai",
+      "evidence": [],
+      "note": "Not ticked: something in the way (IMG_2291.jpg). Retake these photos or tick the point by hand."
+    }
+  },
+  "flags": [
+    {
+      "ruleId": "possible_asbestos",
+      "level": "high",
+      "text": "Possible asbestos: the roof is corrugated fibre cement (Eternit). Have it checked before anyone works on the roof.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_45wje1g6c43d",
+          "factId": "f_byh43ce78z4d",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "transcript",
+          "segment": 37,
+          "quote": "It is corrugated fibre cement, like you said",
+          "speakerRole": "consultant",
+          "factId": "f_4op5wua59p6k",
+          "fact": "roof_material = fibre_cement"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_byh43ce78z4d",
+        "f_4op5wua59p6k"
+      ],
+      "sourceUrl": "https://www.baua.de/DE/Themen/Chemikalien-Biostoffe/Gefahrstoffe/Informationsportal-Asbest/Asbest_Dossier/Asbest_Planung_dossier?pos=2"
+    },
+    {
+      "ruleId": "old_meter_cabinet",
+      "level": "high",
+      "text": "Old meter cabinet on a wooden board and with screw-in fuses: replacement likely needed.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_lemec7m8e7zd",
+          "factId": "f_t4o3mp69194f",
+          "fact": "meter_cabinet_wooden_board = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 49,
+          "quote": "that's a wooden board",
+          "speakerRole": "consultant",
+          "factId": "f_ltucyvwzvrvc",
+          "fact": "meter_cabinet_wooden_board = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_hk9h332zid7g",
+          "factId": "f_w9bh4gzgapig",
+          "fact": "screw_fuses_present = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_lemec7m8e7zd",
+          "factId": "f_w62690sggb0z",
+          "fact": "screw_fuses_present = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 49,
+          "quote": "with screw-in fuses",
+          "speakerRole": "consultant",
+          "factId": "f_dqdmzlv7bgk7",
+          "fact": "screw_fuses_present = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 51,
+          "quote": "it has to be replaced.",
+          "speakerRole": "consultant",
+          "factId": "f_wbatjvb83l8g",
+          "fact": "meter_cabinet_replacement_needed = yes"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_t4o3mp69194f",
+        "f_ltucyvwzvrvc",
+        "f_w9bh4gzgapig",
+        "f_w62690sggb0z",
+        "f_dqdmzlv7bgk7",
+        "f_wbatjvb83l8g"
+      ],
+      "sourceUrl": "https://www.vde.com/resource/blob/2368024/4b5040d272f6422e40b3db0f2e3cfdff/vde-fnn-stellungnahmen-e-vde-ar-n-4100-2024-10-data.pdf"
+    },
+    {
+      "ruleId": "weak_main_fuse",
+      "level": "medium",
+      "text": "Main fuse rating unknown: the service connection box was photographed closed, and a heat pump is planned.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_nvkk5i34gbf3",
+          "factId": "f_703ttf96yoy5",
+          "fact": "service_box_cover = closed"
+        },
+        {
+          "type": "transcript",
+          "segment": 57,
+          "quote": "It's closed and sealed, I can't open it.",
+          "speakerRole": "consultant",
+          "factId": "f_67d0p8zzy9n2",
+          "fact": "service_box_cover = closed"
+        },
+        {
+          "type": "transcript",
+          "segment": 8,
+          "quote": "I want to get rid of the oil. A heat pump, the man on the phone said.",
+          "speakerRole": "homeowner",
+          "factId": "f_yem2ssqcruhb",
+          "fact": "heat_pump_planned = yes"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_703ttf96yoy5",
+        "f_67d0p8zzy9n2",
+        "f_yem2ssqcruhb"
+      ],
+      "sourceUrl": "https://www.adac.de/rund-ums-haus/energie/versorgung/stromanschluss-beantragen"
+    },
+    {
+      "ruleId": "no_hot_water_tank",
+      "level": "medium",
+      "text": "No hot water tank: hot water comes from an instantaneous heater, so the heat pump will likely need a new tank.",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 66,
+          "quote": "there's an instantaneous heater in the bathroom and a small one in the kitchen.",
+          "speakerRole": "homeowner",
+          "factId": "f_2l2kxaqnsgo8",
+          "fact": "hot_water_supply = instantaneous_heater"
+        },
+        {
+          "type": "transcript",
+          "segment": 8,
+          "quote": "I want to get rid of the oil. A heat pump, the man on the phone said.",
+          "speakerRole": "homeowner",
+          "factId": "f_yem2ssqcruhb",
+          "fact": "heat_pump_planned = yes"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_2l2kxaqnsgo8",
+        "f_yem2ssqcruhb"
+      ],
+      "sourceUrl": "https://www.verbraucherzentrale.de/wissen/energie/heizen-und-warmwasser/wie-erzeuge-ich-warmwasser-wenn-ich-mit-einer-waermepumpe-heize-114880"
+    },
+    {
+      "ruleId": "heat_pump_near_neighbours",
+      "level": "medium",
+      "text": "Heat pump close to neighbours: about 3 m to the nearest building. Check the noise limits.",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 78,
+          "quote": "I measured 3 metres from wall to wall.",
+          "speakerRole": "consultant",
+          "factId": "f_eum0l0o2luac",
+          "fact": "hp_neighbour_distance_m = 3"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_eum0l0o2luac"
+      ],
+      "sourceUrl": "https://www.umweltbundesamt.de/system/files/medien/11850/publikationen/151_2024_texte_laerm_luftwaermepumpen.pdf"
+    },
+    {
+      "ruleId": "tight_access",
+      "level": "medium",
+      "text": "Tight access: the narrowest passage is 68 cm, below 80 cm and the way in has steep stairs. Check that the indoor unit can be brought in.",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 45,
+          "quote": "The cellar door is only 68 centimetres wide",
+          "speakerRole": "consultant",
+          "factId": "f_ivoy5ij773ny",
+          "fact": "narrowest_passage_width_cm = 68"
+        },
+        {
+          "type": "transcript",
+          "segment": 43,
+          "quote": "The stairs are steep",
+          "speakerRole": "homeowner",
+          "factId": "f_sqiebg44nosa",
+          "fact": "steep_stairs = yes"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_ivoy5ij773ny",
+        "f_sqiebg44nosa"
+      ],
+      "sourceUrl": "https://www.co2online.de/modernisieren-und-bauen/waermepumpe/split-waermepumpe-vor-und-nachteile"
+    },
+    {
+      "ruleId": "possible_listed_building",
+      "level": "medium",
+      "text": "Possible listed building: the facade looks half-timbered, but the building was said not to be listed. Check before planning PV.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_njihjsytdlw7",
+          "factId": "f_mbmtuclru0po",
+          "fact": "facade_style = half_timbered"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "Proper half-timbered facade.",
+          "speakerRole": "consultant",
+          "factId": "f_oz42xm8acrvd",
+          "fact": "facade_style = half_timbered"
+        },
+        {
+          "type": "transcript",
+          "segment": 14,
+          "quote": "No, I don't think so.",
+          "speakerRole": "homeowner",
+          "factId": "f_utqhr5gwgtap",
+          "fact": "building_listed = no"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_mbmtuclru0po",
+        "f_oz42xm8acrvd",
+        "f_utqhr5gwgtap"
+      ],
+      "sourceUrl": "https://www.verbraucherzentrale.de/wissen/energie/erneuerbare-energien/photovoltaik-was-bei-der-planung-einer-solaranlage-wichtig-ist-5574"
+    }
+  ],
+  "keyFactConflicts": [
+    {
+      "key": "roof_material",
+      "preferredValue": "fibre cement",
+      "note": "Sources disagree on roof material: a photo shows fibre cement, but a photo shows clay tile. Pre-selected: fibre cement, because a photo usually beats a spoken statement.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_45wje1g6c43d",
+          "factId": "f_byh43ce78z4d",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "transcript",
+          "segment": 37,
+          "quote": "It is corrugated fibre cement, like you said",
+          "speakerRole": "consultant",
+          "factId": "f_4op5wua59p6k",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_njihjsytdlw7",
+          "factId": "f_z4bqpjxjaw3t",
+          "fact": "roof_material = clay_tile"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_byh43ce78z4d",
+        "f_4op5wua59p6k",
+        "f_z4bqpjxjaw3t"
+      ]
+    }
+  ],
+  "unsortedPhotoIds": [],
+  "photos": [
+    {
+      "photoId": "p_cd3xu82oe7y2",
+      "fileName": "IMG_2205.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_v3uoigo8z2p7",
+      "fileName": "IMG_2208.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_cgic9uv16pny",
+      "fileName": "IMG_2214.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_hk9h332zid7g",
+      "fileName": "IMG_2213.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_45wje1g6c43d",
+      "fileName": "IMG_2224.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_lemec7m8e7zd",
+      "fileName": "IMG_2223.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_lfii8uq4nji2",
+      "fileName": "IMG_2233.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_njihjsytdlw7",
+      "fileName": "IMG_2237.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_hfztnz74gpma",
+      "fileName": "IMG_2291.jpg",
+      "usable": false
+    },
+    {
+      "photoId": "p_nvkk5i34gbf3",
+      "fileName": "IMG_2248.jpg",
+      "usable": true
+    }
+  ]
+}

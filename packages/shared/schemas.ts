@@ -690,6 +690,8 @@ export const OutreachChatSchema = z.object({
   botTurns: z.number().int().min(0),
   /** What was wrong with the last photo, so the next check looks at it first. */
   lastProblem: z.string().nullable().optional(),
+  /** The language the homeowner writes in, as a two-letter code ("de"). The bot answers in it. Not set until they have written a sentence. */
+  language: z.string().nullable().optional(),
 });
 export type OutreachChat = z.infer<typeof OutreachChatSchema>;
 

@@ -863,67 +863,83 @@
   },
   "hp-outdoor-existing-1.jpg": {
    "n": 49,
-   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "shows": "Outdoor unit of a heat pump that is already installed, on a gravel strip next to the house wall",
    "categories": [
+    "heating_system",
     "hp_outdoor_location"
    ],
    "okSlots": [
+    "heating",
     "hp_outdoor",
     "wall_out"
    ],
    "needsOneOf": [
+    "heating",
     "hp_outdoor"
    ],
    "poor": false,
-   "case": "hp-outdoor-existing"
+   "case": "hp-outdoor-existing",
+   "debatable": true
   },
   "hp-outdoor-existing-2.jpg": {
    "n": 50,
-   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "shows": "Outdoor unit of a heat pump that is already installed, on a gravel strip next to the house wall",
    "categories": [
+    "heating_system",
     "hp_outdoor_location"
    ],
    "okSlots": [
+    "heating",
     "hp_outdoor",
     "wall_out"
    ],
    "needsOneOf": [
+    "heating",
     "hp_outdoor"
    ],
    "poor": false,
-   "case": "hp-outdoor-existing"
+   "case": "hp-outdoor-existing",
+   "debatable": true
   },
   "hp-outdoor-existing-3.jpg": {
    "n": 51,
-   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "shows": "Outdoor unit of a heat pump that is already installed, on a gravel strip next to the house wall",
    "categories": [
+    "heating_system",
     "hp_outdoor_location"
    ],
    "okSlots": [
+    "heating",
     "hp_outdoor",
     "wall_out"
    ],
    "needsOneOf": [
+    "heating",
     "hp_outdoor"
    ],
    "poor": false,
-   "case": "hp-outdoor-existing"
+   "case": "hp-outdoor-existing",
+   "debatable": true
   },
   "hp-outdoor-existing-4.jpg": {
    "n": 52,
-   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "shows": "Outdoor unit of a heat pump that is already installed, on a gravel strip next to the house wall",
    "categories": [
+    "heating_system",
     "hp_outdoor_location"
    ],
    "okSlots": [
+    "heating",
     "hp_outdoor",
     "wall_out"
    ],
    "needsOneOf": [
+    "heating",
     "hp_outdoor"
    ],
    "poor": false,
-   "case": "hp-outdoor-existing"
+   "case": "hp-outdoor-existing",
+   "debatable": true
   },
   "aircon-balcony-1.jpg": {
    "n": 53,

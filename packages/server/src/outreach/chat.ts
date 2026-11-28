@@ -23,6 +23,12 @@
  * same; only the end differs: instead of "that is all we needed" the bot thanks and asks the next question in
  * the same message, "skip" or "I do not know" moves on to the next, and "stop" also closes the ones not asked yet.
  *
+ * The bot answers in the homeowner's language (language.ts): the language of each message is read with the
+ * message, remembered, and every sentence the bot sends from then on is in it.
+ *
+ * A message that comes after a written answer was noted is looked at once more: when it corrects that answer
+ * ("sorry, I meant in half a year"), the new answer is stored over the old one and the bot says what it changed.
+ *
  * The bot never talks about anything but the open request, never sends more than MAX_BOT_TURNS messages per
  * request, and only ever writes to a number a consultant has written to first. What it has to remember
  * (photo attempts, messages sent, the last photo problem) is on the request row, so any server copy can go on.
@@ -34,7 +40,8 @@ import { GradiumError, speechInputType } from "../partners/gradium";
 import type { InboundWhatsApp } from "../partners/vonageMessages";
 import { homeownerChatPrompt, HomeownerChatReplySchema, homeownerChatSystem, type HomeownerChatIntent } from "../prompts/homeowner-chat";
 import type { ItemTarget } from "./checklistLookup";
-import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
+import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, notedAnswer, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
+import { inLanguage, knownLanguage, languageCode } from "./language";
 import { continuePrep, isSkip, skipPrepQuestion, stopPrep } from "./previsit";
 import { recordTextEvidence, type Deps } from "./textFacts";
 import { homeownerContact } from "../settings";
@@ -105,7 +112,13 @@ function fallbackReply(intent: HomeownerChatIntent, request: OutreachRequest, ta
 }
 
 /** One Gemini call: what is this message, and what does the bot answer. */
-async function understand(deps: Deps, request: OutreachRequest, target: ItemTarget, message: string): Promise<{ intent: HomeownerChatIntent; reply: string | null } | null> {
+async function understand(
+  deps: Deps,
+  request: OutreachRequest,
+  target: ItemTarget,
+  message: string,
+  alreadyNoted: string | null = null,
+): Promise<{ intent: HomeownerChatIntent; reply: string | null; language: string | null } | null> {
   try {
     const { data } = await deps.partners.gemini.generateJson({
       tier: "fast",
@@ -121,6 +134,7 @@ async function understand(deps: Deps, request: OutreachRequest, target: ItemTarg
         openUntil: openUntil(request),
         lastPhotoProblem: request.chat?.lastProblem,
         prep: Boolean(request.prep),
+        alreadyNoted,
         message,
       }),
       schema: HomeownerChatReplySchema,
@@ -133,7 +147,7 @@ async function understand(deps: Deps, request: OutreachRequest, target: ItemTarg
     const usable = reply.length >= 2 && reply.length <= 600 && !/https?:\/\/|www\./i.test(reply);
     // A photo request is never answered by words, whatever the model says.
     const intent = data.intent === "answer" && target.slot ? "off_topic" : data.intent;
-    return { intent, reply: usable && intent === data.intent ? reply : null };
+    return { intent, reply: usable && intent === data.intent ? reply : null, language: languageCode(data.language) };
   } catch (error) {
     console.warn(`The homeowner's WhatsApp message of visit ${request.visitId} was not understood: ${error instanceof Error ? error.message : error}`);
     return null;
@@ -145,24 +159,33 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   if (!firstTime(message.messageId)) return { matched: false, action: "duplicate" };
 
   const requests = await store.findOutreach({ homeownerPhone: message.from });
-  const found = requests.find((candidate) => OPEN_STATUSES.includes(candidate.status) && Date.parse(candidate.expiresAt) >= Date.now());
-  if (!found) {
-    // Only a number a consultant has written to gets an answer, and not for every message.
-    if (requests.length === 0) return { matched: false, action: "unknown_sender" };
+  const open = requests.find((candidate) => OPEN_STATUSES.includes(candidate.status) && Date.parse(candidate.expiresAt) >= Date.now());
+  // Only a number a consultant has written to gets an answer.
+  if (!open && requests.length === 0) return { matched: false, action: "unknown_sender" };
+  // With nothing open, words may still correct the answer the homeowner gave last.
+  const latest = [...requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const answered = !open && !message.imageUrl && latest && latest.status === "answered" && !latest.partId && latest.channel === "whatsapp" && Date.parse(latest.expiresAt) >= Date.now() ? latest : null;
+  let language = languageCode((open ?? answered)?.chat?.language) ?? knownLanguage(requests);
+
+  /** "Nothing is open", at most once in ten minutes per sender. */
+  const nothingOpen = async () => {
     const now = Date.now();
     if (now - (lastNothingOpen.get(message.from) ?? 0) > 10 * 60_000) {
       lastNothingOpen.set(message.from, now);
       if (lastNothingOpen.size > 500) lastNothingOpen.delete(lastNothingOpen.keys().next().value as string);
-      await whatsapp
-        .sendText({ to: message.from, text: "Thank you for your message. Nothing is open at the moment, your consultant has everything they need. If something comes up, they will get in touch." })
-        .catch(() => undefined);
+      const text = "Thank you for your message. Nothing is open at the moment, your consultant has everything they need. If something comes up, they will get in touch.";
+      await whatsapp.sendText({ to: message.from, text: await inLanguage(deps, (latest ?? requests[0]!).visitId, text, language) }).catch(() => undefined);
     }
-    return { matched: false, action: "nothing_open" };
-  }
+    return { matched: false, action: "nothing_open" as const };
+  };
+  const found = open ?? answered;
+  if (!found) return nothingOpen();
 
   const { target } = await loadTarget(deps, found.visitId, found.itemId, found.partId);
   let request = found;
   const link = uploadUrl(deps, request);
+  /** A fixed sentence in the homeowner's language. */
+  const t = (text: string) => inLanguage(deps, request.visitId, text, language);
 
   /** Sends one bot message and counts it. Reads the request again first, because a step before may have changed it. */
   const say = async (text: string) => {
@@ -172,7 +195,7 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     if (chat.botTurns >= MAX_BOT_TURNS) return;
     try {
       await whatsapp.sendText({ to: message.from, text });
-      await store.insert("outreach", [{ ...request, chat: { ...chat, botTurns: chat.botTurns + 1 } }]);
+      await store.insert("outreach", [{ ...request, chat: { ...chat, botTurns: chat.botTurns + 1, language: language ?? chat.language ?? null } }]);
     } catch (error) {
       log.warn("A WhatsApp reply was not sent", { event: "chat_send_failed", visitId: request.visitId, reason: error instanceof Error ? error.message : String(error) });
     }
@@ -185,7 +208,7 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   // --- a photo
   if (message.imageUrl) {
     if (!target.slot) {
-      await say(`Thank you for the photo. For this one I only need a short written answer, though: ${request.message}`);
+      await say(await t(`Thank you for the photo. For this one I only need a short written answer, though: ${request.message}`));
       return done("photo_not_wanted");
     }
     let image: { mimeType: string; data: Uint8Array };
@@ -193,23 +216,23 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
       image = await whatsapp.downloadMedia(message.imageUrl);
     } catch (error) {
       log.warn("A WhatsApp photo could not be fetched", { event: "chat_media_failed", visitId: request.visitId, reason: error instanceof Error ? error.message : String(error) });
-      await say(`I am sorry, I could not open that photo. Could you send it once more, or take it with the guided camera?\n\n${linkLine(link)}`);
+      await say(await t(`I am sorry, I could not open that photo. Could you send it once more, or take it with the guided camera?\n\n${linkLine(link)}`));
       return done("photo_unreadable");
     }
     const outcome = await judgeHomeownerPhoto(deps, request, target, { ...image, fileName: "whatsapp.jpg" });
     if (!outcome.accepted) {
-      await say(`Thank you, I have looked at your photo. ${outcome.guidance}\n\nThe guided camera makes it easy: it shows an outline and takes the photo by itself when everything fits.\n${linkLine(link)}`);
+      await say(await t(`Thank you, I have looked at your photo. ${outcome.guidance}\n\nThe guided camera makes it easy: it shows an outline and takes the photo by itself when everything fits.\n${linkLine(link)}`));
       return done("photo_guidance");
     }
     if (request.prep) {
-      await continuePrep(deps, request, outcome.stillImperfect ? "Thank you for trying again. I have passed this photo on to your consultant." : `Thank you, that is exactly what we needed: ${target.slot.title}.`);
+      await continuePrep(deps, request, outcome.stillImperfect ? "Thank you for trying again. I have passed this photo on to your consultant." : `Thank you, that is exactly what we needed: ${target.slot.title}.`, language);
       return done(outcome.stillImperfect ? "photo_passed_on" : "photo_accepted");
     }
     if (outcome.stillImperfect) {
-      await say("Thank you for trying again. I have passed this photo on to your consultant, who will take it from here and get in touch if anything is missing.");
+      await say(await t("Thank you for trying again. I have passed this photo on to your consultant, who will take it from here and get in touch if anything is missing."));
       return done("photo_passed_on");
     }
-    await say(`Thank you, that is exactly what we needed: ${target.slot.title}. I have passed the photo on to your consultant. You do not need to do anything else.`);
+    await say(await t(`Thank you, that is exactly what we needed: ${target.slot.title}. I have passed the photo on to your consultant. You do not need to do anything else.`));
     return done("photo_accepted");
   }
 
@@ -225,7 +248,8 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
       text = "";
     }
     if (!text) {
-      await say("I am sorry, I could not understand that voice message. Could you say it once more, a little closer to the phone, or simply type your answer?");
+      if (answered) return nothingOpen();
+      await say(await t("I am sorry, I could not understand that voice message. Could you say it once more, a little closer to the phone, or simply type your answer?"));
       return done("voice_unreadable");
     }
     log.info("WhatsApp voice message turned into text", { event: "chat_voice", visitId: request.visitId, characters: text.length });
@@ -233,7 +257,8 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
 
   // --- something the bot cannot read
   if (!text) {
-    await say(`I am sorry, I can only read text messages, voice messages and photos. What your consultant still needs is ${what(target)}.${target.slot ? `\n\n${linkLine(link)}` : " Simply reply here, typed or spoken."}`);
+    if (answered) return nothingOpen();
+    await say(await t(`I am sorry, I can only read text messages, voice messages and photos. What your consultant still needs is ${what(target)}.${target.slot ? `\n\n${linkLine(link)}` : " Simply reply here, typed or spoken."}`));
     return done("unsupported_type");
   }
 
@@ -241,15 +266,25 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   // A prep question that is skipped: closed without an answer, and on to the next one.
   const skip = async () => {
     await skipPrepQuestion(deps, request);
-    await continuePrep(deps, request, "No problem, your consultant will look at that during the visit.");
+    await continuePrep(deps, request, "No problem, your consultant will look at that during the visit.", language);
     return done("cannot");
   };
-  if (request.prep && isSkip(text)) return skip();
+  if (!answered && request.prep && isSkip(text)) return skip();
 
-  const understood = await understand(deps, request, target, text);
+  const understood = await understand(deps, request, target, text, answered ? ((await notedAnswer(deps, request)) ?? "an answer") : null);
+  // The homeowner's own sentence decides the language from here on. A date or an "ok" changes nothing.
+  language = understood?.language ?? language;
+
+  // --- words after the answer was noted: a correction replaces it, anything else gets "nothing is open".
+  if (answered) {
+    if (understood?.intent !== "answer") return nothingOpen();
+    const result = await recordReply(deps, request, text, "WhatsApp");
+    await say(await t(result.applied ? `Thank you, I have changed it to: ${result.applied.slice(0, 300)}. I have passed it on to your consultant.` : "Thank you, I have passed your correction on to your consultant."));
+    return done("answer_recorded");
+  }
   // Without Gemini a written question keeps its old behaviour: the reply is stored as the answer.
   const intent: HomeownerChatIntent = understood?.intent ?? (target.slot ? "off_topic" : "answer");
-  const reply = understood?.reply ?? fallbackReply(intent, request, target);
+  const reply = understood?.reply ?? (await t(fallbackReply(intent, request, target)));
 
   if (intent === "answer") {
     // The answer is read from the homeowner's own words. When the question has fixed options and the words
@@ -259,24 +294,20 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     if (result.unclear && tries < MAX_CLARIFICATIONS) {
       const chat: OutreachChat = request.chat ?? { photoAttempts: 0, botTurns: 0, lastProblem: null };
       await store.insert("outreach", [{ ...request, chat: { ...chat, photoAttempts: tries + 1 } }]);
-      await say(`Thank you. To be sure I note it correctly, which of these fits best?\n${target.options.map((option) => `- ${option}`).join("\n")}`);
+      await say(await t(`Thank you. To be sure I note it correctly, which of these fits best?\n${target.options.map((option) => `- ${option}`).join("\n")}`));
       return done("answer_unclear");
     }
     if (request.prep) {
-      await continuePrep(deps, request, result.applied ? `Thank you, I have noted: ${result.applied.slice(0, 300)}.` : "Thank you, I have passed your answer on to your consultant.");
+      await continuePrep(deps, request, result.applied ? `Thank you, I have noted: ${result.applied.slice(0, 300)}.` : "Thank you, I have passed your answer on to your consultant.", language);
       return done("answer_recorded");
     }
-    await say(
-      result.applied
-        ? `Thank you, I have noted: ${result.applied.slice(0, 300)}. That is all we needed, and I have passed it on to your consultant.`
-        : fallbackReply("answer", request, target),
-    );
+    await say(await t(result.applied ? `Thank you, I have noted: ${result.applied.slice(0, 300)}. That is all we needed, and I have passed it on to your consultant.` : fallbackReply("answer", request, target)));
     return done("answer_recorded");
   }
   const contact = await homeownerContact(deps);
-  const withContact = (message: string) => (contact ? `${message}\n\n${contactLine(contact)}` : message);
+  const withContact = async (message: string) => (contact ? `${message}\n\n${await t(contactLine(contact))}` : message);
   if (intent === "stop") {
-    await say(withContact(reply));
+    await say(await withContact(reply));
     const [latest] = await store.findOutreach({ requestId: request.requestId });
     await store.insert("outreach", [{ ...(latest ?? request), status: "expired" }]);
     if (request.prep) await stopPrep(deps, request.visitId);
@@ -290,10 +321,10 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   if (intent === "cannot") {
     // The consultant should see this. It is kept as the homeowner's words; a photo request stays open.
     await recordReply(deps, request, text, "WhatsApp");
-    await say(withContact(reply));
+    await say(await withContact(reply));
     return done("cannot");
   }
   // help, later, off_topic: answer, and for a photo offer the camera again.
-  await say(target.slot && intent !== "later" ? `${reply}\n\n${linkLine(link)}` : reply);
+  await say(target.slot && intent !== "later" ? `${reply}\n\n${await t(linkLine(link))}` : reply);
   return done(intent);
 }

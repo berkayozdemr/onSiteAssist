@@ -28,6 +28,11 @@ export function buildOutput(input: {
   }
   const note = (text: string | null | undefined) => (text ? { note: text } : {});
 
+  // A photo sorted into a slot that the show/hide rules hide would vanish from the consultant's view. It is
+  // listed as unsorted instead, unless a visible slot shows it too.
+  const hiddenPhotoIds = new Set<string>();
+  const shownPhotoIds = new Set<string>();
+
   const items: Record<string, OutputItem> = {};
   for (const item of input.flat.items) {
     const answer = latest.get(item.itemId);
@@ -36,9 +41,11 @@ export function buildOutput(input: {
       const parts: Record<string, OutputImagePart> = {};
       for (const slot of input.flat.slots.filter((candidate) => candidate.itemId === item.itemId)) {
         const slotAnswer = latest.get(slotId(item.itemId, slot.partId));
+        const isHidden = slotAnswer?.status === "hidden";
+        if (slotAnswer?.type === "Image") for (const photoId of slotAnswer.value.photoIds) (isHidden ? hiddenPhotoIds : shownPhotoIds).add(photoId);
         parts[slot.partId] =
           slotAnswer?.type === "Image"
-            ? { title: slot.title, status: slotAnswer.status, photoIds: slotAnswer.value.photoIds, source: slotAnswer.source, ...note(slotAnswer.note) }
+            ? { title: slot.title, status: slotAnswer.status, photoIds: isHidden ? [] : slotAnswer.value.photoIds, source: slotAnswer.source, ...note(slotAnswer.note) }
             : { title: slot.title, status: "missing", photoIds: [], source: "ai" };
       }
       items[item.itemId] = { type: "Image", title: item.title, parts };
@@ -79,7 +86,7 @@ export function buildOutput(input: {
     items,
     flags: input.flags,
     ...(keyFactConflicts.length > 0 ? { keyFactConflicts } : {}),
-    unsortedPhotoIds: input.matching.unsortedPhotoIds,
+    unsortedPhotoIds: [...new Set([...input.matching.unsortedPhotoIds, ...[...hiddenPhotoIds].filter((photoId) => !shownPhotoIds.has(photoId) && photosById.has(photoId))])],
     photos: input.photos.map((photo) => ({ photoId: photo.photoId, fileName: photo.fileName ?? photo.photoId, ...(photo.quality ? { usable: photo.quality.usable } : {}) })),
   };
 }

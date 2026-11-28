@@ -125,6 +125,18 @@ export function cleanFacts(raw: PhotoVisionReply["facts"]): CachedAnalysis["fact
   return facts;
 }
 
+/**
+ * What a photo is allowed to prove, whatever the model wrote. Exported for tests.
+ * - A photo that is not usable because it is too dark or blurred shows nothing for certain, so it carries no
+ *   facts. The model still tends to "see" a wooden board or a closed cover in a silhouette. (A photo spoiled
+ *   only in one place, by glare or a finger, keeps the facts read from the rest.)
+ * - The current printed on a meter is not the main fuse, so a meter close-up never gives a main fuse rating.
+ */
+export function trustedFacts(category: PhotoRecord["category"], quality: PhotoQuality, facts: CachedAnalysis["facts"]): CachedAnalysis["facts"] {
+  if (!quality.usable && (quality.dark || quality.blur)) return [];
+  return category === "meter" ? facts.filter((fact) => fact.key !== "main_fuse_rating_a") : facts;
+}
+
 function toAnalysis(ctx: RunContext, photo: PhotoRecord, cached: CachedAnalysis, extra: { duplicateOfPhotoId?: string } = {}): PhotoAnalysis {
   const now = new Date().toISOString();
   const record: PhotoRecord = {
@@ -180,13 +192,14 @@ async function askGemini(ctx: RunContext, prepared: PreparedImage): Promise<Cach
     }
   }
 
+  const quality = buildQuality(data.quality, prepared);
   return {
     category: data.category,
     caption: data.caption.trim(),
-    quality: buildQuality(data.quality, prepared),
+    quality,
     readableText: data.readableText.map((entry) => ({ kind: entry.kind, text: entry.text.trim() })).filter((entry) => entry.text.length > 0),
     model,
-    facts: cleanFacts(data.facts),
+    facts: trustedFacts(data.category, quality, cleanFacts(data.facts)),
   };
 }
 

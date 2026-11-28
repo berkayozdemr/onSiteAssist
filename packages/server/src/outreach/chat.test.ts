@@ -8,6 +8,7 @@ import type { GenerateJsonRequest } from "../partners/gemini";
 import { startRun } from "../pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "../testing/fakes";
 import { clearChatMemory, MAX_BOT_TURNS } from "./chat";
+import { clearTranslations } from "./language";
 import { prepareDrafts } from "./prepare";
 
 vi.mock("../pipeline/run", () => ({ startRun: vi.fn((_deps: unknown, request: { visitId: string }) => ({ visitId: request.visitId, runId: "r_test" })) }));
@@ -95,6 +96,7 @@ const gemini =
 beforeEach(() => {
   vi.mocked(startRun).mockClear();
   clearChatMemory();
+  clearTranslations();
 });
 
 describe("sending", () => {
@@ -386,6 +388,107 @@ describe("the conversation about a written question", () => {
     expect(t.whatsAppTexts()[2]).toBe("Hello! I only need one short answer from you.");
     expect((await t.current(request.requestId)).status).toBe("sent");
     expect(await t.store.listSegments(VISIT_ID)).toHaveLength(0);
+  });
+});
+
+describe("the homeowner's language", () => {
+  /** Gemini that also translates: every translated message comes back marked with the language, links untouched. */
+  const translating =
+    (chat: () => unknown, translate: (text: string, language: string) => string = (text, language) => `[${language}] ${text}`): Gemini =>
+    (request) => {
+      if (request.system?.includes("You translate one WhatsApp message")) {
+        const language = /code\): (\w+)/.exec(request.prompt)![1]!;
+        const text = /"""([\s\S]*)"""/.exec(request.prompt)![1]!;
+        return { translation: translate(text, language) };
+      }
+      return gemini({ chat })(request);
+    };
+
+  it("answers a German message in German, fixed sentences included, and remembers the language for a photo", async () => {
+    const t = setup({ gemini: translating(() => ({ intent: "answer", reply: "Danke!", language: "de" })) });
+    const { freetextItem, imageItem, slot } = await seedVisit(t.store);
+    const first = await t.send({ itemId: freetextItem.id });
+
+    await t.says({ text: "Ich bin am 7. März 1964 geboren" });
+    expect(t.whatsAppTexts()[1]).toMatch(/^\[de\] Thank you/);
+    expect((await t.current(first.request.requestId)).chat).toMatchObject({ language: "de" });
+
+    // The next request is a photo. A photo has no language, so the one the homeowner wrote in before is kept.
+    const second = await t.send({ itemId: imageItem.id, partId: slot.id });
+    await t.says({ image: true });
+    expect(t.whatsAppTexts().at(-1)).toMatch(/^\[de\] Thank you, that is exactly what we needed/);
+    expect((await t.current(second.request.requestId)).chat).toMatchObject({ language: "de" });
+  });
+
+  it("keeps the language when a message has none of its own, and sends English untranslated", async () => {
+    const t = setup({ gemini: translating(() => ({ intent: "answer", reply: "Thanks", language: "unknown" })) });
+    const { freetextItem } = await seedVisit(t.store);
+    await t.send({ itemId: freetextItem.id });
+    await t.says({ text: "12.05.1980" });
+    expect(t.whatsAppTexts()[1]).toMatch(/^Thank you/);
+  });
+
+  it("sends the English sentence when the translation changed the link or failed", async () => {
+    const t = setup({
+      gemini: translating(
+        () => ({ intent: "help", reply: "Der Zählerschrank ist meist im Keller.", language: "de" }),
+        (text) => text.replace(/https:\/\/\S+/, "https://evil.example/x"),
+      ),
+    });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const { request } = await t.send({ itemId: imageItem.id, partId: slot.id });
+    await t.says({ text: "Wo finde ich den?" });
+    expect(t.whatsAppTexts()[1]).toContain("Der Zählerschrank ist meist im Keller.");
+    expect(t.whatsAppTexts()[1]).toContain(`Guided camera: https://copilot.example/h/${request.token}`);
+    expect(t.whatsAppTexts()[1]).not.toContain("evil.example");
+  });
+});
+
+describe("a correction after the answer", () => {
+  const radioItem = () => {
+    const radio = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((item) => item.type === "Radio" && item.parts.length >= 2);
+    if (radio?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+    return radio;
+  };
+
+  it("replaces the homeowner's own answer and says what it changed", async () => {
+    const radio = radioItem();
+    let picked = [1];
+    let chat: unknown = { intent: "answer", reply: "Thanks" };
+    const t = setup({ gemini: (request) => (request.prompt.includes("Heard:") ? { answered: true, options: picked, text: "" } : gemini({ chat: () => chat })(request)) });
+    await seedVisit(t.store);
+    const { request } = await t.send({ itemId: radio.id });
+    await t.says({ text: "the first one" });
+    expect((await t.current(request.requestId)).status).toBe("answered");
+
+    picked = [2];
+    await t.says({ text: "Sorry, I meant the second one" });
+    expect(t.gemini.requests.some((sent) => sent.prompt.includes(`this was noted: ${radio.parts[0]!.text}`))).toBe(true);
+    expect(t.whatsAppTexts().at(-1)).toContain(`I have changed it to: ${radio.parts[1]!.text}`);
+    const answer = (await t.store.latestAnswers(VISIT_ID)).find((candidate) => candidate.itemId === radio.id);
+    expect(answer).toMatchObject({ value: { partId: radio.parts[1]!.id }, note: 'Answered by the homeowner by WhatsApp: "Sorry, I meant the second one"' });
+
+    // Thanks after that is not a correction: nothing is stored, and the bot says nothing is open.
+    chat = { intent: "off_topic", reply: "You are welcome." };
+    const segments = (await t.store.listSegments(VISIT_ID)).length;
+    await t.says({ text: "thanks a lot" });
+    expect(t.whatsAppTexts().at(-1)).toContain("Nothing is open");
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(segments);
+  });
+
+  it("never replaces an answer the consultant set in the app", async () => {
+    const radio = radioItem();
+    const t = setup({ gemini: (request) => (request.prompt.includes("Heard:") ? { answered: true, options: [2], text: "" } : gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) })(request)) });
+    await seedVisit(t.store);
+    await t.send({ itemId: radio.id });
+    await t.says({ text: "the second one" });
+    const mine = (await t.store.latestAnswers(VISIT_ID)).find((candidate) => candidate.itemId === radio.id)!;
+    await t.store.insert("answers", [{ ...mine, value: { partId: radio.parts[0]!.id }, note: null, version: mine.version + 1 } as Answer]);
+
+    await t.says({ text: "Sorry, I meant the second one" });
+    const answer = (await t.store.latestAnswers(VISIT_ID)).find((candidate) => candidate.itemId === radio.id);
+    expect(answer).toMatchObject({ value: { partId: radio.parts[0]!.id } });
+    expect(t.whatsAppTexts().at(-1)).toContain("passed your correction on");
   });
 });
 

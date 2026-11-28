@@ -46,6 +46,8 @@ const config = loadConfig({
   NODE_ENV: "development",
   PUBLIC_BASE_URL: "https://copilot.example",
   ACCESS_CODE: "",
+  // The reports are committed, so the company's real contact details never go into a conversation here.
+  HOMEOWNER_CONTACT: "+49 000 0000000 or contact@example.com",
   LOGIN_PHONE_ALLOWLIST: "",
   LOG_LEVEL: "error",
   VONAGE_API_KEY: "key",

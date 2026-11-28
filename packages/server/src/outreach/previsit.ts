@@ -16,6 +16,7 @@
  * The answers need nothing new. A photo is checked and stored by judgeHomeownerPhoto and an answer by
  * recordReply, and both start the fix loop, which fills the checklist.
  */
+import { inLanguage } from "./language";
 import { flattenChecklist } from "../pipeline/01-flatten";
 import { isItemVisible } from "../pipeline/visibility";
 import type { Checklist, OutreachRequest } from "@onsite/shared";
@@ -188,25 +189,26 @@ async function sayInChat(deps: Deps, request: OutreachRequest, text: string): Pr
  * next question follows in the same message. A request that is not part of a prep, or that is still open
  * (a photo request that only got words), changes nothing.
  */
-export async function continuePrep(deps: Deps, closed: OutreachRequest, thanks: string): Promise<"next" | "finished" | "waiting" | "not_prep"> {
+export async function continuePrep(deps: Deps, closed: OutreachRequest, thanks: string, language: string | null = closed.chat?.language ?? null): Promise<"next" | "finished" | "waiting" | "not_prep"> {
   if (!closed.prep) return "not_prep";
+  const t = (text: string) => inLanguage(deps, closed.visitId, text, language);
   const queue = prepRequests(await deps.partners.store.listOutreach(closed.visitId));
   const request = queue.find((candidate) => candidate.requestId === closed.requestId) ?? closed;
   if (OPEN_STATUSES.includes(request.status)) return "waiting";
   // Only one prep question is open at a time. If another one already is, the next was sent before.
   if (queue.some((candidate) => OPEN_STATUSES.includes(candidate.status))) {
-    await sayInChat(deps, request, thanks);
+    await sayInChat(deps, request, await t(thanks));
     return "waiting";
   }
 
   const next = queue.find((candidate) => candidate.status === "draft" && Date.parse(candidate.expiresAt) > Date.now());
   if (!next) {
-    await sayInChat(deps, request, `${thanks}\n\nThat was everything. Thank you for your help! Your consultant has it all ready for the visit.`);
+    await sayInChat(deps, request, await t(`${thanks}\n\nThat was everything. Thank you for your help! Your consultant has it all ready for the visit.`));
     log.info("Pre-visit prep finished", { event: "previsit_finished", visitId: request.visitId, answered: queue.filter((candidate) => candidate.status === "answered").length, questions: queue.length });
     return "finished";
   }
   try {
-    await sendOutreach(deps, next, undefined, `${thanks}\n\nQuestion ${next.prep.position} of ${next.prep.total}:`);
+    await sendOutreach(deps, next, undefined, `${thanks}\n\nQuestion ${next.prep.position} of ${next.prep.total}:`, language);
     return "next";
   } catch (error) {
     // sendOutreach has stored the request as failed. The consultant sees it and can send it again.

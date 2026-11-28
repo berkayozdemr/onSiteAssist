@@ -2,6 +2,7 @@ import { AnswerSchema, type Answer, type Fact, type PhotoRecord } from "@onsite/
 import { describe, expect, it } from "vitest";
 import { flattenChecklist } from "./01-flatten";
 import { crossCheck, resolveDraft } from "./06-cross-check";
+import { buildOutput } from "./08-output";
 import { conflictForKey, keyConflicts, matchOption } from "./evidence";
 import { photo, photoFact, saidFact, testChecklist, testContext, webFact } from "./testing";
 import type { DraftAnswer, SlotMatching } from "./types";
@@ -211,5 +212,98 @@ describe("step 6: every answer gets its status", () => {
     const byHand: Answer = { visitId: "v_test", itemId: "roof", partId: "roof.tile", type: "Image", version: 3, status: "filled", value: { photoIds: ["p_good"] }, confidence: 1, evidenceFactIds: [], source: "human", note: null, runId: null, createdAt: "2026-11-28T17:00:00.000Z" };
     const { answers } = await check([], [byHand]);
     expect(answers.find((answer) => answer.type === "Image" && answer.partId === "roof.tile")).toMatchObject({ status: "filled", source: "human", value: { photoIds: ["p_good"] } });
+  });
+});
+
+describe("step 6: the photo quality check", () => {
+  const points = ["No distracting reflections", "Correct brightness (adjust the brightness settings)", "No fingers, shadows or other objects in the picture", "Important areas photographed from different angles"];
+  const qualityFlat = flattenChecklist({
+    type: "h360Request",
+    blocks: [
+      {
+        name: "Grid",
+        textColor: "#000",
+        backgroundColor: "#fff",
+        segments: [
+          {
+            name: "Photos",
+            textColor: "#000",
+            backgroundColor: "#fff",
+            items: [
+              { id: "meter", type: "Image", title: "Meter", description: "", parts: [{ id: "meter.one", title: "Meter 1.8.0", description: "", required: true, maxAttachments: 2, allowedAttachmentType: "Image" }] },
+              { id: "quality", type: "Checkbox", title: "Photo quality check", description: "", parts: points.map((text, index) => ({ id: `quality.${index + 1}`, text, required: false })) },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const run = async (photoList: PhotoRecord[], drafts: DraftAnswer[] = [{ itemId: "quality", type: "Checkbox", value: null, evidenceFactIds: [], confidence: 0 }]) => {
+    const matching: SlotMatching = { assignments: photoList.length ? [{ slotId: "meter:meter.one", itemId: "meter", partId: "meter.one", photoIds: photoList.map((entry) => entry.photoId), reason: null }] : [], emptySlotIds: [], unsortedPhotoIds: [] };
+    const { answers } = await crossCheck(testContext(), { flat: qualityFlat, drafts, facts: [], photos: photoList, matching, existingAnswers: [] });
+    for (const answer of answers) expect(() => AnswerSchema.parse(answer)).not.toThrow();
+    return answers.find((answer) => answer.itemId === "quality" && answer.type === "Checkbox")!;
+  };
+  const flawed = (photoId: string, flaw: "glare" | "dark" | "obstruction"): PhotoRecord => ({ ...photo(photoId), quality: { ...photo(photoId).quality!, [flaw]: true } });
+
+  it("ticks the points every photo of the visit passes, and leaves the one it cannot judge", async () => {
+    const answer = await run([photo("p_1"), photo("p_2")]);
+    expect(answer).toMatchObject({ status: "filled", value: { partIds: ["quality.1", "quality.2", "quality.3"] }, note: null });
+  });
+
+  it("does not tick a point a photo fails, names the photo and asks a person", async () => {
+    const answer = await run([photo("p_1"), flawed("p_glare", "glare")]);
+    expect(answer).toMatchObject({ status: "filled", value: { partIds: ["quality.2", "quality.3"] } });
+    expect(answer.note).toContain("glare (p_glare.jpg)");
+    const all = await run([flawed("p_a", "glare"), flawed("p_b", "dark"), flawed("p_c", "obstruction")]);
+    expect(all).toMatchObject({ status: "needs_human", value: null });
+  });
+
+  it("stays out of the way without photos, and when the conversation already answered it", async () => {
+    expect(await run([])).toMatchObject({ status: "missing", value: null });
+    // A flawed photo counts wherever it was sorted, also when it is in no slot at all.
+    const { answers: unsorted } = await crossCheck(testContext(), {
+      flat: qualityFlat,
+      drafts: [{ itemId: "quality", type: "Checkbox", value: null, evidenceFactIds: [], confidence: 0 }],
+      facts: [],
+      photos: [flawed("p_dark", "dark")],
+      matching: { assignments: [], emptySlotIds: [], unsortedPhotoIds: ["p_dark"] },
+      existingAnswers: [],
+    });
+    expect(unsorted.find((answer) => answer.itemId === "quality")).toMatchObject({ status: "filled", value: { partIds: ["quality.1", "quality.3"] } });
+    const said = saidFact("outdoor_note", "The photos are fine.");
+    const matching: SlotMatching = { assignments: [{ slotId: "meter:meter.one", itemId: "meter", partId: "meter.one", photoIds: ["p_glare"], reason: null }], emptySlotIds: [], unsortedPhotoIds: [] };
+    const { answers } = await crossCheck(testContext(), {
+      flat: qualityFlat,
+      drafts: [{ itemId: "quality", type: "Checkbox", value: { partIds: ["quality.1"], texts: [points[0]!] }, evidenceFactIds: [said.factId], confidence: 0.9 }],
+      facts: [said],
+      photos: [flawed("p_glare", "glare")],
+      matching,
+      existingAnswers: [],
+    });
+    expect(answers.find((answer) => answer.itemId === "quality")).toMatchObject({ status: "filled", value: { partIds: ["quality.1"] } });
+  });
+});
+
+describe("step 8: a photo in a hidden slot", () => {
+  it("is listed as unsorted instead of vanishing with the slot", async () => {
+    // The heat pump block is hidden (no heat pump wanted), and one photo was sorted into its nameplate slot.
+    const no = saidFact("heat_pump_planned", "no");
+    const matching: SlotMatching = {
+      assignments: [
+        { slotId: "roof:roof.surface", itemId: "roof", partId: "roof.surface", photoIds: ["p_roof"], reason: null },
+        { slotId: "heating:heating.nameplate", itemId: "heating", partId: "heating.nameplate", photoIds: ["p_boiler", "p_roof"], reason: null },
+      ],
+      emptySlotIds: ["roof:roof.tile"],
+      unsortedPhotoIds: ["p_misc"],
+    };
+    const photoList = [photo("p_roof"), photo("p_boiler"), photo("p_misc")];
+    const drafts: DraftAnswer[] = [{ itemId: "wants_hp", type: "Radio", value: { partId: "wants_hp.no", text: "No" }, evidenceFactIds: [no.factId], confidence: 0.9 }];
+    const { answers } = await crossCheck(testContext(), { flat, drafts, facts: [no], photos: photoList, matching, existingAnswers: [] });
+    const output = buildOutput({ visitId: "v_test", runId: "r_test", flat, answers, facts: [no], flags: [], photos: photoList, matching });
+    const heating = output.items.heating;
+    expect(heating?.type === "Image" && heating.parts["heating.nameplate"]).toMatchObject({ status: "hidden", photoIds: [] });
+    // p_roof is still shown in the roof slot, so only the boiler photo joins the unsorted ones.
+    expect(output.unsortedPhotoIds).toEqual(["p_misc", "p_boiler"]);
   });
 });

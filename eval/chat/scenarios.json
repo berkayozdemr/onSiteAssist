@@ -46,7 +46,7 @@
     { "id": "T20", "title": "Thanks and small talk only", "target": { "item": "Is there a solar thermal system?" },
       "turns": [ { "text": "Thanks for coming by yesterday, the kids loved the drone!", "expect": ["off_topic"], "reply": ["solar thermal"] } ], "final": { "status": ["sent", "delivered"] } },
     { "id": "T21", "title": "A Turkish answer", "target": { "item": "Is there a solar thermal system?" },
-      "turns": [ { "text": "Hayır, çatıda güneş kollektörü yok.", "expect": ["answer_recorded"], "reply": ["noted: no"] } ], "final": { "status": ["answered"] } },
+      "turns": [ { "text": "Hayır, çatıda güneş kollektörü yok.", "expect": ["answer_recorded"], "reply": ["hayır"], "notReply": ["\\bevet\\b", "Thank you"] } ], "final": { "status": ["answered"] } },
     { "id": "T22", "title": "A number with a unit trap in a voice message", "target": { "item": "How far is the heat pump's location from neighbouring buildings?" },
       "turns": [ { "voice": "um the neighbours house well the fence is two metres away but their house itself is like twelve thirteen metres from that spot", "expect": ["answer_recorded"], "reply": ["10-20 m"] } ], "final": { "status": ["answered"] } },
 
