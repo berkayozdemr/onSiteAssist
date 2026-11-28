@@ -16,9 +16,11 @@
  *   - Emits run_started, step_started, step_progress, step_completed and run_completed or run_failed.
  *   - Every step is safe to repeat, so a crashed run can simply be started again.
  */
-import { answerKey, newId, type Answer, type Checklist, type Fact, type FlatChecklist, type Output, type PhotoRecord, type PipelineStep, type TranscriptSegment } from "@onsite/shared";
+import { answerKey, newId, type Answer, type Checklist, type Fact, type Flag, type FlatChecklist, type Output, type PhotoRecord, type PipelineStep, type TranscriptSegment } from "@onsite/shared";
 import type { Config } from "../config";
 import type { Partners } from "../partners";
+import { checkNameplate } from "../weblookup/nameplate";
+import { ruleSourceUrl } from "../weblookup/ruleSources";
 import { flattenChecklist } from "./01-flatten";
 import { analyzePhotos } from "./02-photo-vision";
 import { matchPhotosToSlots } from "./03-slot-matching";
@@ -112,9 +114,9 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
       photos = photos.map((photo) => analysed.get(photo.photoId) ?? photo);
       facts = [...facts, ...newFacts];
     };
-    const readText = async (todo: TranscriptSegment[]) => {
+    const readText = async (todo: TranscriptSegment[], priorFacts?: Fact[]) => {
       if (todo.length === 0) return;
-      const understood = await step("transcript", () => understandTranscript(ctx, todo));
+      const understood = await step("transcript", () => understandTranscript(ctx, todo, priorFacts ? { priorFacts } : {}));
       const withRoles = new Map(understood.segments.map((segment) => [segment.segmentIndex, segment]));
       if (understood.segments.length > 0) await store.insert("transcript_segments", understood.segments);
       if (understood.facts.length > 0) await store.insert("facts", understood.facts);
@@ -162,7 +164,8 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
       } else if (trigger.type === "new_text") {
         const indexes = new Set(trigger.segmentIndexes);
         // Voice notes and SMS replies usually arrive with their facts. Step 4 only runs when they did not.
-        if (!hasFactsFor(indexes)) await readText(segments.filter((segment) => indexes.has(segment.segmentIndex)));
+        // The stored facts go along, so a new statement can replace an earlier one.
+        if (!hasFactsFor(indexes)) await readText(segments.filter((segment) => indexes.has(segment.segmentIndex)), facts);
         const newFacts = facts.filter((fact) => fact.source.type === "transcript" && indexes.has(fact.source.segmentIndex));
         segmentKeys = segmentsTouchedBy(flat, existingAnswers, newFacts, facts);
       }
@@ -172,6 +175,14 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
       const segmentOf = new Map(flat.items.map((item) => [item.itemId, item.segmentKey]));
       const appeared = existingAnswers.filter((answer) => answer.status === "hidden" && answer.type !== "Image" && answer.type !== "Signature" && !hiddenNow.has(answer.itemId));
       segmentKeys = unique([...segmentKeys, ...appeared.flatMap((answer) => segmentOf.get(answer.itemId) ?? [])]);
+    }
+
+    // A readable nameplate is looked up on the web once. The web fact can confirm or contradict the heating
+    // fuel in step 6, never fill an item. The lookup is an extra: without Tavily it simply finds nothing.
+    if (request.scope === "full" || request.trigger.type === "new_photo") {
+      const nameplate = await checkNameplate(deps.partners, visitId, facts).catch(() => null);
+      const webFact = nameplate?.fact;
+      if (webFact && !facts.some((fact) => fact.factId === webFact.factId)) facts = [...facts, webFact];
     }
 
     const current = currentFacts(facts);
@@ -187,7 +198,7 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
     await emitMany(newRows.map((answer) => ({ type: "item_updated" as const, itemId: answer.itemId, ...(answer.type === "Image" ? { partId: answer.partId } : {}), status: answer.status })));
 
     const flags = await step("risk_flags", async () => {
-      const result = riskFlags({ flat, facts: current, answers, thresholds: deps.config.pipeline.risk });
+      const result = await withSourceLinks(deps.partners, riskFlags({ flat, facts: current, answers, thresholds: deps.config.pipeline.risk }));
       if (result.length > 0) await store.insert("flags", result.map((flag) => ({ ...flag, visitId, runId })));
       return result;
     });
@@ -212,7 +223,7 @@ export async function loadOutput(deps: Deps, visitId: string): Promise<Output> {
   const [photos, facts, answers] = await Promise.all([store.listPhotos(visitId), store.listFacts(visitId), store.latestAnswers(visitId)]);
   // Flags are plain rules over facts and answers, so they are worked out again here. That way a human edit
   // that was stored a moment ago already shows, and a flag that no longer applies is gone.
-  const flags = riskFlags({ flat, facts, answers, thresholds: deps.config.pipeline.risk });
+  const flags = await withSourceLinks(deps.partners, riskFlags({ flat, facts, answers, thresholds: deps.config.pipeline.risk }));
   const lastRun = answers.filter((answer) => answer.runId !== null).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return buildOutput({ visitId, runId: lastRun?.runId ?? null, flat, answers, flags, facts, photos, matching: matchingFromAnswers(flat, answers, photos) });
 }
@@ -220,6 +231,16 @@ export async function loadOutput(deps: Deps, visitId: string): Promise<Output> {
 // ---------------------------------------------------------------------------------------------------------
 // Helpers for partial runs
 // ---------------------------------------------------------------------------------------------------------
+
+/** Adds the guidance link of each rule. Looked up once per rule and cached, and a flag without a link is fine. */
+async function withSourceLinks(partners: Partners, flags: Flag[]): Promise<Flag[]> {
+  return Promise.all(
+    flags.map(async (flag) => {
+      const sourceUrl = await ruleSourceUrl(partners, flag.ruleId).catch(() => undefined);
+      return sourceUrl ? { ...flag, sourceUrl } : flag;
+    }),
+  );
+}
 
 function emptyMatching(flat: FlatChecklist): SlotMatching {
   return { assignments: [], emptySlotIds: flat.slots.map((slot) => slot.slotId), unsortedPhotoIds: [] };
