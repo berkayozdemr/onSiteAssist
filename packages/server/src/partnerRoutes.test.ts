@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 describe("homeowner loop", () => {
-  it("drafts without sending, then sends the edited text with the upload link on an explicit send", async () => {
+  it("drafts without sending, then sends the edited text on an explicit send", async () => {
     const t = setup({ fetch: vonageAccepts, gemini: () => ({ message: "Could you tell us the date of birth of the contract holder? You can simply reply to this SMS." }) });
     const { freetextItem } = await seedVisit(t.store);
 
@@ -61,7 +61,8 @@ describe("homeowner loop", () => {
       await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true, message: "When was the contract holder born?" })).json(),
     );
     expect(sent.request).toMatchObject({ status: "sent", vonageMessageId: "vonage_1", homeownerPhone: "491701234567" });
-    expect(smsText(t.calls)).toBe(`When was the contract holder born?\n${drafted.uploadUrl}`);
+    // A question carries no link: it is answered by replying. Only a photo request gets the camera link.
+    expect(smsText(t.calls)).toBe("When was the contract holder born?");
 
     // A second tap does not text the homeowner again.
     expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).status).toBe(409);

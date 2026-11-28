@@ -30,7 +30,7 @@ import { normalizePhone, VonageError, type InboundSms, type SmsStatus } from "..
 import type { WhatsAppStatus } from "../partners/vonageMessages";
 import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
-import { isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
+import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
 import { checkHomeownerPhoto, MAX_PHOTO_ATTEMPTS } from "./photoCheck";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
 
@@ -42,11 +42,11 @@ export const uploadUrl = (deps: Deps, request: OutreachRequest) => `${deps.confi
 export const kindOf = (target: ItemTarget): "photo" | "text" => (target.slot ? "photo" : "text");
 
 /** Used when Gemini is not available or writes something unusable. */
-function fallbackMessage(target: ItemTarget): string {
+export function fallbackMessage(target: ItemTarget): string {
   if (target.slot) {
     return `Hello, this is your energy consultant. We still need one photo for your project: ${target.slot.title}. Please take it with the link below. Thank you!`;
   }
-  return `Hello, this is your energy consultant. One question is still open for your project: ${target.title}. Please simply reply to this message or use the link below. Thank you!`;
+  return `Hello, this is your energy consultant. One question is still open for your project: ${target.title}. Please simply reply to this message. Thank you!`;
 }
 
 export async function loadTarget(deps: Deps, visitId: string, itemId: string, partId: string | null) {
@@ -59,9 +59,41 @@ export async function loadTarget(deps: Deps, visitId: string, itemId: string, pa
   return { visit, target };
 }
 
-/** Writes the message text with Gemini and stores a draft request with a one-time token. Sends nothing. */
+/** Keeps a model-written message only when it can be sent as it is. The link is ours to add, and it must fit an SMS. */
+export function usableMessage(written: string): string | null {
+  const text = written.replace(/\s+/g, " ").trim();
+  return text.length >= 10 && text.length <= 300 && !/https?:\/\//i.test(text) ? text : null;
+}
+
+/** A stored draft with a one-time token. Sends nothing. */
+export function newDraft(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }, message: string): OutreachRequest {
+  const now = Date.now();
+  return {
+    requestId: newId("o"),
+    visitId: input.visitId,
+    itemId: input.itemId,
+    partId: input.partId,
+    token: randomBytes(18).toString("base64url"),
+    message,
+    status: "draft",
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + deps.config.outreach.ttlDays * 24 * 60 * 60 * 1000).toISOString(),
+    homeownerPhone: null,
+    vonageMessageId: null,
+  };
+}
+
+/**
+ * The draft for an open item. One that was written ahead after the last run (prepare.ts) is handed out as it
+ * is, so the consultant does not wait. Otherwise the message is written with Gemini now. Sends nothing.
+ */
 export async function draftOutreach(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }): Promise<OutreachRequest> {
   const { target } = await loadTarget(deps, input.visitId, input.itemId, input.partId);
+
+  const waiting = (await deps.partners.store.listOutreach(input.visitId)).find(
+    (request) => request.itemId === input.itemId && (request.partId ?? null) === input.partId && request.status === "draft" && Date.parse(request.expiresAt) > Date.now(),
+  );
+  if (waiting) return waiting;
 
   let message = fallbackMessage(target);
   try {
@@ -80,27 +112,12 @@ export async function draftOutreach(deps: Deps, input: { visitId: string; itemId
       visitId: input.visitId,
       step: "outreach",
     });
-    const written = data.message.replace(/\s+/g, " ").trim();
-    // The link is ours to add. A text with its own link, or one that is too long for an SMS, is not used.
-    if (written.length >= 10 && written.length <= 300 && !/https?:\/\//i.test(written)) message = written;
+    message = usableMessage(data.message) ?? message;
   } catch (error) {
     console.warn(`Message text for item ${input.itemId} uses the fallback: ${error instanceof Error ? error.message : error}`);
   }
 
-  const now = Date.now();
-  const request: OutreachRequest = {
-    requestId: newId("o"),
-    visitId: input.visitId,
-    itemId: input.itemId,
-    partId: input.partId,
-    token: randomBytes(18).toString("base64url"),
-    message,
-    status: "draft",
-    createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + deps.config.outreach.ttlDays * 24 * 60 * 60 * 1000).toISOString(),
-    homeownerPhone: null,
-    vonageMessageId: null,
-  };
+  const request = newDraft(deps, input, message);
   await deps.partners.store.insert("outreach", [request]);
   return request;
 }
@@ -119,14 +136,18 @@ export async function editDraft(deps: Deps, request: OutreachRequest, message: s
   return edited;
 }
 
-/** The first WhatsApp message: the question, then how to answer it. */
+/**
+ * The first WhatsApp message. A question is asked and answered in the chat itself, so it goes out as it is.
+ * Only a photo request carries a link: the one to the guided camera.
+ */
 export function whatsAppOpening(text: string, kind: "photo" | "text", link: string): string {
   return kind === "photo"
     ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
-    : `${text}\n\nSimply reply here in this chat. If you prefer a form, use this link:\n${link}`;
+    : text;
 }
 
-const smsText = (text: string, link: string) => `${text}\n${link}`;
+/** The SMS fallback follows the same rule: the camera link for a photo, no link for a question. */
+const smsText = (text: string, kind: "photo" | "text", link: string) => (kind === "photo" ? `${text}\n${link}` : text);
 const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`;
 
 /**
@@ -160,7 +181,7 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   }
 
   try {
-    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, link), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, kindOf(target), link), statusCallbackUrl: statusCallback(deps) });
     const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null };
     await store.insert("outreach", [sent]);
     log.info("Homeowner request sent by SMS", { event: "outreach_sent", channel: "sms", visitId: request.visitId });
@@ -288,7 +309,18 @@ export async function receivePhoto(deps: Deps, token: string, file: { mimeType: 
   return outcome;
 }
 
-export async function recordReply(deps: Deps, request: OutreachRequest, text: string, channel: "SMS" | "WhatsApp" | "the upload page") {
+/**
+ * Stores a written reply as evidence and, when it clearly answers the question, as the item's answer.
+ * `applied` is that answer in words. `unclear` is true when the item has fixed options and the reply named
+ * none of them. With `keepOpenIfUnclear` such a request stays open, so the chat can ask once more.
+ */
+export async function recordReply(
+  deps: Deps,
+  request: OutreachRequest,
+  text: string,
+  channel: "SMS" | "WhatsApp" | "the upload page",
+  options: { keepOpenIfUnclear?: boolean } = {},
+) {
   const visit = await deps.partners.store.getVisit(request.visitId);
   const target = visit ? findItem(visit.checklistJson, request.itemId, request.partId) : null;
   // A photo request is not answered by words. Any other request is about one item, so the reply is both
@@ -320,8 +352,9 @@ export async function recordReply(deps: Deps, request: OutreachRequest, text: st
         })
       : null;
 
+  const unclear = !edit && isSpeakable(item) && item.type !== "Freetext";
   // A photo request stays open after a text reply ("I'll do it tonight"), so the link keeps working.
-  if (!request.partId) await markAnswered(deps, request);
+  if (!request.partId && !(unclear && options.keepOpenIfUnclear)) await markAnswered(deps, request);
 
   // The run starts only now, so it sees the answer and never fills over it.
   const runStarted = startPartialRun(
@@ -330,7 +363,7 @@ export async function recordReply(deps: Deps, request: OutreachRequest, text: st
       ? { scope: "partial", visitId: request.visitId, trigger: { type: "new_text", segmentIndexes: [evidence.segmentIndex] } }
       : { scope: "partial", visitId: request.visitId, trigger: { type: "human_edit", itemId: answer.itemId } },
   );
-  return { ...evidence, runStarted };
+  return { ...evidence, runStarted, applied: answer ? answerText(answer) : null, unclear };
 }
 
 /** A written answer typed into the upload page. Treated exactly like an SMS reply. */
@@ -383,7 +416,7 @@ export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): 
     return { matched: true };
   }
   try {
-    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, uploadUrl(deps, request)), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request)), statusCallbackUrl: statusCallback(deps) });
     await store.insert("outreach", [{ ...request, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null }]);
     log.warn("WhatsApp could not deliver the message, sent by SMS instead", { event: "outreach_fallback", reason: "undeliverable", visitId: request.visitId });
     return { matched: true, fellBack: true };

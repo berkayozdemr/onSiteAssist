@@ -27,6 +27,8 @@ export type InboundWhatsApp = {
   text: string;
   /** Set when the message is a photo. */
   imageUrl: string | null;
+  /** Set when the message is a voice message or another audio file. */
+  audioUrl: string | null;
   /** What Vonage called the message: text, image, audio, video, file, sticker, location, ... */
   messageType: string;
 };
@@ -42,8 +44,8 @@ export interface WhatsAppClient {
   /** Null when the signature check fails or a required field is missing. `rawBody` is the body as it was sent. */
   parseInbound(body: unknown, headers: Headers, rawBody?: string): InboundWhatsApp | null;
   parseStatus(body: unknown, headers: Headers, rawBody?: string): WhatsAppStatus | null;
-  /** Fetches a photo from an inbound message. Only from Vonage's own hosts. */
-  downloadMedia(url: string): Promise<{ mimeType: string; data: Uint8Array }>;
+  /** Fetches a photo or a voice message from an inbound message. Only from Vonage's own hosts. */
+  downloadMedia(url: string, kind?: "image" | "audio"): Promise<{ mimeType: string; data: Uint8Array }>;
 }
 
 const MAX_MEDIA_BYTES = 15 * 1024 * 1024;
@@ -141,6 +143,7 @@ export function createWhatsAppClient(config: Config["whatsapp"], fetchFn: typeof
       if (!messageId || !from || (params.channel !== undefined && params.channel !== "whatsapp")) return null;
       const messageType = string(params.message_type) || "text";
       const image = messageType === "image" ? record(params.image) : null;
+      const audio = messageType === "audio" ? record(params.audio) : null;
       const date = new Date(string(params.timestamp));
       return {
         messageId,
@@ -148,6 +151,7 @@ export function createWhatsAppClient(config: Config["whatsapp"], fetchFn: typeof
         receivedAt: Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString(),
         text: (messageType === "text" ? string(params.text) : string(image?.caption)).trim(),
         imageUrl: image ? string(image.url) || null : null,
+        audioUrl: audio ? string(audio.url) || null : null,
         messageType,
       };
     },
@@ -161,8 +165,8 @@ export function createWhatsAppClient(config: Config["whatsapp"], fetchFn: typeof
       return { messageId, status: STATUS[status] ?? "unknown" };
     },
 
-    downloadMedia: async (url) => {
-      if (!isVonageMediaUrl(url)) throw new VonageError("The photo link does not point to Vonage.");
+    downloadMedia: async (url, kind = "image") => {
+      if (!isVonageMediaUrl(url)) throw new VonageError("The media link does not point to Vonage.");
       const get = (headers?: Record<string, string>) => fetchFn(url, { headers, redirect: "follow", signal: AbortSignal.timeout(20_000) });
       let response = await get();
       // Some media links want the account's credentials. They only ever go to a Vonage host (checked above).
@@ -172,6 +176,7 @@ export function createWhatsAppClient(config: Config["whatsapp"], fetchFn: typeof
       if (data.length === 0) throw new VonageError("The photo from Vonage is empty.");
       if (data.length > MAX_MEDIA_BYTES) throw new VonageError("The photo from Vonage is too large.");
       const type = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+      if (kind === "audio") return { mimeType: type.startsWith("audio/") || type === "application/ogg" ? type : sniffAudioType(data), data };
       return { mimeType: type.startsWith("image/") ? type : sniffImageType(data), data };
     },
   };
@@ -182,4 +187,11 @@ function sniffImageType(data: Uint8Array): string {
   if (data[0] === 0x89 && data[1] === 0x50) return "image/png";
   if (data[0] === 0x52 && data[1] === 0x49 && data[8] === 0x57) return "image/webp";
   return "image/jpeg";
+}
+
+/** WhatsApp voice messages are Ogg Opus ("OggS" at the start). Anything else is named so the caller can turn it down. */
+function sniffAudioType(data: Uint8Array): string {
+  if (data[0] === 0x4f && data[1] === 0x67 && data[2] === 0x67 && data[3] === 0x53) return "audio/ogg";
+  if (data[0] === 0x52 && data[1] === 0x49 && data[8] === 0x57) return "audio/wav";
+  return "application/octet-stream";
 }

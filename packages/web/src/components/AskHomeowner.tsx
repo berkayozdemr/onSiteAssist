@@ -10,16 +10,34 @@ export type AskTarget = { itemId: string; partId: string | null; title: string }
  * after the conversation (checks the photo, explains what is wrong, leads back when the reply is about
  * something else), and by SMS when WhatsApp cannot be used. The text is drafted by the server and can be
  * edited. Nothing is sent until the consultant taps Send.
+ *
+ * After a run the server writes the messages for everything that is still missing ahead of time. Such a draft
+ * comes in as `prepared` and is shown at once; only an item without one is drafted when the sheet opens.
  */
-export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: string; target: AskTarget; phone: string | null; onSent: () => void }) {
-  const [request, setRequest] = useState<OutreachRequest | null>(null);
-  const [uploadUrl, setUploadUrl] = useState("");
-  const [message, setMessage] = useState("");
+export function AskHomeowner({
+  visitId,
+  target,
+  phone,
+  prepared,
+  onSent,
+}: {
+  visitId: string;
+  target: AskTarget;
+  phone: string | null;
+  /** The draft the server wrote ahead for this item, if there is one. */
+  prepared?: OutreachRequest;
+  onSent: () => void;
+}) {
+  const ready = prepared?.status === "draft" ? prepared : null;
+  const [request, setRequest] = useState<OutreachRequest | null>(ready);
+  const [uploadUrl, setUploadUrl] = useState(ready ? `${window.location.origin}/h/${ready.token}` : "");
+  const [message, setMessage] = useState(ready?.message ?? "");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<OutreachRequest | null>(null);
 
   useEffect(() => {
+    if (ready) return;
     let stale = false;
     outreach(visitId, { itemId: target.itemId, partId: target.partId })
       .then((reply) => {
@@ -32,7 +50,8 @@ export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: stri
     return () => {
       stale = true;
     };
-  }, [visitId, target.itemId, target.partId]);
+    // `ready` is read once, when the sheet opens. A draft that arrives later does not replace what is being edited.
+  }, [visitId, target.itemId, target.partId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
     if (!request) return;
@@ -85,10 +104,14 @@ export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: stri
             onChange={(event) => setMessage(event.target.value)}
             className="block w-full rounded-xl border border-zinc-300 px-3 py-2 text-base leading-snug outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
-          <p className="flex items-start gap-1.5 text-xs text-zinc-500">
-            <Icon name="link" className="mt-0.5 size-3.5" />
-            <span className="break-all">The message ends with a personal link to the guided camera or the answer form: {uploadUrl}</span>
-          </p>
+          {target.partId ? (
+            <p className="flex items-start gap-1.5 text-xs text-zinc-500">
+              <Icon name="link" className="mt-0.5 size-3.5" />
+              <span className="break-all">The message ends with a personal link to the guided camera: {uploadUrl}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-500">No link is sent for a question. The homeowner answers in the chat and the assistant reads the answer from their reply.</p>
+          )}
         </>
       )}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}

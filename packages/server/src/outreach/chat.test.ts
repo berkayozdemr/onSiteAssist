@@ -1,4 +1,5 @@
-import { HomeownerRequestViewSchema, OutreachReplySchema } from "@onsite/shared";
+import { HomeownerRequestViewSchema, OutreachReplySchema, type Answer } from "@onsite/shared";
+import { exampleChecklist } from "@onsite/shared/fixtures";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartnerRoutes, webhookWorkDone } from "../partnerRoutes";
@@ -7,6 +8,7 @@ import type { GenerateJsonRequest } from "../partners/gemini";
 import { startRun } from "../pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "../testing/fakes";
 import { clearChatMemory, MAX_BOT_TURNS } from "./chat";
+import { prepareDrafts } from "./prepare";
 
 vi.mock("../pipeline/run", () => ({ startRun: vi.fn((_deps: unknown, request: { visitId: string }) => ({ visitId: request.visitId, runId: "r_test" })) }));
 const runRequests = () => vi.mocked(startRun).mock.calls.map(([, request]) => request);
@@ -20,7 +22,10 @@ const WHATSAPP_ON = { VONAGE_WHATSAPP_FROM: "14157386102" };
 type Gemini = (request: GenerateJsonRequest<unknown>) => unknown;
 
 /** Vonage as the tests need it: WhatsApp and SMS sends are accepted and counted, the media link serves a JPEG. */
-function vonage(options: { whatsapp?: "ok" | "refuse" } = {}) {
+const VOICE_URL = "https://api-eu.nexmo.com/v3/media/voice";
+const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 2, 0, 0]);
+
+function vonage(options: { whatsapp?: "ok" | "refuse"; heard?: string } = {}) {
   let sent = 0;
   return (call: FetchCall) => {
     if (call.url.includes(SANDBOX)) {
@@ -30,6 +35,9 @@ function vonage(options: { whatsapp?: "ok" | "refuse" } = {}) {
     }
     if (call.url.includes("rest.nexmo.com")) return jsonResponse({ messages: [{ status: "0", "message-id": "sms_1" }] });
     if (call.url === MEDIA_URL) return new Response(JPEG, { headers: { "content-type": "image/jpeg" } });
+    if (call.url === VOICE_URL) return new Response(OGG, { headers: { "content-type": "audio/ogg; codecs=opus" } });
+    // Gradium's speech to text: one JSON object per line.
+    if (call.url.includes("/post/speech/asr")) return new Response(options.heard === undefined ? "" : `${JSON.stringify({ type: "text", text: options.heard })}\n`);
     return new Response("unexpected", { status: 500 });
   };
 }
@@ -49,7 +57,7 @@ function setup(options: { env?: Record<string, string>; fetch?: (call: FetchCall
 
   let inbound = 0;
   /** One WhatsApp message from the homeowner, and the work behind the webhook finished. */
-  const says = async (message: { text?: string; image?: boolean; type?: string; from?: string }) => {
+  const says = async (message: { text?: string; image?: boolean; voice?: boolean; type?: string; from?: string }) => {
     inbound += 1;
     const body = {
       channel: "whatsapp",
@@ -57,7 +65,8 @@ function setup(options: { env?: Record<string, string>; fetch?: (call: FetchCall
       from: message.from ?? PHONE,
       to: "14157386102",
       timestamp: "2026-11-28T19:30:00Z",
-      message_type: message.type ?? (message.image ? "image" : "text"),
+      message_type: message.type ?? (message.image ? "image" : message.voice ? "audio" : "text"),
+      ...(message.voice ? { audio: { url: VOICE_URL } } : {}),
       ...(message.image ? { image: { url: MEDIA_URL } } : {}),
       ...(message.text !== undefined ? { text: message.text } : {}),
     };
@@ -230,16 +239,16 @@ describe("the conversation about a photo", () => {
     expect((await t.current(request.requestId)).status).toBe("answered");
   });
 
-  it("handles a resent webhook once, and says what it can read when a voice message comes", async () => {
+  it("handles a resent webhook once, and says what it can read when a sticker comes", async () => {
     const t = setup({ gemini: gemini({}) });
     const { imageItem, slot } = await seedVisit(t.store);
     await t.send({ itemId: imageItem.id, partId: slot.id });
-    const body = { channel: "whatsapp", message_uuid: "same", from: PHONE, message_type: "audio", audio: { url: MEDIA_URL } };
+    const body = { channel: "whatsapp", message_uuid: "same", from: PHONE, message_type: "sticker", sticker: { url: MEDIA_URL } };
     await t.post("/webhooks/vonage/inbound", body);
     await t.post("/webhooks/vonage/inbound", body);
     await webhookWorkDone();
     expect(t.whatsAppTexts()).toHaveLength(2);
-    expect(t.whatsAppTexts()[1]).toContain("only read text messages and photos");
+    expect(t.whatsAppTexts()[1]).toContain("only read text messages, voice messages and photos");
   });
 
   it("stops writing when the homeowner asks, and after the cap of bot messages", async () => {
@@ -271,7 +280,8 @@ describe("the conversation about a written question", () => {
     const t = setup({ gemini: gemini({ chat: () => ({ intent: "answer", reply: "Thank you!" }) }) });
     const { freetextItem } = await seedVisit(t.store);
     const { request } = await t.send({ itemId: freetextItem.id });
-    expect(t.whatsAppTexts()[0]).toContain("Simply reply here in this chat");
+    // A question goes out as it is, with no link. Only a photo request carries the camera link.
+    expect(t.whatsAppTexts()[0]).not.toContain("http");
 
     await t.says({ text: "12 March 1962" });
     const segments = await t.store.listSegments(VISIT_ID);
@@ -279,6 +289,69 @@ describe("the conversation about a written question", () => {
     expect(segments[0]).toMatchObject({ text: "12 March 1962", origin: "sms" });
     expect((await t.current(request.requestId)).status).toBe("answered");
     expect(t.whatsAppTexts()[1]).toContain("passed it on to your consultant");
+  });
+
+  it("reads the option from the homeowner's words, says back what it noted, and asks again when no option fits", async () => {
+    const radio = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((item) => item.type === "Radio" && item.parts.length >= 2);
+    if (radio?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+    let picked: number[] = [];
+    const t = setup({
+      gemini: (request) =>
+        request.prompt.includes("Heard:") ? { answered: picked.length > 0, options: picked, text: "" } : gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) })(request),
+    });
+    await seedVisit(t.store);
+    const { request } = await t.send({ itemId: radio.id });
+
+    await t.says({ text: "hmm, the usual one I think" });
+    expect(t.whatsAppTexts()[1]).toContain("which of these fits best");
+    for (const part of radio.parts) expect(t.whatsAppTexts()[1]).toContain(`- ${part.text}`);
+    expect(await t.current(request.requestId)).toMatchObject({ status: "sent", chat: { photoAttempts: 1 } });
+
+    picked = [2];
+    await t.says({ text: "the second one" });
+    expect(t.whatsAppTexts()[2]).toContain(`I have noted: ${radio.parts[1]!.text}`);
+    expect((await t.current(request.requestId)).status).toBe("answered");
+    const answer = (await t.store.latestAnswers(VISIT_ID)).find((candidate) => candidate.itemId === radio.id);
+    expect(answer).toMatchObject({ type: "Radio", value: { partId: radio.parts[1]!.id }, source: "human", note: 'Answered by the homeowner by WhatsApp: "the second one"' });
+  });
+
+  it("turns a voice message into text and stores it as the answer", async () => {
+    const t = setup({ fetch: vonage({ heard: "She was born on the twelfth of March 1962." }), gemini: gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) }) });
+    const { freetextItem } = await seedVisit(t.store);
+    const { request } = await t.send({ itemId: freetextItem.id });
+
+    await t.says({ voice: true });
+    const asr = t.calls.find((call) => call.url.includes("/post/speech/asr"))!;
+    expect((asr.init.headers as Record<string, string>)["content-type"]).toBe("audio/ogg");
+    // The chatbot was given the spoken words, and they are kept as the homeowner's statement.
+    expect(t.gemini.requests.find((r) => r.system?.includes("WhatsApp assistant"))!.prompt).toContain("twelfth of March 1962");
+    expect((await t.store.listSegments(VISIT_ID))[0]).toMatchObject({ text: "She was born on the twelfth of March 1962." });
+    expect((await t.current(request.requestId)).status).toBe("answered");
+  });
+
+  it("asks again when a voice message cannot be understood", async () => {
+    const t = setup({ fetch: vonage({}), gemini: gemini({}) });
+    const { freetextItem } = await seedVisit(t.store);
+    const { request } = await t.send({ itemId: freetextItem.id });
+    await t.says({ voice: true });
+    expect(t.whatsAppTexts()[1]).toContain("could not understand that voice message");
+    expect((await t.current(request.requestId)).status).toBe("sent");
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(0);
+  });
+
+  it("stops asking after two unclear answers and passes the words on", async () => {
+    const radio = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((item) => item.type === "Radio" && item.parts.length >= 2);
+    if (radio?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+    const t = setup({ gemini: (request) => (request.prompt.includes("Heard:") ? { answered: false, options: [], text: "" } : gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) })(request)) });
+    await seedVisit(t.store);
+    const { request } = await t.send({ itemId: radio.id });
+    await t.says({ text: "not sure" });
+    await t.says({ text: "really not sure" });
+    expect((await t.current(request.requestId)).status).toBe("sent");
+    await t.says({ text: "something in between" });
+    expect((await t.current(request.requestId)).status).toBe("answered");
+    expect(t.whatsAppTexts().at(-1)).toContain("passed it on to your consultant");
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(3);
   });
 
   it("asks for words when a photo comes, and keeps the question open after small talk", async () => {
@@ -367,5 +440,47 @@ describe("webhook safety", () => {
     expect(t.calls.some((call) => call.url.includes("evil.example"))).toBe(false);
     expect(t.whatsAppTexts()[1]).toContain("could not open that photo");
     expect(await t.store.listPhotos(VISIT_ID)).toHaveLength(0);
+  });
+});
+
+describe("messages written ahead", () => {
+  const missing = (item: { id: string; type: string }, partId?: string) =>
+    ({ visitId: VISIT_ID, itemId: item.id, ...(partId ? { partId } : {}), type: item.type, status: "missing", value: null, version: 1, confidence: 0, evidenceFactIds: [], source: "ai", note: null, runId: "r_1", createdAt: "2026-11-28T16:00:00.000Z" }) as unknown as Answer;
+
+  it("writes one draft per missing item in a single model call, and the sheet gets it without a second call", async () => {
+    const t = setup({ gemini: (request) => (request.prompt.startsWith("Item 1") ? { messages: [{ number: 1, message: "When was the contract holder born? Simply reply to this message." }, { number: 2, message: "see https://x.example" }] } : gemini({})(request)) });
+    const { imageItem, slot, freetextItem } = await seedVisit(t.store);
+
+    expect(await prepareDrafts(t, VISIT_ID, [missing(freetextItem), missing(imageItem, slot.id), { ...missing(freetextItem), itemId: "filled", status: "filled" } as Answer])).toBe(2);
+    expect(t.gemini.requests).toHaveLength(1);
+    const drafts = await t.store.listOutreach(VISIT_ID);
+    expect(drafts.every((draft) => draft.status === "draft")).toBe(true);
+    expect(drafts.find((draft) => draft.itemId === freetextItem.id)!.message).toContain("When was the contract holder born?");
+    // A message with its own link is replaced by the fixed text.
+    expect(drafts.find((draft) => draft.partId === slot.id)!.message).toContain(slot.title);
+    expect(t.calls).toHaveLength(0);
+
+    // Opening the sheet hands out the prepared draft, and sending it needs no model.
+    const opened = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id })).json());
+    expect(opened.request.requestId).toBe(drafts.find((draft) => draft.itemId === freetextItem.id)!.requestId);
+    expect(t.gemini.requests).toHaveLength(1);
+    const sent = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: opened.request.requestId, send: true })).json());
+    expect(sent.request).toMatchObject({ status: "sent", channel: "whatsapp" });
+
+    // A second run writes nothing for items that already have a request.
+    expect(await prepareDrafts(t, VISIT_ID, [missing(freetextItem), missing(imageItem, slot.id)])).toBe(0);
+    expect(t.gemini.requests).toHaveLength(1);
+  });
+
+  it("writes nothing ahead for a visit without a phone number, and uses the fixed text without Gemini", async () => {
+    const none = setup({ gemini: gemini({}) });
+    const seeded = await seedVisit(none.store, null);
+    expect(await prepareDrafts(none, VISIT_ID, [missing(seeded.freetextItem)])).toBe(0);
+    expect(none.gemini.requests).toHaveLength(0);
+
+    const t = setup();
+    const { freetextItem } = await seedVisit(t.store);
+    expect(await prepareDrafts(t, VISIT_ID, [missing(freetextItem)])).toBe(1);
+    expect((await t.store.listOutreach(VISIT_ID))[0]!.message).toContain(freetextItem.title);
   });
 });

@@ -629,7 +629,10 @@ export type OutreachChannel = z.infer<typeof OutreachChannelSchema>;
 
 /** The little the chatbot has to remember between two messages. Kept on the request, so any server copy can go on. */
 export const OutreachChatSchema = z.object({
-  /** Photos the homeowner sent that were not good enough. After a few the photo is passed on as it is. */
+  /**
+   * Tries that were not good enough: photos that did not show the slot, or answers that named none of the
+   * question's options. After a few the photo or the words are passed on as they are.
+   */
   photoAttempts: z.number().int().min(0),
   /** Messages the bot has sent after the first one. A hard cap, so no conversation runs forever. */
   botTurns: z.number().int().min(0),
