@@ -14,6 +14,7 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: optional,
   NODE_ENV: optional,
   ACCESS_CODE: optional,
+  LOGIN_PHONE_ALLOWLIST: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
   LOG_FORMAT: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["json", "text"]).optional()),
   /** Set by Cloud Run. */
@@ -74,6 +75,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     isProduction: e.NODE_ENV === "production",
     /** The shared code people enter to use the app. Empty leaves the app open. See auth.ts. */
     accessCode: e.ACCESS_CODE,
+    /** Phone numbers that may sign in with a code by SMS. Separated by commas. */
+    loginPhones: (e.LOGIN_PHONE_ALLOWLIST ?? "").split(/[,;\n]/).map((phone) => phone.trim()).filter(Boolean),
     log: {
       /** One JSON object per line for Cloud Logging, or short text for a terminal. */
       format: e.LOG_FORMAT ?? (e.NODE_ENV === "production" ? ("json" as const) : ("text" as const)),

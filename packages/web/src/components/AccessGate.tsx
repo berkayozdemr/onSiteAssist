@@ -1,22 +1,38 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { getSession, signIn, SIGN_IN_REQUIRED_EVENT } from "../api";
+import { checkSmsCode, getSession, requestSmsCode, signIn, SIGN_IN_REQUIRED_EVENT, type Session } from "../api";
 import { Spinner } from "./Icon";
 
 type State = "checking" | "open" | "locked" | "unreachable";
+/** Which form is showing: the phone number, the code from the SMS, or the shared access code. */
+type Step = "phone" | "sms-code" | "access-code";
+
+const CARD = "mx-auto mt-16 max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm";
+const INPUT = "mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25";
+const PRIMARY = "mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60";
+const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-2 hover:underline";
 
 /**
- * Asks for the shared access code before it shows the app, when the server wants one. The homeowner's
- * upload page is not wrapped in this: its link is its key.
+ * Asks the person to sign in before it shows the app, when the server wants that: with a code sent by SMS
+ * to their phone, or with the shared access code. The homeowner's upload page is not wrapped in this: its
+ * link is its key.
  */
 export function AccessGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("checking");
-  const [code, setCode] = useState("");
+  const [ways, setWays] = useState<Pick<Session, "smsLogin" | "codeLogin">>({ smsLogin: false, codeLogin: true });
+  const [step, setStep] = useState<Step>("access-code");
+  const [phone, setPhone] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const check = () =>
     getSession()
-      .then((session) => setState(session.signedIn ? "open" : "locked"))
+      .then((session) => {
+        setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
+        setStep(session.smsLogin ? "phone" : "access-code");
+        setState(session.signedIn ? "open" : "locked");
+      })
       .catch(() => setState("unreachable"));
 
   useEffect(() => {
@@ -39,7 +55,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   if (state === "unreachable") {
     return (
-      <div className="mx-auto mt-16 max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
+      <div className={`${CARD} text-center`}>
         <h1 className="font-semibold text-ink">Cannot reach the server</h1>
         <p className="mt-1 text-sm text-zinc-500">Check the connection and try again.</p>
         <button type="button" onClick={() => (setState("checking"), void check())} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper hover:bg-ink-soft">
@@ -49,15 +65,18 @@ export function AccessGate({ children }: { children: ReactNode }) {
     );
   }
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!code.trim() || busy) return;
+  const go = (next: Step) => {
+    setStep(next);
+    setValue("");
+    setError(null);
+  };
+
+  const run = async (work: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      await signIn(code);
-      setCode("");
-      setState("open");
+      await work();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Signing in did not work. Try again.");
     } finally {
@@ -65,33 +84,79 @@ export function AccessGate({ children }: { children: ReactNode }) {
     }
   };
 
+  const sendCode = (number: string) =>
+    run(async () => {
+      const reply = await requestSmsCode(number);
+      setPhone(number);
+      setChallenge(reply.challenge);
+      go("sms-code");
+    });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const text = value.trim();
+    if (!text) return;
+    if (step === "phone") return void sendCode(text);
+    void run(async () => {
+      if (step === "sms-code") await checkSmsCode(challenge, text);
+      else await signIn(text);
+      setValue("");
+      setState("open");
+    });
+  };
+
+  const field = {
+    phone: { title: "Sign in", hint: "Enter your mobile number. We send you a code by SMS.", label: "Mobile number", button: "Send code" },
+    "sms-code": { title: "Enter the code", hint: "If this number is registered, a six-digit code is on its way. It is good for five minutes.", label: "Code from the SMS", button: "Sign in" },
+    "access-code": { title: "Enter the access code", hint: "This app holds customer data. Ask your team lead for the code.", label: "Access code", button: "Continue" },
+  }[step];
+
   return (
-    <form onSubmit={(event) => void submit(event)} className="mx-auto mt-16 max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold tracking-tight text-ink">Enter the access code</h1>
-      <p className="mt-1 text-sm text-zinc-500">This app holds customer data. Ask your team lead for the code.</p>
-      <label htmlFor="access-code" className="mt-4 block text-sm font-semibold text-ink">
-        Access code
+    <form onSubmit={submit} className={CARD}>
+      <h1 className="text-lg font-semibold tracking-tight text-ink">{field.title}</h1>
+      <p className="mt-1 text-sm text-zinc-500">{field.hint}</p>
+      <label htmlFor="sign-in-field" className="mt-4 block text-sm font-semibold text-ink">
+        {field.label}
       </label>
-      <input
-        id="access-code"
-        type="password"
-        autoFocus
-        autoComplete="current-password"
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        maxLength={200}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "access-code-error" : undefined}
-        className="mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
-      />
+      {step === "phone" && (
+        <input id="sign-in-field" key="phone" type="tel" inputMode="tel" autoFocus autoComplete="tel" placeholder="+49 170 1234567" value={value} onChange={(event) => setValue(event.target.value)} maxLength={40} aria-invalid={error ? true : undefined} aria-describedby={error ? "sign-in-error" : undefined} className={INPUT} />
+      )}
+      {step === "sms-code" && (
+        <input id="sign-in-field" key="sms-code" type="text" inputMode="numeric" pattern="[0-9 ]*" autoFocus autoComplete="one-time-code" value={value} onChange={(event) => setValue(event.target.value)} maxLength={12} aria-invalid={error ? true : undefined} aria-describedby={error ? "sign-in-error" : undefined} className={`${INPUT} tracking-widest`} />
+      )}
+      {step === "access-code" && (
+        <input id="sign-in-field" key="access-code" type="password" autoFocus autoComplete="current-password" value={value} onChange={(event) => setValue(event.target.value)} maxLength={200} aria-invalid={error ? true : undefined} aria-describedby={error ? "sign-in-error" : undefined} className={INPUT} />
+      )}
       {error && (
-        <p id="access-code-error" role="alert" className="mt-2 text-sm text-rose-700">
+        <p id="sign-in-error" role="alert" className="mt-2 text-sm text-rose-700">
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy || !code.trim()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60">
-        {busy && <Spinner />} Continue
+      <button type="submit" disabled={busy || !value.trim()} className={PRIMARY}>
+        {busy && <Spinner />} {field.button}
       </button>
+      <div className="mt-2 flex flex-wrap justify-between gap-x-4">
+        {step === "sms-code" && (
+          <>
+            <button type="button" disabled={busy} onClick={() => void sendCode(phone)} className={LINK}>
+              Send a new code
+            </button>
+            <button type="button" onClick={() => go("phone")} className={LINK}>
+              Change the number
+            </button>
+          </>
+        )}
+        {step !== "access-code" && ways.codeLogin && (
+          <button type="button" onClick={() => go("access-code")} className={LINK}>
+            Use the access code instead
+          </button>
+        )}
+        {step === "access-code" && ways.smsLogin && (
+          <button type="button" onClick={() => go("phone")} className={LINK}>
+            Sign in with your phone instead
+          </button>
+        )}
+      </div>
     </form>
   );
 }

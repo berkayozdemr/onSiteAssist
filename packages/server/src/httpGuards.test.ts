@@ -31,6 +31,8 @@ describe("body size limit", () => {
 describe("rate limit", () => {
   it("puts the costly routes under the tight limits", () => {
     expect(rateRuleFor("POST", "/api/visits/v_1/outreach")).toMatchObject({ name: "outreach", perMinute: 10 });
+    expect(rateRuleFor("POST", "/api/auth/sms/request")).toMatchObject({ name: "login_code", perMinute: 3 });
+    expect(rateRuleFor("POST", "/api/auth/sms/check")).toMatchObject({ name: "login", perMinute: 10 });
     expect(rateRuleFor("POST", "/api/visits/v_1/run")?.name).toBe("model");
     expect(rateRuleFor("POST", "/api/camera/hint")?.name).toBe("camera");
     expect(rateRuleFor("GET", "/api/h/sometoken")?.name).toBe("homeowner");
