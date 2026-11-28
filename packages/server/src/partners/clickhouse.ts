@@ -11,7 +11,7 @@
  * app runs locally and in tests without a database. Its data is gone when the process stops.
  */
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
-import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, Role, TranscriptSegment } from "@onsite/shared";
+import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, Role, TranscriptSegment, VisitClosure } from "@onsite/shared";
 import type { Config } from "../config";
 import { fromRow, toRow, type Row } from "./clickhouseRows";
 import type { GeminiUsage } from "./gemini";
@@ -53,6 +53,7 @@ export type Tables = {
   web_lookups: WebLookupRow;
   users: UserRow;
   settings: SettingRow;
+  visit_closures: VisitClosure & { visitId: string };
 };
 
 /** How to find homeowner requests. Exactly one field is used, the first that is set. */
@@ -91,6 +92,8 @@ export interface ClickHouseStore {
   listOutreach(visitId: string): Promise<OutreachRequest[]>;
   /** The current state of the requests that match, newest first. */
   findOutreach(by: OutreachLookup): Promise<OutreachRequest[]>;
+  /** The newest "done" or "open" record of the visit, from the final check before leaving. */
+  latestClosure(visitId: string): Promise<VisitClosure | null>;
   /** The newest cached web lookup for a key. */
   getWebLookup(cacheKey: string): Promise<(WebLookupRow & { at: string }) | null>;
   /** The newest row of every phone number, removed ones included. See users.ts. */
@@ -131,6 +134,9 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
 const NEWER_COLUMNS = [
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
+  "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)",
+  // A whole table that is newer than the first deploy: the leave-site gate's records.
+  `CREATE TABLE IF NOT EXISTS visit_closures (visit_id String, status LowCardinality(String), override_reason Nullable(String), open_gaps_json String DEFAULT '[]', at DateTime64(3, 'UTC')) ENGINE = MergeTree ORDER BY (visit_id, at)`,
   `CREATE TABLE IF NOT EXISTS users
    (phone String, name Nullable(String), role LowCardinality(String), removed Bool DEFAULT false, updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
    ENGINE = MergeTree ORDER BY (phone, updated_at)`,
@@ -256,6 +262,11 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
         { value: column[1] },
       );
       return found.map(fromRow.outreach).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    latestClosure: async (visitId) => {
+      const found = await rows("SELECT * FROM visit_closures WHERE visit_id = {visitId:String} ORDER BY at DESC LIMIT 1", { visitId });
+      return found[0] ? fromRow.closure(found[0]) : null;
     },
 
     getWebLookup: async (cacheKey) => {

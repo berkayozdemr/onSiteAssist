@@ -22,6 +22,7 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     web_lookups: [],
     users: [],
     settings: [],
+    visit_closures: [],
   };
   const webLookupTimes = new WeakMap<object, string>();
 
@@ -90,6 +91,12 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     findOutreach: async (by) => {
       const ids = new Set(tables.outreach.filter(matches(by)).map((o) => o.requestId));
       return latestOutreach().filter((o) => ids.has(o.requestId));
+    },
+    latestClosure: async (visitId) => {
+      const row = tables.visit_closures.findLast((c) => c.visitId === visitId);
+      if (!row) return null;
+      const { visitId: _visitId, ...closure } = row;
+      return closure;
     },
     getWebLookup: async (cacheKey) => {
       const row = tables.web_lookups.findLast((w) => w.cacheKey === cacheKey);

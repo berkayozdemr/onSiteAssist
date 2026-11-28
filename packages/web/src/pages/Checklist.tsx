@@ -5,14 +5,17 @@ import { ApiError, editItem, getVisit, removeSlotPhoto, startRun } from "../api"
 import { cameraLink, type CameraResult } from "../camera/link";
 import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
+import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
+import { LeaveBar } from "../components/LeaveBar";
 import { ItemCard } from "../components/ItemCard";
 import { Lightbox } from "../components/Lightbox";
 import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
 import { STATUS, StatusBadge, StatusBar } from "../components/StatusBadge";
 import { Thumb } from "../components/Thumb";
+import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
@@ -156,6 +159,14 @@ export function Checklist() {
     setStarting(false);
   };
 
+  /** Jumps to a checklist item, for example from "capture before you leave" in the verdict. */
+  const goToItem = (itemId: string) => {
+    setFilter("all");
+    setFlashItem(itemId);
+    window.setTimeout(() => document.getElementById(`item-${itemId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+    window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 3500);
+  };
+
   const download = () => {
     if (!visit?.output) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(visit.output, null, 2)], { type: "application/json" }));
@@ -206,7 +217,7 @@ export function Checklist() {
   const slotPhoto = openPhoto?.slot;
 
   return (
-    <div className="pb-16">
+    <div className="pb-28">
       {/* Sticky bar: where you are, how far along, and the filters. */}
       <div className="sticky top-0 z-20 -mx-4 -mt-3 border-b border-zinc-200 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
         <div className="flex items-center gap-2">
@@ -261,7 +272,10 @@ export function Checklist() {
             {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
+        <PrevisitCard visit={visit} onChanged={() => void reload()} />
         <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
+
+        {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
 
@@ -448,8 +462,10 @@ export function Checklist() {
         />
       )}
 
+      <LeaveBar visit={visit} />
+
       {toast && (
-        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">
+        <div className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">
           {toast}
         </div>
       )}

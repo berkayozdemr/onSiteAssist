@@ -2,7 +2,7 @@
  * Route handlers of the partners module: the homeowner loop and its Vonage webhooks, voice notes and camera
  * speech (Gradium), and the web lookups (Tavily). index.ts registers one line per route.
  */
-import { CameraHintCodeSchema, OutreachBodySchema, type CameraHint, type HomeownerAnswerReply, type HomeownerRequestView, type NameplateCheck, type OutreachReply, type VoiceNoteReply } from "@onsite/shared";
+import { CameraHintCodeSchema, OutreachBodySchema, PrevisitBodySchema, type PrevisitReply, type CameraHint, type HomeownerAnswerReply, type HomeownerRequestView, type NameplateCheck, type OutreachReply, type VoiceNoteReply } from "@onsite/shared";
 import type { Context, Handler } from "hono";
 import { z } from "zod";
 import { HttpError } from "./errors";
@@ -22,6 +22,7 @@ import {
   sendOutreach,
   uploadUrl,
 } from "./outreach";
+import { startPrevisit } from "./outreach/previsit";
 import type { Deps } from "./outreach/textFacts";
 import { GradiumError } from "./partners/gradium";
 import { HINT_SENTENCES, MAX_SPEECH_CHARS, speak } from "./voice/speech";
@@ -112,6 +113,15 @@ export function createPartnerRoutes(deps: Deps) {
       // Sending only ever happens here, on an explicit send: true from the consultant's tap.
       if (body.send) request = await sendOutreach(deps, request, body.message);
       return c.json({ request, uploadUrl: uploadUrl(deps, request) } satisfies OutreachReply);
+    }),
+
+    /**
+     * POST /api/visits/:id/previsit. Body: PrevisitBody. Reply: PrevisitReply. Starts the pre-visit prep: the
+     * bot asks the homeowner a few questions before the visit. Like every send, only on the consultant's tap.
+     */
+    previsit: guarded(async (c) => {
+      const body = PrevisitBodySchema.parse(await c.req.json().catch(() => ({})));
+      return c.json((await startPrevisit(deps, param(c, "id"), body)) satisfies PrevisitReply);
     }),
 
     /** GET /api/h/:token. Reply: HomeownerRequestView. */

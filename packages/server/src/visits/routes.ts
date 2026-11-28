@@ -24,6 +24,8 @@ import type { Config } from "../config";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
+import { feasibilityVerdict } from "../feasibility/verdict";
+import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
@@ -44,15 +46,17 @@ function visitName(visit: VisitRow): string {
   return `Visit of ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}, ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}`;
 }
 
-async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
+export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, run, outreach] = await Promise.all([
+  const [photos, segments, answers, run, outreach, closure] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
     latestRun(store, visitId),
     store.listOutreach(visitId).catch(() => []),
+    // A table newer than the first deploy: until it exists the visit simply reads as open.
+    store.latestClosure(visitId).catch(() => null),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
   // The same output the export route gives, with flags worked out again from the latest answers.
@@ -76,6 +80,7 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
     counts: output ? countStatuses(output) : null,
     flagCounts,
     run,
+    closure: closure?.status === "done" ? closure : null,
     checklist,
     output,
     photos: photos.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.photoId.localeCompare(b.photoId)),
@@ -124,7 +129,15 @@ export function createVisitRoutes(deps: Deps) {
   const get: Handler = async (c) => {
     const visit = await store.getVisit(c.req.param("id")!);
     if (!visit) return notFound(c);
-    return c.json(await loadVisit(deps, visit));
+    const detail = await loadVisit(deps, visit);
+    // The verdict is worked out fresh on every read, like the flags, so an edit made a moment ago already counts.
+    const feasibility = await Promise.all([store.listFacts(visit.visitId), store.latestAnswers(visit.visitId)])
+      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk }))
+      .catch((error) => {
+        console.error("Could not work out the feasibility verdict:", error);
+        return null;
+      });
+    return c.json({ ...detail, feasibility } satisfies VisitDetail);
   };
 
   /** Starts a full pipeline run and returns at once. The pipeline itself is behind pipeline/run.ts. */

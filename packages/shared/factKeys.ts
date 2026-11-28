@@ -71,6 +71,8 @@ export const FACT_KEYS = {
   ),
   tile_type: oneOf("roof", ["beaver_tail", "flat_tile", "pantile", "frankfurt_pan", "other"], "Shape of the roof tile."),
   roof_pitch_deg: num("roof", "degrees", "Roof pitch."),
+  roof_usable_area_m2: num("roof", "m2", "Total roof area that can carry PV modules, all faces to cover added up."),
+  roof_orientation: oneOf("roof", ["south", "south_east", "south_west", "east", "west", "east_west", "north", "flat"], "Compass direction the main PV roof face points to."),
   roof_obstruction: text("roof", "Something on the roof that limits PV: dormer, chimney, skylight, shading. One per fact."),
   existing_pv: bool("roof", "There is already a PV system, including balcony solar."),
   existing_pv_details: text("roof", "Details of the existing PV system: kWp, inverter type, year."),

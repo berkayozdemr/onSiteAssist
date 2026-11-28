@@ -24,6 +24,7 @@ import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
 import { createSettingsRoutes } from "./settings";
 import { createUserDirectory, createUserRoutes } from "./users";
+import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
@@ -32,6 +33,7 @@ bridgeConsole();
 const partners = createPartners(config);
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
+const leave = createLeaveRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 // Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
 // The users table is among them: until it exists, only the numbers in ADMIN_PHONES and LOGIN_PHONE_ALLOWLIST sign in.
@@ -93,11 +95,14 @@ app.get("/api/visits/:id/export", pipeline.exportOutput);
 app.patch("/api/visits/:id/items/:itemId", visits.editItem);
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", visits.removeSlotPhoto);
+app.post("/api/visits/:id/finish", leave.finish);
+app.post("/api/visits/:id/reopen", leave.reopen);
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
 app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", partnerRoutes.outreach);
+app.post("/api/visits/:id/previsit", partnerRoutes.previsit);
 app.get("/api/h/:token", partnerRoutes.homeownerView);
 app.post("/api/h/:token/photo", partnerRoutes.homeownerPhoto);
 app.post("/api/h/:token/answer", partnerRoutes.homeownerAnswer);
