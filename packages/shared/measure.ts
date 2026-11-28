@@ -325,6 +325,8 @@ export const RoofLookupBodySchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
   /** Or the address of the house. Used when no position is given. */
   address: z.string().trim().min(3).max(200).optional(),
+  /** Or true: the position stored with the visit's address. Used when no position is given. */
+  visitAddress: z.boolean().optional(),
   /** False (the default) only looks. True also stores the values as measurements. */
   save: z.boolean().optional(),
 });

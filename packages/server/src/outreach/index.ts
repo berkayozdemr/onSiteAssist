@@ -36,6 +36,7 @@ import { findItem, type ItemTarget } from "./checklistLookup";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
 import { checkHomeownerPhoto } from "./photoCheck";
 import { continuePrep } from "./previsit";
+import { preparing } from "./preparing";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
 import { PHOTO_STRICTNESS } from "@onsite/shared";
 import { houseStyle, senderName, styleOf } from "../prompts/house-style";
@@ -91,12 +92,14 @@ export function newDraft(deps: Deps, input: { visitId: string; itemId: string; p
 }
 
 /**
- * The draft for an open item. One that was written ahead after the last run (prepare.ts) is handed out as it
+ * The draft for an open item. One that was written ahead (prepare.ts) is handed out as it
  * is, so the consultant does not wait. Otherwise the message is written with Gemini now. Sends nothing.
  */
 export async function draftOutreach(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }): Promise<OutreachRequest> {
   const { target } = await loadTarget(deps, input.visitId, input.itemId, input.partId);
 
+  // Messages that are being written ahead right now are waited for, so the same item is not written twice.
+  await preparing.get(input.visitId)?.catch(() => undefined);
   const waiting = (await deps.partners.store.listOutreach(input.visitId)).find(
     (request) => request.itemId === input.itemId && (request.partId ?? null) === input.partId && request.status === "draft" && Date.parse(request.expiresAt) > Date.now(),
   );

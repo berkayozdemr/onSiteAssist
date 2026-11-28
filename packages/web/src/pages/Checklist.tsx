@@ -561,6 +561,7 @@ export function Checklist() {
       {measureAsk && (
         <MeasureSheet
           visitId={visitId}
+          visitAddress={visit.address}
           ask={measureAsk}
           photos={visit.photos}
           measurements={visit.measurements ?? []}

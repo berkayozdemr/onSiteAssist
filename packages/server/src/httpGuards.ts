@@ -60,6 +60,8 @@ export function rateRuleFor(method: string, path: string): RateRule | null {
   // The homeowner's page is reached with a link token and no other check.
   if (path.startsWith("/api/h/")) return { name: "homeowner", perMinute: 30 };
   if (path.startsWith("/webhooks/")) return { name: "webhook", perMinute: 300 };
+  // The address field asks while the installer types. The search behind it is a free service under fair use.
+  if (path === "/api/address/search") return { name: "address", perMinute: 90 };
   // Photo thumbnails come in bursts when a checklist opens.
   if (method === "GET") return { name: "read", perMinute: 1200 };
   return { name: "write", perMinute: 240 };

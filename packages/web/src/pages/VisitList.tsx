@@ -1,9 +1,10 @@
-import type { VisitSummary } from "@onsite/shared";
+import { formatAddress, type VisitAddress, type VisitSummary } from "@onsite/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createVisit, startPrevisit } from "../api";
 import { useOnline } from "../offline/useOutbox";
 import { loadVisits, prefetchVisits } from "../offline/visitCache";
+import { AddressPicker } from "../components/AddressPicker";
 import { Icon, Spinner } from "../components/Icon";
 import { STATUS, StatusBar } from "../components/StatusBadge";
 import { ATTENTION } from "../lib/checklist";
@@ -18,6 +19,11 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold text-ink">{visit.name}</h2>
+          {visit.address && (
+            <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-zinc-600">
+              <Icon name="pin" className="size-3.5 shrink-0" /> <span className="truncate">{formatAddress(visit.address)}</span>
+            </p>
+          )}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-zinc-500">
             <span>{formatDate(visit.createdAt)}</span>
             <span className="inline-flex items-center gap-1">
@@ -83,6 +89,8 @@ export function VisitList() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState<"new" | "sample" | null>(null);
   const [name, setName] = useState("");
+  const [address, setAddress] = useState<VisitAddress | null>(null);
+  const [addressText, setAddressText] = useState("");
   const [phone, setPhone] = useState("");
   const [prepare, setPrepare] = useState(false);
   const [visitDate, setVisitDate] = useState("");
@@ -126,7 +134,9 @@ export function VisitList() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void create({ name: name.trim() || undefined, homeownerPhone: phone.trim() || undefined }, "new", phone.trim() && prepare ? { visitDate: visitDate || undefined } : undefined);
+    // An address that was typed and not picked has no position. It is kept as the name, so it is not lost.
+    const typedOnly = address ? "" : addressText.trim().slice(0, 120);
+    void create({ name: [name.trim(), typedOnly].filter(Boolean).join(", ").slice(0, 120) || undefined, address: address ?? undefined, homeownerPhone: phone.trim() || undefined }, "new", phone.trim() && prepare ? { visitDate: visitDate || undefined } : undefined);
   };
 
   const hasSample = visits?.some((visit) => visit.isSample) ?? false;
@@ -156,9 +166,10 @@ export function VisitList() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={120}
-            placeholder="Customer or address, for example Schmidt, Lindenweg 4"
+            placeholder="Customer, for example Familie Schmidt"
             className="mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
+          <AddressPicker value={address} onChange={setAddress} onTextChange={setAddressText} />
           <label htmlFor="visit-phone" className="mt-3 block text-sm font-semibold text-ink">
             Homeowner's mobile number <span className="font-normal text-zinc-500">(optional, for questions by WhatsApp or SMS)</span>
           </label>
@@ -199,7 +210,7 @@ export function VisitList() {
             <button type="submit" disabled={busy !== null} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60">
               {busy === "new" && <Spinner />} Create visit
             </button>
-            <button type="button" onClick={() => setCreating(false)} className="rounded-full px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100">
+            <button type="button" onClick={() => { setCreating(false); setAddress(null); setAddressText(""); }} className="rounded-full px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100">
               Cancel
             </button>
           </div>

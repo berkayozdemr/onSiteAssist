@@ -13,6 +13,10 @@ vi.mock("./02-photo-vision", () => ({ analyzePhotos: steps.analyzePhotos }));
 vi.mock("./03-slot-matching", () => ({ matchPhotosToSlots: steps.matchPhotosToSlots }));
 vi.mock("./04-transcript", async (original) => ({ ...(await original<typeof import("./04-transcript")>()), understandTranscript: steps.understandTranscript }));
 
+// Writing the homeowner messages ahead is an extra that runs on the side after every run. It has tests of its own.
+const prepare = vi.hoisted(() => ({ prepareDrafts: vi.fn(async () => 0) }));
+vi.mock("../outreach/prepare", () => prepare);
+
 const config = testConfig();
 const flat = flattenChecklist(testChecklist);
 const hp = saidFact("heat_pump_planned", "yes", { segment: 3 });
@@ -139,7 +143,10 @@ describe("run.ts: partial runs for the fix loop", () => {
     humanEdit(db, "distance", "distance._5_m", "< 5 m");
     const rows = db.tables.answers.length;
 
+    prepare.prepareDrafts.mockClear();
     const output = await runPipeline(deps, { scope: "partial", visitId: "v_test", trigger: { type: "human_edit", itemId: "tile" } });
+    // A partial run prepares the homeowner messages too, not only a full one.
+    await vi.waitFor(() => expect(prepare.prepareDrafts).toHaveBeenCalledWith(deps, "v_test", expect.any(Array)));
     expect(gemini.prompts).toHaveLength(0);
     expect(steps.matchPhotosToSlots).not.toHaveBeenCalled();
     expect(output.items.tile).toMatchObject({ status: "filled", source: "human", value: { text: "Flat tile" } });

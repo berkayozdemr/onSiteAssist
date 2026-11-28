@@ -19,7 +19,9 @@ import {
   type PhotoRecord,
   type ProgressEvent,
   type TranscriptSegment,
+  type VisitAddress,
   type VisitClosure,
+  VisitAddressSchema,
 } from "@onsite/shared";
 import type { SettingRow, Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
 
@@ -28,6 +30,16 @@ export type Row = Record<string, unknown>;
 const str = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
 const strOrNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 const json = (value: unknown): unknown => (typeof value === "string" && value !== "" ? JSON.parse(value) : null);
+/** The stored address of a visit. Null for an older row, and for text that is not an address. */
+const addressOf = (value: unknown): VisitAddress | null => {
+  if (typeof value !== "string" || value === "") return null;
+  try {
+    const parsed = VisitAddressSchema.safeParse(JSON.parse(value));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+};
 /** Float32 columns come back as 0.8999999761581421. Four decimals are plenty for a confidence. */
 const round = (value: unknown): number => Math.round(Number(value) * 10000) / 10000;
 
@@ -40,7 +52,7 @@ export function isoTime(value: unknown): string {
 const isoOrNull = (value: unknown): string | null => (value === null || value === undefined || value === "" ? null : isoTime(value));
 
 export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
-  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, created_at: v.createdAt }),
+  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, address_json: v.address ? JSON.stringify(v.address) : null, created_at: v.createdAt }),
   photos: (p) => ({
     visit_id: p.visitId,
     photo_id: p.photoId,
@@ -158,6 +170,7 @@ export const fromRow = {
     name: strOrNull(r.name),
     checklistJson: str(r.checklist_json),
     homeownerPhone: strOrNull(r.homeowner_phone),
+    address: addressOf(r.address_json),
     createdAt: isoTime(r.created_at),
   }),
   photo: (r: Row): PhotoRecord =>

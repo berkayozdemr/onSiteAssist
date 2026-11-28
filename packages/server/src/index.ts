@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
+import { addressSearchRoute } from "./address/search";
 import { createAuth } from "./auth";
 import { createVerifyClient } from "./partners/vonageVerify";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
@@ -83,6 +84,7 @@ app.get("/api/health", async (c) =>
 // --- visits
 app.post("/api/visits", visits.create);
 app.get("/api/visits", visits.list);
+app.get("/api/address/search", addressSearchRoute({ config }));
 app.get("/api/visits/:id", visits.get);
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", postTranscript({ partners }));

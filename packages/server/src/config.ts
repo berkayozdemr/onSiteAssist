@@ -71,6 +71,7 @@ const EnvSchema = z.object({
 
   TAVILY_API_KEY: optional,
   GOOGLE_MAPS_API_KEY: optional,
+  ADDRESS_SEARCH_URL: optional,
 
   CONFIDENCE_THRESHOLD: numberOr(DEFAULT_CONFIDENCE_THRESHOLD),
   RISK_MAIN_FUSE_MIN_AMPS: numberOr(50),
@@ -214,6 +215,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     tavily: { apiKey: e.TAVILY_API_KEY },
     /** Google Maps Platform key with the Solar API (roof data) and, for address search, the Geocoding API. */
     maps: { apiKey: e.GOOGLE_MAPS_API_KEY },
+    /**
+     * The address search for new visits: a Photon server (OpenStreetMap data, no key). The default is komoot's
+     * public one, which is free under fair use; point this at your own Photon for heavy use. "off" switches it off.
+     */
+    addressSearch: { url: e.ADDRESS_SEARCH_URL === "off" ? undefined : (e.ADDRESS_SEARCH_URL ?? "https://photon.komoot.io/api/") },
     pipeline: {
       confidenceThreshold: e.CONFIDENCE_THRESHOLD,
       /**
@@ -241,5 +247,6 @@ export function configuredPartners(config: Config): Record<string, boolean> {
     gradium: Boolean(config.gradium.apiKey),
     tavily: Boolean(config.tavily.apiKey),
     roofData: Boolean(config.maps.apiKey),
+    addressSearch: Boolean(config.addressSearch.url),
   };
 }

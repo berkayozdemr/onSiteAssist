@@ -19,7 +19,7 @@
 import { inLanguage } from "./language";
 import { flattenChecklist } from "../pipeline/01-flatten";
 import { isItemVisible } from "../pipeline/visibility";
-import type { Checklist, OutreachRequest } from "@onsite/shared";
+import { addressStreetLine, type Checklist, type OutreachRequest } from "@onsite/shared";
 import { HttpError } from "../errors";
 import { log } from "../log";
 import { PrevisitPrepReplySchema, previsitPrepPrompt, previsitPrepSystem } from "../prompts/previsit-prep";
@@ -136,8 +136,14 @@ async function pickQuestions(deps: Deps, visitId: string, candidates: Candidate[
 const longDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 /** The greeting in front of the first question. */
+<<<<<<< HEAD
 export function prepGreeting(total: number, visitDate?: string, company: string | null = null): string {
   const visit = visitDate ? `the visit on ${longDate(visitDate)}` : "the upcoming visit";
+=======
+export function prepGreeting(total: number, visitDate?: string, place?: string): string {
+  // The address tells the homeowner which appointment this is about, and that the message is not spam.
+  const visit = `${visitDate ? `the visit on ${longDate(visitDate)}` : "the upcoming visit"}${place ? ` at ${place}` : ""}`;
+>>>>>>> origin/main
   const count = total === 1 ? "one short question" : `${total} short questions`;
   return `Hello, this is the assistant of ${senderName(company)}. So that ${visit} is quick and nothing has to be asked twice, I have ${count} for you beforehand. You can answer by text, voice message or photo, whenever it suits you. If you are not sure about one, just write "skip".\n\n${total === 1 ? "Here it is:" : `Question 1 of ${total}:`}`;
 }
@@ -175,7 +181,11 @@ export async function startPrevisit(deps: Deps, visitId: string, input: { visitD
   }
 
   const first = queue[0]!;
+<<<<<<< HEAD
   const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, deps.config.company.name));
+=======
+  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined));
+>>>>>>> origin/main
   return { requests: [sent, ...queue.slice(1)], started: true };
 }
 
