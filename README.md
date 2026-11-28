@@ -128,7 +128,7 @@ Vonage, Gradium and Tavily are called with plain `fetch`, so there is no SDK to 
 
 ## Keys
 
-Keys live only in `.env` (git-ignored) and in the Cloud Run service's environment. Never commit a key, and never paste one into a chat, an issue or a doc. The web app never sees a key because the phone only talks to our server.
+Keys live only in `.env` (git-ignored) and in Secret Manager, where the deploy script puts them. Never commit a key, and never paste one into a chat, an issue or a doc. The web app never sees a key because the phone only talks to our server.
 
 ## Production readiness
 
@@ -140,7 +140,9 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 | --- | --- |
 | Logging | One JSON line per event in Cloud Logging's format, with severity, request id, trace, visit, run, step, duration, model and tokens. Errors carry stack traces. Phone numbers, emails, keys and homeowner link tokens are removed from every line (`packages/server/src/log.ts`). |
 | Monitoring | Log-based metrics, a Cloud Monitoring dashboard, an uptime check on `/api/health`, and email alerts for server errors, slow requests, Gemini failures and timeouts, failed runs and downtime. All defined in `scripts/setup-monitoring.sh` and `ops/monitoring/`. |
-| Ops page | `/ops` shows runs, failure rate, step timings, recent runs with their error, and tokens and cost per visit and per model, from ClickHouse. Cost needs the `GEMINI_PRICE_*` settings. |
+| Ops page | `/ops` shows runs, failure rate, step timings, recent runs with their error, and tokens and cost per visit and per model, from ClickHouse. Cost uses the `GEMINI_PRICE_*` settings: $0.75 in and $3.75 out per million tokens for `gemini-3.8-flash` (through 31 Dec 2026, then $1.50 and $7.50), $3.00 in and $15.00 out for `gemini-4-neon`. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing), paid tier, standard, read on 28 Nov 2026. |
+| Access | With `ACCESS_CODE` set, the app and its API ask for a shared code and keep the browser signed in for seven days with a signed, HTTP-only cookie (`packages/server/src/auth.ts`). Sign-in is limited to ten tries a minute. The homeowner's upload link, the health check and the Vonage webhooks stay open. |
+| Keys | `./scripts/deploy.sh` stores the keys in Secret Manager and mounts them into the service as secrets. Only settings that are not secret are plain environment variables. |
 | Limits | Request bodies are capped before they are read (2 MB JSON, 32 MB uploads, 1 MB camera frames, 64 kB webhooks). Requests are rate limited per client, tightest on SMS and on routes that start model calls. Files are checked for type and size per route. |
 | Failures | Gemini calls time out after 180 seconds and retry rate-limit and busy errors with a growing wait. A failed run is stored, shown in the app and can be started again, since every step is safe to repeat. The server shuts down cleanly on SIGTERM. |
 | Headers | No sniffing, no framing by other sites, HTTPS only, no referrer. |
@@ -150,9 +152,8 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 
 | Gap | Why it matters | Effort |
 | --- | --- | --- |
-| No login | Anyone with the address can read every visit, including the homeowner's phone number. The first thing to add before real customer data: sign-in for consultants, with visits scoped to their company. | 1 hour for a shared access code, days for real accounts |
+| One code for everybody | The access code keeps strangers out, but it does not tell consultants apart, and everyone who has it sees every visit. Real customer data needs accounts, with visits scoped to a company. | days |
 | Vonage webhook signatures are off | The check is built (`partners/vonage.ts`) and switches on when `VONAGE_SIGNATURE_SECRET` is set. Until then anyone can post a fake SMS reply. | 10 minutes, needs the secret from the Vonage dashboard |
-| Keys are plain Cloud Run environment variables | Everyone with view access to the service can read them. They belong in Secret Manager. | 30 minutes |
 | "Run in progress" and the rate limit live in server memory | Both hold per server copy. Cloud Run may start up to five copies, so two runs for one visit can overlap and the rate limit is looser than written. Needs a row in the store, or one copy. | 2 hours |
 | A run dies with its server copy | A run continues after its request has returned, inside the process. A deploy or a crash stops it; it shows as stalled and has to be started again by hand. Needs a job queue (Cloud Tasks) with automatic retry. | 1 day |
 | Personal data | Photos, transcripts and phone numbers are stored without a retention period or a way to delete a visit. Needed for GDPR. | 1 day |
@@ -160,6 +161,6 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 
 ## Known limitations
 
-- No login. Anyone with the address can open the app.
+- One shared access code, no accounts. Without `ACCESS_CODE` anyone with the address can open the app.
 - English only, one consultant per visit.
 - The live address stops working when the hackathon Google account is deleted.

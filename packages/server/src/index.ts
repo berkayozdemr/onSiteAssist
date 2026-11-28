@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
+import { createAuth } from "./auth";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
@@ -36,6 +37,13 @@ app.use(requestLogging());
 // Both guards sit behind the request log, so a refused request is still one log line.
 app.use("/api/*", rateLimit(), bodySizeLimit());
 app.use("/webhooks/*", rateLimit(), bodySizeLimit());
+
+// --- the shared access code. Behind the rate limit, so guessing the code is slowed down.
+const auth = createAuth({ accessCode: config.accessCode, secureCookie: config.isProduction });
+app.use("/api/*", auth.guard);
+app.post("/api/auth/login", auth.login);
+app.get("/api/auth/session", auth.session);
+app.post("/api/auth/logout", auth.logout);
 app.onError(errorHandler);
 
 const todo = (owner: string): Handler => (c) =>
@@ -105,7 +113,7 @@ if (existsSync(webDist)) {
 }
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
-  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, partners: configuredPartners(config) });
+  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, accessCode: auth.enabled ? "on" : "off", partners: configuredPartners(config) });
 });
 
 // A promise nobody caught is a bug, but not a reason to drop the runs that are in progress.

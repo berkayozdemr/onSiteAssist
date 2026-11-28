@@ -44,6 +44,8 @@ export type RateRule = { name: string; perMinute: number };
 /** Which limit a request falls under. The first match wins; the costly routes come first. */
 export function rateRuleFor(method: string, path: string): RateRule | null {
   if (path === "/api/health" || method === "OPTIONS") return null;
+  // Ten guesses a minute make a long code impossible to find by trying.
+  if (path === "/api/auth/login") return { name: "login", perMinute: 10 };
   // An SMS costs money and reaches a real person.
   if (method === "POST" && /^\/api\/visits\/[^/]+\/outreach$/.test(path)) return { name: "outreach", perMinute: 10 };
   // A run, a voice note and a nameplate check each start paid model calls.
