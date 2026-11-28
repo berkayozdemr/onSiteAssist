@@ -1,4 +1,4 @@
-import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, Measurement, SaveMeasurementResult, VisitDetail } from "@onsite/shared";
+import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, Measurement, MeasureKey, SaveMeasurementResult, VisitDetail } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
@@ -11,7 +11,7 @@ import { Icon, Spinner } from "../components/Icon";
 import { GuideDock } from "../components/GuideDock";
 import { ItemCard } from "../components/ItemCard";
 import { Lightbox } from "../components/Lightbox";
-import { MeasurePanel } from "../components/MeasurePanel";
+import { MeasureSheet, type MeasureAsk } from "../components/MeasureSheet";
 import { MeasureTool } from "../components/MeasureTool";
 import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
@@ -55,7 +55,8 @@ export function Checklist() {
   const [filter, setFilter] = useState<Filter>("all");
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [openPhoto, setOpenPhoto] = useState<OpenPhoto>(null);
-  const [measuring, setMeasuring] = useState<{ photoId: string; existing?: Measurement } | null>(null);
+  const [measuring, setMeasuring] = useState<{ photoId: string; existing?: Measurement; key?: MeasureKey } | null>(null);
+  const [measureAsk, setMeasureAsk] = useState<MeasureAsk | null>(null);
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [runId, setRunId] = useState<string | null>(cameraResult?.runId ?? null);
   const [starting, setStarting] = useState(false);
@@ -192,6 +193,7 @@ export function Checklist() {
   /** A measurement was stored. The run that brings it into the checklist is followed like a camera photo's. */
   const onMeasured = (result: SaveMeasurementResult, message: string) => {
     setMeasuring(null);
+    setMeasureAsk(null);
     setToast(result.runId || !visit?.output ? message : "Saved. It shows in the checklist after the next run.");
     if (result.runId) {
       setQuietRun(false);
@@ -348,14 +350,6 @@ export function Checklist() {
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
 
-        <MeasurePanel
-          visitId={visitId}
-          measurements={visit.measurements ?? []}
-          photos={visit.photos}
-          onMeasurePhoto={(photoId, existing) => setMeasuring({ photoId, existing })}
-          onSaved={onMeasured}
-        />
-
         {!output && !running && (
           <p className="px-1 text-sm text-zinc-500">
             The checklist below is empty until the first run. You can already answer items by hand.
@@ -426,6 +420,10 @@ export function Checklist() {
                         onOpenSlotPhoto={(itemId, partId, photoId) => setOpenPhoto({ photoId, slot: { itemId, partId } })}
                         onFix={(title, targets) => setDrawer({ kind: "fix", title, targets })}
                         onAsk={(target) => setDrawer({ kind: "ask", target })}
+                        onMeasure={(mode, keys) => {
+                          const slot = segment.items.flatMap((entry) => (entry.type === "Image" ? entry.parts.map((part) => ({ itemId: entry.id, part })) : []))[0];
+                          setMeasureAsk({ mode, keys, title: item.title, camera: slot && cameraLink({ visitId, itemId: slot.itemId, partId: slot.part.id, title: slot.part.title, description: slot.part.description || undefined }) });
+                        }}
                         onVoiceNote={(heard, answer) => {
                           setToast(
                             !heard
@@ -560,9 +558,25 @@ export function Checklist() {
 
       <GuideDock visit={visit} onShowItem={goToItem} />
 
+      {measureAsk && (
+        <MeasureSheet
+          visitId={visitId}
+          ask={measureAsk}
+          photos={visit.photos}
+          measurements={visit.measurements ?? []}
+          onMeasurePhoto={(photoId, key) => {
+            setMeasureAsk(null);
+            setMeasuring({ photoId, key });
+          }}
+          onSaved={onMeasured}
+          onClose={() => setMeasureAsk(null)}
+        />
+      )}
+
       {measuring && (
         <MeasureTool
           key={measuring.photoId}
+          initialKey={measuring.key}
           visitId={visitId}
           photoId={measuring.photoId}
           photo={context.photos.get(measuring.photoId)}

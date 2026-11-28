@@ -73,6 +73,31 @@ export function isMeasureKey(key: string): key is MeasureKey {
   return key in MEASURE_TARGETS;
 }
 
+/**
+ * Which measurements a checklist item takes, read from its title. Checklists differ per installer, so this
+ * goes by words (English and German) and not by ids. Empty for an item that is not a measurement.
+ * Wishes ("desired system size") are never a measurement.
+ */
+const ITEM_RULES: readonly { when: RegExp; keys: readonly MeasureKey[] }[] = [
+  { when: /roof pitch|roof slope|dachneigung/, keys: ["roof_pitch_deg"] },
+  { when: /roof (orientation|direction)|dachausrichtung/, keys: ["roof_orientation"] },
+  { when: /usable roof|roof area usable|nutzbare dachfl/, keys: ["roof_usable_area_m2"] },
+  { when: /roof area|roof size|dachfl[aä]che/, keys: ["roof_area_m2"] },
+  { when: /(narrowest|lowest|dimensions).*passage|passage.*(width|height|dimensions)|durchgang/, keys: ["narrowest_passage_width_cm", "lowest_passage_height_cm"] },
+  { when: /(how far|distance|abstand).*(neighbo|nachbar)/, keys: ["hp_neighbour_distance_m"] },
+  { when: /scaffold.*(clearance|width|space)|ger[uü]st.*(breite|platz|abstand)/, keys: ["scaffolding_clearance_cm"] },
+  { when: /cable (run|length|route)|kabel(weg|l[aä]nge)|leitungsl[aä]nge/, keys: ["cable_run_length_m"] },
+  { when: /pipe (run|length|route)|rohr(weg|l[aä]nge)/, keys: ["pipe_run_length_m"] },
+  { when: /(outdoor unit|au[sß]enger[aä]t).*(clearance|free width|space|platz|breite)/, keys: ["hp_wall_clearance_cm"] },
+];
+
+export function measureKeysForItem(title: string): MeasureKey[] {
+  const text = title.toLowerCase();
+  if (/desired|wish|wunsch|gew[uü]nscht/.test(text)) return [];
+  const rule = ITEM_RULES.find((entry) => entry.when.test(text));
+  return rule ? [...rule.keys] : [];
+}
+
 /** "cm", "m", "m2", "degrees", "kWp", "modules", or "" for the orientation. */
 export function measureUnit(key: MeasureKey): string {
   const spec = FACT_KEYS[key];

@@ -10,7 +10,7 @@ The consultant-facing pages: `pages/VisitList.tsx` and `pages/Checklist.tsx`. Th
 | `FlagList` | The risk flags, most serious first, each with its evidence. |
 | `ItemCard` | One checklist item: value, status badge, confidence, an evidence preview, the conflict sides next to each other, inline editing, and the fix actions. |
 | `EvidenceList` | The evidence drawer's content: photos with caption and quality note, quotes with timestamp and the lines around them, web links. |
-| `MeasurePanel` | The visit's measurements, and the three ways to add one: in a photo, roof from aerial data, typed in. |
+| `MeasureSheet` | The sheet behind the options next to a measurement field (Take photo, Type, Measure by location). `ItemCard` shows the options on items that `measureKeysForItem` recognises. |
 | `MeasureTool` | One photo, full screen, with two draggable lines: the known length (amber) and the distance (green). Shows the value, its tolerance and the confidence live. |
 | `AskHomeowner` | Drafts the SMS for one open item, lets the consultant edit it, and sends it on a tap. |
 | `VoiceNoteButton` | Records a spoken fix for one item and sends it. |

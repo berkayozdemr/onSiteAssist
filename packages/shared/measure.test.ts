@@ -77,3 +77,17 @@ describe("measurement values", () => {
     expect(toMeasurement({ ...fact, source: { type: "photo", photoId: "p_1" } })).toBeNull();
   });
 });
+
+describe("measureKeysForItem", () => {
+  it("finds the measurement an item takes from its title", async () => {
+    const { measureKeysForItem } = await import("./measure");
+    expect(measureKeysForItem("Roof pitch")).toEqual(["roof_pitch_deg"]);
+    expect(measureKeysForItem("What are the dimensions of the narrowest and lowest passage on the way to the room?")).toEqual(["narrowest_passage_width_cm", "lowest_passage_height_cm"]);
+    expect(measureKeysForItem("How far is the heat pump's location from neighbouring buildings?")).toEqual(["hp_neighbour_distance_m"]);
+    expect(measureKeysForItem("Dachneigung")).toEqual(["roof_pitch_deg"]);
+  });
+  it("leaves other items alone", async () => {
+    const { measureKeysForItem } = await import("./measure");
+    for (const title of ["Desired system size in kWp", "Can scaffolding be put up?", "Meter number", "Tile type", "More information about the building"]) expect(measureKeysForItem(title)).toEqual([]);
+  });
+});
