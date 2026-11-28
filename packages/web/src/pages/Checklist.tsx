@@ -5,6 +5,7 @@ import { ApiError, editItem, getVisit, removeSlotPhoto, startRun } from "../api"
 import { cameraLink, type CameraResult } from "../camera/link";
 import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
+import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
 import { ItemCard } from "../components/ItemCard";
@@ -156,6 +157,14 @@ export function Checklist() {
     setStarting(false);
   };
 
+  /** Jumps to a checklist item, for example from "capture before you leave" in the verdict. */
+  const goToItem = (itemId: string) => {
+    setFilter("all");
+    setFlashItem(itemId);
+    window.setTimeout(() => document.getElementById(`item-${itemId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+    window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 3500);
+  };
+
   const download = () => {
     if (!visit?.output) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(visit.output, null, 2)], { type: "application/json" }));
@@ -262,6 +271,8 @@ export function Checklist() {
           </p>
         )}
         <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
+
+        {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
 

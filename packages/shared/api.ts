@@ -12,6 +12,7 @@
  *   DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId    ItemUpdate out
  */
 import { z } from "zod";
+import { FeasibilitySchema } from "./feasibility";
 import {
   ItemStatusSchema,
   OutputItemSchema,
@@ -87,6 +88,8 @@ export const VisitDetailSchema = VisitSummarySchema.extend({
   homeownerPhone: z.string().nullable(),
   /** The current state of every homeowner request of the visit, newest first. */
   outreach: z.array(OutreachRequestSchema),
+  /** The on-site feasibility verdict. Null until facts or answers exist. Only on `GET /api/visits/:id`. */
+  feasibility: FeasibilitySchema.nullable().optional(),
 });
 export type VisitDetail = z.infer<typeof VisitDetailSchema>;
 

@@ -75,6 +75,7 @@ import { exampleChecklist, sampleFacts, sampleOutput, samplePhotos, sampleProgre
 | `Answer` | One versioned answer per item, or per photo slot for Image items. Points at facts by id. | Steps 5 and 6, human edits |
 | `Flag` | One risk flag with level, text and evidence. | Step 7 |
 | `Output` | The filled checklist plus flags. This is what `GET /api/visits/:id/export` returns. | Step 8 |
+| `Feasibility` | The on-site verdict: is a meter cabinet upgrade needed, is the heat pump placement OK, what PV size fits the roof, and any blockers. Each with confidence, evidence and what is still to capture. Part of `GET /api/visits/:id`, never stored. | `feasibility/verdict.ts`, code only |
 | `ProgressEvent` | One line of live progress, stored as a row and streamed over Server-Sent Events. | `run.ts` |
 
 Five rules hold everywhere:
