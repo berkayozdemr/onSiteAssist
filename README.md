@@ -127,6 +127,14 @@ gcloud services api-keys create --project "$GCP_PROJECT_ID" --display-name "site
   --api-target=service=solar.googleapis.com --api-target=service=geocoding-backend.googleapis.com
 # copy keyString from the output into .env as GOOGLE_MAPS_API_KEY, then ./scripts/deploy.sh
 ```
+## The address of a visit
+
+The "new visit" form has an address field. The installer types, picks one of the matching addresses in Germany, Austria or Switzerland, and the visit stores it the German way (street, house number, postal code, town) with its position. The field is optional, and visits without an address work as before.
+
+- The search is `GET /api/address/search?q=`, which asks a [Photon](https://photon.komoot.io) server (OpenStreetMap data). It needs no key and its results may be stored. The browser never talks to Photon itself. `ADDRESS_SEARCH_URL` points it at another Photon server, or switches it off with `off`.
+- "Measure by location" looks the roof up at the stored position as soon as it opens, with no address to type and no geocoding. The phone's position is still there as the other way.
+- The first message of the pre-visit prep names the street and town, so the homeowner knows which appointment it is about.
+
 ## The guide
 
 Every visit has a guide at the bottom of the checklist (`packages/web/src/components/GuideDock.tsx`). It shows how many items are still open, the three that matter most with what to do for each, and the button to the final check. The order is required before optional, then a conflict, a missing answer, an unsure answer, then checklist order (`packages/web/src/lib/coach.ts`). A photo row opens the guided camera; any other row jumps to the item.

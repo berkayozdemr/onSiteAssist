@@ -265,14 +265,12 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string, re
       answers: answers.length,
       flags: flags.length,
     });
-    // After a full run the messages for what is still missing are written ahead, so asking the homeowner is
-    // instant. It is an extra on the side: the run is done, and a failure here only means drafting on demand.
-    // Loaded here and not at the top, because the outreach code itself starts runs.
-    if (request.scope === "full") {
-      void import("../outreach/prepare")
-        .then(({ prepareDrafts }) => prepareDrafts(deps, visitId, answers))
-        .catch((error) => log.warn("Homeowner messages could not be prepared", { event: "outreach_prepare_failed", error }));
-    }
+    // After every run the messages for what is still missing or unsure are written ahead, so asking the
+    // homeowner is instant. It is an extra on the side: the run is done, and a failure here only means drafting
+    // on demand. Loaded here and not at the top, because the outreach code itself starts runs.
+    void import("../outreach/prepare")
+      .then(({ prepareDrafts }) => prepareDrafts(deps, visitId, answers))
+      .catch((error) => log.warn("Homeowner messages could not be prepared", { event: "outreach_prepare_failed", error }));
     return output;
   } catch (error) {
     log.error(`Run failed${currentStep ? ` in step ${currentStep}` : ""}`, {

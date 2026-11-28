@@ -12,6 +12,7 @@
  */
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
 import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, Role, TranscriptSegment, VisitClosure } from "@onsite/shared";
+import type { VisitAddress } from "@onsite/shared";
 import type { Config } from "../config";
 import { fromRow, toRow, type Row } from "./clickhouseRows";
 import type { GeminiUsage } from "./gemini";
@@ -24,6 +25,8 @@ export type VisitRow = {
   /** The checklist template, as JSON text. */
   checklistJson: string;
   homeownerPhone: string | null;
+  /** The house the visit is at. Optional so older rows still read. */
+  address?: VisitAddress | null;
   createdAt: string;
 };
 
@@ -144,6 +147,7 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
 
 /** Columns and tables added after the first setup. The same statements are in db/schema.sql. */
 const NEWER_COLUMNS = [
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS address_json Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)",
