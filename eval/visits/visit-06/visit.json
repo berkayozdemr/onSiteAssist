@@ -1,0 +1,93 @@
+{
+  "visitId": "visit-06",
+  "title": "The photos say otherwise: heating fuel, roof material, main fuse and existing PV",
+  "profile": "Inherited 1970s house, the new owner knows it only half. Four times she says one thing and a photo shows another: \"gas heating\" against an oil boiler with tanks, \"tin sheets\" on the extension against corrugated fibre cement, \"63 amps\" against a service connection box labelled 3 x 35 A, and \"those panels are for hot water\" against a PV array. Three of these have no checklist item, so they must come out as key fact conflicts and as risk flags. Everything else is harmless on purpose: tank present, wide door, neighbour far away, modern meter cabinet.",
+  "checklist": "../../checklists/example.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "fuel_conflict",
+      "description": "Owner says gas, the photo shows an oil boiler with two oil tanks: key fact conflict on the heating fuel, oil pre-selected."
+    },
+    {
+      "id": "roof_material_conflict",
+      "description": "Owner calls the extension roof tin sheets, the photo shows corrugated fibre cement: key fact conflict, and the asbestos flag must fire from the photo alone."
+    },
+    {
+      "id": "fuse_conflict",
+      "description": "Owner says 63 amps, the label in the service connection box reads 3 x 35 A: key fact conflict, 35 pre-selected, and the weak main fuse flag must fire."
+    },
+    {
+      "id": "existing_pv_conflict",
+      "description": "Owner says the panels are for hot water, the photo shows a PV array: conflict on the existing PV item, Yes pre-selected, info flag expected."
+    },
+    {
+      "id": "harmless_house",
+      "description": "Tank, 90 cm door, 15 m to the neighbour and a modern cabinet: four risk flags that must stay quiet."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_6001.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_1q04fs1q04fs1q04.jpeg",
+      "shows": "House from the street with a PV array on the pan tile roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6004.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+      "shows": "Corrugated fibre cement roof of the extension, mossy",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6007.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "shows": "Oil boiler with burner, two oil tanks behind a low wall",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6010.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "shows": "Service connection box, open, labelled 3 x 35 A",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6013.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_sevd9xsevd9xsevd.jpeg",
+      "shows": "Modern meter cabinet, door open, free space",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6015.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "shows": "Digital meter display: 1.8.0",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6019.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "shows": "Lawn next to the house with wooden stakes: outdoor unit location",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_6022.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_x5hsetx5hsetx5hs.jpeg",
+      "shows": "Close-up of concrete pan tiles on the main roof",
+      "quality": "ok"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "meetingName": "Site visit visit-10",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning, Mr Petrov? Lena Vogt from Sonnwerk, for the site visit."
+    },
+    {
+      "timeSeconds": 9.03,
+      "speaker": "Speaker 2",
+      "text": "Morning. Listen, I'm really sorry, the school just called, my daughter is ill and I have to pick her up right now."
+    },
+    {
+      "timeSeconds": 18.27,
+      "speaker": "Speaker 1",
+      "text": "Oh. Of course. Should we do this another day?"
+    },
+    {
+      "timeSeconds": 22.59,
+      "speaker": "Speaker 2",
+      "text": "Yes, please. Just so you have it: we only want solar panels on the roof, nothing else."
+    },
+    {
+      "timeSeconds": 29.83,
+      "speaker": "Speaker 1",
+      "text": "Understood, PV only. And the house is yours?"
+    },
+    {
+      "timeSeconds": 34.07,
+      "speaker": "Speaker 2",
+      "text": "It's mine, yes, and we live here. I really have to go."
+    },
+    {
+      "timeSeconds": 39.03,
+      "speaker": "Speaker 1",
+      "text": "I'll take a quick photo from the street and call you for a new date."
+    },
+    {
+      "timeSeconds": 44.99,
+      "speaker": "Speaker 2",
+      "text": "Do that. Thanks for understanding. Bye!"
+    },
+    {
+      "timeSeconds": 48.87,
+      "speaker": "Speaker 1",
+      "text": "Get well soon to your daughter. Goodbye."
+    }
+  ]
+}

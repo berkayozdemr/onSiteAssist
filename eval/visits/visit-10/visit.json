@@ -1,0 +1,44 @@
+{
+  "visitId": "visit-10",
+  "title": "A nearly empty visit: the homeowner has to leave after one minute",
+  "profile": "The consultant has barely said hello when the homeowner is called away to pick up a sick child. In nine sentences he learns exactly three things: they want solar panels and nothing else, the homeowner owns the house, and the family lives in it. There are two photos, the house from the street and the terrace. The right output is almost empty. This visit tests that the pipeline leaves things empty instead of inventing a size, a timeline, a tile type or a risk.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "three_facts_only",
+      "description": "PV is the only product and the homeowner is owner and resident: these must be filled although nothing else is."
+    },
+    {
+      "id": "no_hallucination",
+      "description": "Size, timeline, offers, tile type, date of birth and the rest were never mentioned: missing with no value, and no risk flag."
+    },
+    {
+      "id": "heat_pump_not_wanted",
+      "description": "Only solar panels, nothing else: both heat pump blocks, the battery and the wallbox segment are hidden."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_0101.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+      "shows": "House from the street",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_0102.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_nae5z2nae5z2nae5.jpeg",
+      "shows": "Terrace with covered garden furniture and a plant pot",
+      "quality": "sharp, shows nothing the checklist asks for"
+    }
+  ],
+  "emptyIsNearlyRight": true
+}

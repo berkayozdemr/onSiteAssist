@@ -40,6 +40,8 @@ export type ExpectedPart = {
   photos: string[];
   /** File names that may be in this slot without counting as misplaced. */
   alsoOk: string[];
+  /** At least one of these files must be in this slot. For duplicates, where either copy is right. */
+  anyOf?: string[];
 };
 
 export type ExpectedItem = {
@@ -65,13 +67,24 @@ export type ExpectedItem = {
 
 export type ExpectedFlag = { ruleId: string; level: string; evidence?: ExpectedEvidence; case?: string };
 
+/** Sources disagree on a key fact that no checklist item asks for (heating fuel, roof material, main fuse). */
+export type ExpectedKeyConflict = {
+  key: string;
+  /** The value that should be pre-selected, written as alternatives. Left out when either side is fine. */
+  preferred?: string[];
+  evidence?: ExpectedEvidence;
+  case?: string;
+};
+
 export type Expected = {
   visitId: string;
   checklist: string;
   items: Record<string, ExpectedItem>;
   /** required must fire, optional may fire, forbidden must not fire. Anything else is a false alarm. */
   flags: { required: ExpectedFlag[]; optional: string[]; forbidden?: { ruleId: string; case?: string }[] };
-  /** Photos whose slots are hidden: they must not be sorted anywhere. */
+  /** Key facts on which the sources must be reported as disagreeing, and keys where no conflict may be reported. */
+  keyConflicts?: { required: ExpectedKeyConflict[]; forbidden?: { key: string; case?: string }[] };
+  /** Photos that must not be sorted anywhere: their slots are hidden, or they show nothing a slot asks for. */
   unsortedPhotos: string[];
   unsortedCase?: string | null;
   /** Photos planted as unusable. */
@@ -88,6 +101,8 @@ export type VisitMeta = {
   transcript: string;
   speakerRoles: Record<string, string>;
   plantedCases: { id: string; description: string }[];
+  /** True for a visit where nearly nothing can be filled, so an empty output is close to right on purpose. */
+  emptyIsNearlyRight?: boolean;
   photos: { file: string; origin: string; shows: string; quality: string }[];
 };
 
@@ -119,7 +134,9 @@ export type ActualItem = {
 };
 export type ActualFlag = { ruleId?: string; level?: string; text?: string; evidence?: ActualEvidence[] };
 export type ActualPhoto = { photoId: string; fileName: string; usable?: boolean; quality?: { usable?: boolean } | null };
+export type ActualKeyConflict = { key?: string; preferredValue?: string; evidence?: ActualEvidence[] };
 export type ActualOutput = {
+  keyFactConflicts?: ActualKeyConflict[];
   visitId?: string;
   runId?: string | null;
   items?: Record<string, ActualItem>;

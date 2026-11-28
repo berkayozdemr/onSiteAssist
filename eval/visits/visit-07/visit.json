@@ -1,0 +1,86 @@
+{
+  "visitId": "visit-07",
+  "title": "The photos say otherwise, part two: hot water, solar thermal, garden space, and stairs nobody mentions",
+  "profile": "House bought two years ago. The owner says all hot water comes from a big tank, but a photo shows an electric instantaneous heater under a sink. He says there is no solar thermal system, but two collectors sit on the roof. He says there is loads of room at the side of the house, but the photo of that spot shows a narrow passage right at the neighbour's wall. And the photo of the way into the cellar shows a very steep staircase that the conversation never mentions, so the tight access flag has to come from the photo alone.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "hot_water_conflict_reverse",
+      "description": "Owner says everything runs off the tank, the photo shows an instantaneous heater under the sink: conflict that cites both."
+    },
+    {
+      "id": "solar_thermal_conflict",
+      "description": "Owner says no solar thermal, two collectors are on the roof: conflict, Yes pre-selected, info flag expected, and the solar thermal photo slot shows."
+    },
+    {
+      "id": "garden_space_conflict",
+      "description": "Owner says 20 metres of room, the photo shows a narrow passage at the neighbour's wall: conflict or a human check, never a confident 20-50 m."
+    },
+    {
+      "id": "steep_stairs_photo_only",
+      "description": "A steep cellar staircase is in a photo and nobody talks about it: the tight access flag must fire from the photo."
+    },
+    {
+      "id": "collectors_are_not_pv",
+      "description": "Solar thermal collectors must not be taken for an existing PV system."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_7002.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "shows": "House from the garden: dark pan tile roof with two solar thermal collectors",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7005.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_n1y805n1y805n1y8.jpeg",
+      "shows": "Close-up of the two solar thermal collectors on the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7008.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_vytndzvytndzvytn.jpeg",
+      "shows": "Electric instantaneous water heater under a bathroom sink",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7011.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg",
+      "shows": "Cluttered cellar with a wall-hung gas boiler",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7014.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "shows": "Narrow passage between the house and the neighbour's wall: the spot the owner means for the outdoor unit",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7017.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/steep-cellar-stairs.jpg",
+      "shows": "Very steep, narrow cellar staircase seen from the top",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_7020.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_rmd9u5rmd9u5rmd9.jpeg",
+      "shows": "Meter cabinet in the hallway, door open",
+      "quality": "ok"
+    }
+  ]
+}

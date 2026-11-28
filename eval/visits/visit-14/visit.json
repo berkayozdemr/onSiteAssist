@@ -1,0 +1,83 @@
+{
+  "visitId": "visit-14",
+  "title": "Auf Deutsch: a whole visit in German, with numbers as German words",
+  "profile": "Reonic's installers work in Germany, so this visit is held in German, with the usual English loan words. The checklist stays English. The house is a risky one, like visit-02, but every risk is only said in German: Zählerschrank auf Holzbrett mit Schraubsicherungen, Hauptsicherung drei mal fünfundzwanzig Ampere, Durchlauferhitzer und kein Speicher, Kellertür zweiundsiebzig Zentimeter, knapp vier Meter bis zum Nachbarhaus. Numbers are spoken as words (\"zweiundsiebzig\", \"vierzehnter März neunzehnhundertachtundsiebzig\"). Five risk flags must fire.",
+  "checklist": "../../checklists/example.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "de",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "german_old_cabinet",
+      "description": "Holzbrett und Schraubsicherungen, said and photographed: old meter cabinet flag, replacement Yes."
+    },
+    {
+      "id": "german_weak_fuse",
+      "description": "\"Drei mal fünfundzwanzig Ampere\" with a heat pump planned: weak main fuse flag."
+    },
+    {
+      "id": "german_no_tank",
+      "description": "\"Durchlauferhitzer, einen Speicher gibt es nicht\": instantaneous heater, no hot water tank flag."
+    },
+    {
+      "id": "german_tight_access",
+      "description": "\"Zweiundsiebzig Zentimeter breit\": 72 cm, tight access flag."
+    },
+    {
+      "id": "german_close_neighbour",
+      "description": "\"Knapp vier Meter\" to the neighbour's wall: under 5 m, neighbour flag."
+    },
+    {
+      "id": "german_spoken_numbers",
+      "description": "Size, timing, roof pitch and date of birth are spoken as German number words and must land in the right option or number."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1401.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_2ev91n2ev91n2ev9.jpeg",
+      "shows": "House from the street, a large tree shades part of the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1404.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_jjtt1yjjtt1yjjtt.jpeg",
+      "shows": "Old meter cabinet: wooden board, screw-in fuses, two meters",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1407.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_vytndzvytndzvytn.jpeg",
+      "shows": "Electric instantaneous water heater under a bathroom sink",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1410.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg",
+      "shows": "Cluttered cellar with a wall-hung gas boiler",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1413.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "shows": "Narrow passage between the house and the neighbour: outdoor unit location",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1416.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_n3dyrxn3dyrxn3dy.jpeg",
+      "shows": "Beaver tail tile roof seen from the skylight",
+      "quality": "ok"
+    }
+  ]
+}

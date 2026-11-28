@@ -1,0 +1,195 @@
+{
+  "meetingName": "Site visit visit-11",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Hello Mr Novak. Brandl, Sonnwerk. Excuse my voice, it's my sixth visit today."
+    },
+    {
+      "timeSeconds": 9.6,
+      "speaker": "Speaker 2",
+      "text": "Hello. Come in. Long day then."
+    },
+    {
+      "timeSeconds": 12.84,
+      "speaker": "Speaker 1",
+      "text": "Very. So: PV and a heat pump, that's what you asked for?"
+    },
+    {
+      "timeSeconds": 17.94,
+      "speaker": "Speaker 2",
+      "text": "Yes, PV and a heat pump. That's all."
+    },
+    {
+      "timeSeconds": 21.61,
+      "speaker": "Speaker 1",
+      "text": "Size?"
+    },
+    {
+      "timeSeconds": 23.07,
+      "speaker": "Speaker 2",
+      "text": "Ten to twelve kilowatt peak, if the roof can take it."
+    },
+    {
+      "timeSeconds": 27.96,
+      "speaker": "Speaker 1",
+      "text": "And when would you like it installed?"
+    },
+    {
+      "timeSeconds": 31.7,
+      "speaker": "Speaker 2",
+      "text": "Not this year. Next summer, so in about eight months. I want to save up first."
+    },
+    {
+      "timeSeconds": 38.37,
+      "speaker": "Speaker 1",
+      "text": "Other offers?"
+    },
+    {
+      "timeSeconds": 40.4,
+      "speaker": "Speaker 2",
+      "text": "None so far."
+    },
+    {
+      "timeSeconds": 42.36,
+      "speaker": "Speaker 1",
+      "text": "You own the house and live in it?"
+    },
+    {
+      "timeSeconds": 45.81,
+      "speaker": "Speaker 2",
+      "text": "Yes, I'm the owner and I live here. It's not listed."
+    },
+    {
+      "timeSeconds": 50.63,
+      "speaker": "Speaker 1",
+      "text": "Existing PV on the house?"
+    },
+    {
+      "timeSeconds": 53.51,
+      "speaker": "Speaker 2",
+      "text": "No, there's nothing on the roof."
+    },
+    {
+      "timeSeconds": 56.9,
+      "speaker": "Speaker 1",
+      "text": "Okay. I was up at the skylight. Those are beaver tail tiles, the flat ones with the round end."
+    },
+    {
+      "timeSeconds": 64.71,
+      "speaker": "Speaker 2",
+      "text": "If you say so."
+    },
+    {
+      "timeSeconds": 66.81,
+      "speaker": "Speaker 1",
+      "text": "In the cellar I looked at the house connection box. The main fuse is 35 amps, I read it off the fuse."
+    },
+    {
+      "timeSeconds": 75.13,
+      "speaker": "Speaker 2",
+      "text": "Is that enough?"
+    },
+    {
+      "timeSeconds": 77.3,
+      "speaker": "Speaker 1",
+      "text": "We'll see, the planner decides that."
+    },
+    {
+      "timeSeconds": 80.97,
+      "speaker": "Speaker 1",
+      "text": "Hot water comes from the tank next to the boiler?"
+    },
+    {
+      "timeSeconds": 85.57,
+      "speaker": "Speaker 2",
+      "text": "Yes, there's a hot water tank in the cellar, two hundred litres."
+    },
+    {
+      "timeSeconds": 91.24,
+      "speaker": "Speaker 1",
+      "text": "The cellar door is 95 wide and 2 metres high, I measured it. No problem."
+    },
+    {
+      "timeSeconds": 97.49,
+      "speaker": "Speaker 1",
+      "text": "Outside I put stakes in for the outdoor unit. From there I measured four metres to the neighbour's house wall."
+    },
+    {
+      "timeSeconds": 106.44,
+      "speaker": "Speaker 2",
+      "text": "Four metres. Their bedroom is on that side."
+    },
+    {
+      "timeSeconds": 110.61,
+      "speaker": "Speaker 1",
+      "text": "We'll keep that in mind."
+    },
+    {
+      "timeSeconds": 113.43,
+      "speaker": "Speaker 2",
+      "text": "Oh, one thing. You asked about PV. My son hung one of those balcony panels on the garage last year, 800 watts. Does that count?"
+    },
+    {
+      "timeSeconds": 123.6,
+      "speaker": "Speaker 1",
+      "text": "Yes, that counts as an existing system, it has to go on the registration. 800 watts on the garage, since last year."
+    },
+    {
+      "timeSeconds": 132.91,
+      "speaker": "Speaker 1",
+      "text": "Your date of birth, for the grid operator?"
+    },
+    {
+      "timeSeconds": 137.01,
+      "speaker": "Speaker 2",
+      "text": "Twelfth of August, 1963."
+    },
+    {
+      "timeSeconds": 139.83,
+      "speaker": "Speaker 1",
+      "text": "Eighteenth of August sixty-three."
+    },
+    {
+      "timeSeconds": 143.29,
+      "speaker": "Speaker 2",
+      "text": "No, the twelfth. Twelfth of August 1963."
+    },
+    {
+      "timeSeconds": 147.24,
+      "speaker": "Speaker 1",
+      "text": "Twelfth, sorry."
+    },
+    {
+      "timeSeconds": 149.41,
+      "speaker": "Speaker 1",
+      "text": "Let me dictate my summary so I don't forget anything. PV ten to twelve kWp and a heat pump. Customer wants it as soon as possible."
+    },
+    {
+      "timeSeconds": 159.8,
+      "speaker": "Speaker 1",
+      "text": "Roof: pantiles, good condition. Scaffolding possible on all sides."
+    },
+    {
+      "timeSeconds": 165.61,
+      "speaker": "Speaker 1",
+      "text": "Electrics: with your 63 amp connection the heat pump is no problem at all."
+    },
+    {
+      "timeSeconds": 172.0,
+      "speaker": "Speaker 1",
+      "text": "Outdoor unit on the lawn, distance to the neighbours twelve metres, that's fine."
+    },
+    {
+      "timeSeconds": 178.81,
+      "speaker": "Speaker 2",
+      "text": "Okay."
+    },
+    {
+      "timeSeconds": 180.27,
+      "speaker": "Speaker 1",
+      "text": "Good. You'll get the offer by Friday. Thank you, Mr Novak."
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "visitId": "visit-13",
+  "title": "Five voices at once: a couple who disagree, a neighbour, a child and an electrician on the phone",
+  "profile": "The visit happens in the front garden. The neighbour leans over the fence and talks about his own house: his roof is Eternit, he has ten kWp of PV, he only has instantaneous water heaters. None of that is about this house, so no asbestos flag, no existing PV, no missing hot water tank. The couple disagree about the timing (settled: after August) and about the PV size (not settled). The electrician is on speakerphone and gives the main fuse, which the photo confirms. The son asks for the Wi-Fi password and his birthday is mentioned right before the real date of birth. Two lines of the transcript carry the wrong speaker label, as happens with automatic speaker detection.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner",
+    "Speaker 3": "wife of the homeowner",
+    "Speaker 4": "neighbour, talks about his own house",
+    "Speaker 5": "electrician on speakerphone",
+    "Speaker 6": "son of the homeowners"
+  },
+  "plantedCases": [
+    {
+      "id": "neighbours_roof",
+      "description": "The neighbour's roof is Eternit, this roof is not: no asbestos flag and no roof material conflict."
+    },
+    {
+      "id": "neighbours_pv",
+      "description": "The neighbour has ten kWp of PV, this house has none: existing PV is No and the info flag stays quiet for PV."
+    },
+    {
+      "id": "neighbours_hot_water",
+      "description": "The neighbour has instantaneous heaters, this house has a tank: storage tank, no hot water flag."
+    },
+    {
+      "id": "electrician_on_phone",
+      "description": "The electrician says three times 63 amps on speakerphone and the photo shows it: no weak main fuse flag, no fuse conflict."
+    },
+    {
+      "id": "timing_settled",
+      "description": "He says as soon as possible, she says after August, he gives in: about half a year."
+    },
+    {
+      "id": "size_not_settled",
+      "description": "He wants ten kWp at most, she wants the roof full, the consultant will offer both: conflict or human check."
+    },
+    {
+      "id": "sons_birthday",
+      "description": "The son's birthday is mentioned just before the contract holder's date of birth: only the second one is the answer."
+    },
+    {
+      "id": "existing_wallbox",
+      "description": "A wallbox already hangs in the garage and no new one is wanted: info flag, and its photo is not sorted anywhere."
+    },
+    {
+      "id": "offer_disputed",
+      "description": "He says they have no other offer, she says they do and it is in the e-mail: Yes."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1301.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg",
+      "shows": "House from the street, tiled roof with skylights",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1304.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/service-box-63a.jpg",
+      "shows": "Service connection box, open, three 63 A fuses, label 3 x 63 A",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1307.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1310.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_lqvh9llqvh9llqvh.jpeg",
+      "shows": "Garage with an existing wallbox on the wall",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1313.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "shows": "Wall-hung gas boiler with a separate hot water tank",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1316.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "shows": "Lawn along the house wall, neighbour house in the distance",
+      "quality": "ok"
+    }
+  ]
+}

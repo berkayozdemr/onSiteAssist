@@ -1,0 +1,85 @@
+{
+  "visitId": "visit-15",
+  "title": "PV only: heat pump risks are spoken out loud but do not apply, and half the photos are missing",
+  "profile": "A terraced house that is rented to the owner's daughter. The owner wants a second, small PV system and a battery, and explicitly no heat pump and no wallbox. In passing he mentions things that would be risks for a heat pump: a main fuse of 3 x 35 A (also on the photo), instantaneous water heaters and no tank, a neighbour three metres away. With no heat pump and no wallbox planned, none of these may raise a flag. The show/hide rules run the other way round from visit-08: the battery segment shows, wallbox and heat pump are hidden, scaffolding is not possible so its photo slot is hidden, the existing PV system makes its details and the feed-in meter slot show. Much is simply missing: no tile photo, no meter cabinet photo because the cellar compartment is locked, no feed-in meter photo, no date of birth.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "no_load_no_fuse_flag",
+      "description": "3 x 35 A is on the photo and in the talk, but neither heat pump nor wallbox is planned: no weak main fuse flag."
+    },
+    {
+      "id": "no_heat_pump_no_tank_flag",
+      "description": "Instantaneous heaters and no tank, but no heat pump is planned: no hot water flag."
+    },
+    {
+      "id": "neighbour_is_not_a_heat_pump_distance",
+      "description": "The neighbour's house is three metres away, said about the scaffolding: no heat pump distance flag."
+    },
+    {
+      "id": "rules_the_other_way",
+      "description": "Heat pump blocks, wallbox segment, scaffolding photo slot and merged-meter numbers hidden."
+    },
+    {
+      "id": "existing_pv_shows_details",
+      "description": "The 2008 system makes the details item and the feed-in meter slot show, and raises the info flag."
+    },
+    {
+      "id": "battery_shown",
+      "description": "Battery wanted: its segment shows and is filled."
+    },
+    {
+      "id": "missing_photos",
+      "description": "No meter cabinet photo (locked compartment), no feed-in meter photo, no tile photo: those slots are missing."
+    },
+    {
+      "id": "missing_info",
+      "description": "Date of birth withheld, tile type and roof pitch unknown: missing, not guessed."
+    },
+    {
+      "id": "orphan_photos",
+      "description": "The scaffolding strip and the boiler were photographed although their slots are hidden: they stay unsorted."
+    },
+    {
+      "id": "no_fitting_option",
+      "description": "A mid-terrace house has no option of its own in the property type list: filled with the closest one or left to a human."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1501.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_1q04fs1q04fs1q04.jpeg",
+      "shows": "House from the street with the existing PV array on the pan tile roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1504.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "shows": "Service connection box, open, labelled 3 x 35 A",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1507.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_boe3nlboe3nlboe3.jpeg",
+      "shows": "Paved strip along the side of a house",
+      "quality": "ok, but scaffolding is not possible so its slot is hidden"
+    },
+    {
+      "file": "IMG_1510.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_y6e1xey6e1xey6e1.jpeg",
+      "shows": "Gas combi boiler in a kitchen cupboard",
+      "quality": "ok, but no heat pump is planned so its slot is hidden"
+    }
+  ]
+}
