@@ -5,19 +5,22 @@ import { EvalDashboard } from "./pages/EvalDashboard";
 import { HomeownerUpload } from "./pages/HomeownerUpload";
 import { VisitList } from "./pages/VisitList";
 
-/** Routes. Each page is a stub that its module's thread fills in. */
+/** The frame around every page, and the routes. */
 export function App() {
   return (
-    <div className="mx-auto min-h-dvh max-w-3xl">
-      <header className="flex items-center justify-between bg-slate-900 px-4 py-3 text-slate-50">
-        <Link to="/" className="font-semibold">
-          Site Visit Copilot
-        </Link>
-        <Link to="/eval" className="text-sm text-slate-300">
-          Evals
-        </Link>
+    <div className="min-h-dvh">
+      <header className="bg-slate-900 text-slate-50">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2.5">
+          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
+            <img src="/icon.svg" alt="" className="size-6 rounded-md" />
+            Site Visit Copilot
+          </Link>
+          <Link to="/eval" className="rounded-full px-3 py-1 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+            Evals
+          </Link>
+        </div>
       </header>
-      <main className="p-4">
+      <main className="mx-auto max-w-3xl px-4 pt-3">
         <Routes>
           <Route path="/" element={<VisitList />} />
           <Route path="/visits/:visitId" element={<Checklist />} />

@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.visits
 ENGINE = MergeTree
 ORDER BY visit_id;
 
+-- The name shown in the visit list. Added after the first version of the table.
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS name Nullable(String);
+
 -- PhotoRecord. A photo gets a second row once step 2 has analysed it; read the latest by analyzed_at.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.photos
 (

@@ -19,6 +19,8 @@ import { createMemoryStore } from "./memoryStore";
 
 export type VisitRow = {
   visitId: string;
+  /** Shown in the visit list. Optional so older rows still read. */
+  name?: string | null;
   /** The checklist template, as JSON text. */
   checklistJson: string;
   homeownerPhone: string | null;

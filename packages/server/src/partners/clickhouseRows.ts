@@ -37,7 +37,7 @@ export function isoTime(value: unknown): string {
 const isoOrNull = (value: unknown): string | null => (value === null || value === undefined || value === "" ? null : isoTime(value));
 
 export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
-  visits: (v) => ({ visit_id: v.visitId, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, created_at: v.createdAt }),
+  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, created_at: v.createdAt }),
   photos: (p) => ({
     visit_id: p.visitId,
     photo_id: p.photoId,
@@ -146,6 +146,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
 export const fromRow = {
   visit: (r: Row): VisitRow => ({
     visitId: str(r.visit_id),
+    name: strOrNull(r.name),
     checklistJson: str(r.checklist_json),
     homeownerPhone: strOrNull(r.homeowner_phone),
     createdAt: isoTime(r.created_at),

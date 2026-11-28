@@ -17,11 +17,13 @@ import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
 import { postTranscript } from "./transcript/route";
+import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
 const partners = createPartners(config);
-const partnerRoutes = createPartnerRoutes({ config, partners });
 const pipeline = pipelineRoutes({ config, partners });
+const visits = createVisitRoutes({ config, partners });
+const partnerRoutes = createPartnerRoutes({ config, partners });
 
 export const app = new Hono();
 app.use(logger());
@@ -42,23 +44,24 @@ app.get("/api/health", async (c) =>
 );
 
 // --- visits
-app.post("/api/visits", todo("checklist app"));
-app.get("/api/visits", todo("checklist app"));
-app.get("/api/visits/:id", todo("checklist app"));
+app.post("/api/visits", visits.create);
+app.get("/api/visits", visits.list);
+app.get("/api/visits/:id", visits.get);
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", postTranscript({ partners }));
 app.post("/api/visits/:id/voice-notes", partnerRoutes.voiceNote);
 app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
-app.post("/api/visits/:id/run", pipeline.run);
-app.get("/api/visits/:id/events", todo("checklist app"));
+// The run goes through visits.run, which calls the pipeline's startRun and adds the sample visit's stand-in run.
+app.post("/api/visits/:id/run", visits.run);
+app.get("/api/visits/:id/events", visits.events);
 app.get("/api/visits/:id/export", pipeline.exportOutput);
 
 // --- fixing
-app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
+app.patch("/api/visits/:id/items/:itemId", visits.editItem);
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
-app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
+app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", visits.removeSlotPhoto);
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
 app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 

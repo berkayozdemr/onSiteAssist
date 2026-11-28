@@ -70,10 +70,10 @@ export function uploadPhotosRoute(partners: Pick<Partners, "storage" | "store">)
 
 export function servePhotoRoute(partners: Pick<Partners, "storage" | "store">): Handler {
   return async (c) => {
-    const rows = await partners.store.query<{ file_path: string }>("SELECT file_path FROM photos WHERE photo_id = {photoId:String} LIMIT 1", { photoId: c.req.param("photoId") ?? "" });
-    const row = rows[0];
+    // getPhoto works against ClickHouse and the in-memory store alike.
+    const row = await partners.store.getPhoto(c.req.param("photoId") ?? "");
     if (!row) return c.json({ error: "not_found" }, 404);
-    const file = await partners.storage.get(row.file_path);
+    const file = await partners.storage.get(row.filePath);
 
     const width = Number(c.req.query("w"));
     if (Number.isFinite(width) && width > 0) {
