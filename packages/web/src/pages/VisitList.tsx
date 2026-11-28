@@ -26,6 +26,14 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
             </span>
           </p>
         </div>
+        {visit.closure && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${visit.closure.openGaps.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}
+            title={visit.closure.overrideReason ?? undefined}
+          >
+            <Icon name="check" className="size-3" /> {visit.closure.openGaps.length ? `Done, ${visit.closure.openGaps.length} open` : "Done"}
+          </span>
+        )}
         {visit.isSample && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Sample</span>}
         <Icon name="chevronRight" className="mt-1 size-5 text-zinc-300" />
       </div>

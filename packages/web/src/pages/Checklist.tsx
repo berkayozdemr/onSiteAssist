@@ -7,6 +7,7 @@ import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
+import { LeaveBar } from "../components/LeaveBar";
 import { ItemCard } from "../components/ItemCard";
 import { Lightbox } from "../components/Lightbox";
 import { RunProgress } from "../components/RunProgress";
@@ -206,7 +207,7 @@ export function Checklist() {
   const slotPhoto = openPhoto?.slot;
 
   return (
-    <div className="pb-16">
+    <div className="pb-28">
       {/* Sticky bar: where you are, how far along, and the filters. */}
       <div className="sticky top-0 z-20 -mx-4 -mt-3 border-b border-zinc-200 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
         <div className="flex items-center gap-2">
@@ -448,8 +449,10 @@ export function Checklist() {
         />
       )}
 
+      <LeaveBar visit={visit} />
+
       {toast && (
-        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">
+        <div className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">
           {toast}
         </div>
       )}
