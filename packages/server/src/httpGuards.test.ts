@@ -9,6 +9,14 @@ describe("body size limit", () => {
     expect(maxBodyBytes("POST", "/api/visits/v_1/photos", "multipart/form-data; boundary=x")).toBe(32 * 1024 * 1024);
     expect(maxBodyBytes("POST", "/api/camera/hint", "multipart/form-data; boundary=x")).toBe(1024 * 1024);
     expect(maxBodyBytes("POST", "/webhooks/vonage/inbound", "application/json")).toBe(64 * 1024);
+    expect(maxBodyBytes("POST", "/api/visits/v_1/items/i_1/parts/p_1/photos", "multipart/form-data; boundary=x")).toBe(32 * 1024 * 1024);
+    expect(maxBodyBytes("POST", "/api/h/sometoken/photo", "multipart/form-data; boundary=x")).toBe(32 * 1024 * 1024);
+  });
+
+  it("does not let the Content-Type raise the limit of a route that takes no file", () => {
+    expect(maxBodyBytes("POST", "/webhooks/vonage/inbound", "multipart/form-data; boundary=x")).toBe(64 * 1024);
+    expect(maxBodyBytes("POST", "/api/visits/v_1/transcript", "multipart/form-data; boundary=x")).toBe(2 * 1024 * 1024);
+    expect(maxBodyBytes("POST", "/api/auth/login", "multipart/form-data; boundary=x")).toBe(2 * 1024 * 1024);
   });
 
   it("answers 413 with a message before the handler runs", async () => {
@@ -47,7 +55,8 @@ describe("rate limit", () => {
     const app = new Hono();
     app.use(rateLimit({ now: () => time, ruleFor: () => ({ name: "test", perMinute: 2 }) }));
     app.get("/api/x", (c) => c.text("ok"));
-    const call = (ip: string) => app.request("/api/x", { headers: { "x-forwarded-for": `${ip}, 10.0.0.1` } });
+    // Cloud Run appends the address it saw. What comes before it was sent by the caller.
+    const call = (ip: string, madeUp = "10.0.0.1") => app.request("/api/x", { headers: { "x-forwarded-for": `${madeUp}, ${ip}` } });
 
     expect((await call("1.1.1.1")).status).toBe(200);
     expect((await call("1.1.1.1")).status).toBe(200);
@@ -56,6 +65,8 @@ describe("rate limit", () => {
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toBe("40");
     expect(await refused.json()).toMatchObject({ error: "rate_limited" });
+    // A made-up first entry does not buy a fresh counter.
+    expect((await call("1.1.1.1", "9.9.9.9")).status).toBe(429);
     expect((await call("2.2.2.2")).status).toBe(200);
     time += 41_000;
     expect((await call("1.1.1.1")).status).toBe(200);

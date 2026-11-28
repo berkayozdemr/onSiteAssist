@@ -3,6 +3,7 @@ import { exampleChecklist } from "@onsite/shared/fixtures";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartnerRoutes } from "./partnerRoutes";
+import { houseStyle, styleOf } from "./prompts/house-style";
 import { startRun } from "./pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "./testing/fakes";
 import { clearSpeechCache } from "./voice/speech";
@@ -74,6 +75,33 @@ describe("homeowner loop", () => {
     const { imageItem, slot } = await seedVisit(t.store);
     const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id })).json());
     expect(drafted.request.message).toContain(slot.title);
+  });
+
+  it("uses the company name, the tone and the house rule from the settings", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { imageItem, slot } = await seedVisit(t.store);
+    Object.assign(t.config.company, { name: "Sonnendach GmbH" });
+    Object.assign(t.config.outreach, { tone: "formal", note: "Always say Sie." });
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id })).json());
+    expect(drafted.request.message).toContain("this is Sonnendach GmbH");
+    expect(houseStyle(styleOf(t.config))).toContain('"Sonnendach GmbH"');
+    expect(houseStyle(styleOf(t.config))).toContain("Always say Sie.");
+    // With nothing set, the prompts are exactly as they were tested.
+    expect(houseStyle({ company: null, tone: "friendly", note: null })).toBe("");
+
+    const sent = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).json());
+    const view = HomeownerRequestViewSchema.parse(await (await t.app.request(`/api/h/${sent.request.token}`)).json());
+    expect(view.company).toBe("Sonnendach GmbH");
+  });
+
+  it("sends nothing by SMS when the settings say WhatsApp only", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { freetextItem } = await seedVisit(t.store);
+    t.config.outreach.channel = "whatsapp";
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id })).json());
+    const refused = await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true });
+    expect(refused.status).toBe(502);
+    expect(t.calls).toHaveLength(0);
   });
 
   it("turns an SMS reply into a transcript segment and a homeowner fact, and closes the request", async () => {

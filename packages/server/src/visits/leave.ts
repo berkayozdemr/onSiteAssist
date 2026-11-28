@@ -30,7 +30,7 @@ export function createLeaveRoutes(deps: Deps) {
     }
 
     const detail = await loadVisit(deps, visit);
-    const gaps: LeaveGap[] = leaveGaps(detail.checklist as Checklist, detail.output);
+    const gaps: LeaveGap[] = leaveGaps(detail.checklist as Checklist, detail.output, deps.config.leaveGate.mustHaves);
     const reason = body.data.overrideReason ?? null;
     if (gaps.length > 0 && !reason) {
       return c.json(

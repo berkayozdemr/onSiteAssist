@@ -54,31 +54,58 @@ export class VisitNotFoundError extends Error {
 }
 
 /**
- * Visits with a run in this server process. For the hackathon the run executes inside the one warm server
- * copy, so this is the whole "run in progress" check. With a job queue it would become a row in the store.
+ * Visits with a run in this server copy. It stops two runs of one visit on the same copy. Across copies the
+ * stored progress events say whether a run is going (visits/repo.ts), which the run route checks first.
  */
 const running = new Set<string>();
 
 /** How many runs this server copy is working on. Logged when the copy is asked to stop. */
 export const activeRunCount = (): number => running.size;
 
-/** Starts a run and returns at once. Progress arrives through the stored progress events. */
+/**
+ * Starts a run and returns at once. Progress arrives through the stored progress events.
+ *
+ * A full run goes to the run queue when one is configured (queue.ts), so it survives a server copy that
+ * stops. Partial runs, and every run without a queue, execute in this process.
+ */
 export function startRun(deps: Deps, request: RunRequest): RunHandle {
   if (running.has(request.visitId)) throw new RunInProgressError(request.visitId);
   const handle = { visitId: request.visitId, runId: newId("r") };
+  const queue = request.scope === "full" ? deps.partners.runQueue : undefined;
   // runPipeline has already stored and logged run_failed by the time this catch runs.
-  runPipeline(deps, request, { runId: handle.runId }).catch(() => undefined);
+  if (!queue) runPipeline(deps, request, { runId: handle.runId }).catch(() => undefined);
+  else void startQueued(deps, queue, request, handle);
   return handle;
 }
 
-/** Runs to the end and returns the output. Used by the eval runner and by startRun. */
-export async function runPipeline(deps: Deps, request: RunRequest, options: { runId?: string } = {}): Promise<Output> {
-  const runId = options.runId ?? newId("r");
-  // Every log line and every token row written during the run carries the visit and the run.
-  return withLogContext({ visitId: request.visitId, runId }, () => runWithContext(deps, request, runId));
+async function startQueued(deps: Deps, queue: NonNullable<Partners["runQueue"]>, request: RunRequest, handle: RunHandle): Promise<void> {
+  // Stored before the task exists, so the app shows the run at once and a second tap is refused on every copy.
+  const started: ProgressInput = { type: "run_started", scope: request.scope };
+  await deps.partners.store
+    .insert("progress_events", [{ ...started, visitId: handle.visitId, runId: handle.runId, seq: 1, at: new Date().toISOString() }])
+    .catch((error) => log.warn("Could not store progress", { event: "progress_write_failed", error }));
+  try {
+    await queue.enqueue(handle);
+    log.info("Run handed to the queue", { event: "run_queued", visitId: handle.visitId, runId: handle.runId });
+  } catch (error) {
+    // A queue that cannot be reached must not stop the visit. The run executes here, as it did before the queue.
+    log.warn("The run queue did not take the run, running it in this process", { event: "run_queue_failed", visitId: handle.visitId, runId: handle.runId, error });
+    await runPipeline(deps, request, { runId: handle.runId, resume: true }).catch(() => undefined);
+  }
 }
 
-async function runWithContext(deps: Deps, request: RunRequest, runId: string): Promise<Output> {
+/**
+ * Runs to the end and returns the output. Used by the eval runner, by startRun and by the queue's worker.
+ * `resume` continues a run id that already has stored progress: the event numbers go on after the last one,
+ * so the app's live view carries on instead of starting over.
+ */
+export async function runPipeline(deps: Deps, request: RunRequest, options: { runId?: string; resume?: boolean } = {}): Promise<Output> {
+  const runId = options.runId ?? newId("r");
+  // Every log line and every token row written during the run carries the visit and the run.
+  return withLogContext({ visitId: request.visitId, runId }, () => runWithContext(deps, request, runId, options.resume === true));
+}
+
+async function runWithContext(deps: Deps, request: RunRequest, runId: string, resume: boolean): Promise<Output> {
   const { visitId } = request;
   if (running.has(visitId)) throw new RunInProgressError(visitId);
   running.add(visitId);
@@ -111,8 +138,11 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
   };
 
   try {
-    log.info(`Run started (${triggerKind})`, { event: "run_started", scope: request.scope, trigger: triggerKind });
-    await ctx.emit({ type: "run_started", scope: request.scope });
+    // A resumed run already has events. Its numbering goes on after them and it is not announced a second time.
+    const earlier = resume ? await store.listProgress(visitId, runId, 0).catch(() => []) : [];
+    seq = earlier.reduce((highest, event) => Math.max(highest, event.seq), 0);
+    log.info(`Run started (${triggerKind})`, { event: "run_started", scope: request.scope, trigger: triggerKind, ...(earlier.length > 1 ? { resumedAfterSeq: seq } : {}) });
+    if (!earlier.some((event) => event.type === "run_started")) await ctx.emit({ type: "run_started", scope: request.scope });
 
     const visit = await store.getVisit(visitId);
     if (!visit) throw new VisitNotFoundError(visitId);
@@ -238,14 +268,12 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
     });
     // A CRM that listens hears which items this run changed (integrations/webhooks.ts).
     if (newRows.length > 0) publishVisitEvent(deps, { type: "items_changed", visitId, since: newRows.reduce((first, row) => (row.createdAt < first ? row.createdAt : first), newRows[0]!.createdAt) });
-    // After a full run the messages for what is still missing are written ahead, so asking the homeowner is
-    // instant. It is an extra on the side: the run is done, and a failure here only means drafting on demand.
-    // Loaded here and not at the top, because the outreach code itself starts runs.
-    if (request.scope === "full") {
-      void import("../outreach/prepare")
-        .then(({ prepareDrafts }) => prepareDrafts(deps, visitId, answers))
-        .catch((error) => log.warn("Homeowner messages could not be prepared", { event: "outreach_prepare_failed", error }));
-    }
+    // After every run the messages for what is still missing or unsure are written ahead, so asking the
+    // homeowner is instant. It is an extra on the side: the run is done, and a failure here only means drafting
+    // on demand. Loaded here and not at the top, because the outreach code itself starts runs.
+    void import("../outreach/prepare")
+      .then(({ prepareDrafts }) => prepareDrafts(deps, visitId, answers))
+      .catch((error) => log.warn("Homeowner messages could not be prepared", { event: "outreach_prepare_failed", error }));
     return output;
   } catch (error) {
     log.error(`Run failed${currentStep ? ` in step ${currentStep}` : ""}`, {

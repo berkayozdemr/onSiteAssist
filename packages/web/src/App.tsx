@@ -1,3 +1,4 @@
+import { useAppSettings } from "./lib/appSettings";
 import { Link, Route, Routes } from "react-router-dom";
 import { AccessGate, AdminOnly, SignOutButton, useViewer } from "./components/AccessGate";
 import { Admin } from "./pages/Admin";
@@ -14,6 +15,7 @@ import { VisitList } from "./pages/VisitList";
 export function App() {
   // Installers and consultants get the visits only. The server refuses the admin pages' data to them as well.
   const isAdmin = useViewer().role === "admin";
+  const { companyName } = useAppSettings();
   const NAV_LINK = "rounded-full px-2.5 py-1 text-sm font-medium text-zinc-600 sm:px-3 hover:bg-zinc-100 hover:text-ink";
   return (
     <div className="min-h-dvh">
@@ -23,7 +25,7 @@ export function App() {
             <img src="/icon.svg" alt="" className="size-6 rounded-md" />
             {/* An admin has three more links, which leave no room for the name on a phone. */}
             <span className={`whitespace-nowrap ${isAdmin ? "hidden sm:inline" : ""}`}>Site Visit Copilot</span>
-            <span className="hidden whitespace-nowrap font-normal text-zinc-500 sm:inline">for Reonic</span>
+            <span className="hidden max-w-48 truncate whitespace-nowrap font-normal text-zinc-500 sm:inline">for {companyName || "Reonic"}</span>
           </Link>
           <nav className="flex items-center">
             {isAdmin && (

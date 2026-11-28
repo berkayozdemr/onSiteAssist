@@ -170,7 +170,7 @@ export function buildOpsSummary(rows: OpsRows, options: { prices: Prices; window
 // ---------------------------------------------------------------------------------------------------------
 
 type MemoryTables = { tables: { progress_events: ProgressEvent[]; llm_calls: Tables["llm_calls"][] } };
-const isMemoryStore = (store: object): store is MemoryTables => "tables" in store;
+export const isMemoryStore = (store: object): store is MemoryTables => "tables" in store;
 const RUN_EVENTS = ["run_started", "step_completed", "run_completed", "run_failed"];
 
 export async function loadOpsRows(store: ClickHouseStore, windowHours: number, now = Date.now()): Promise<OpsRows> {

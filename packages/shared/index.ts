@@ -13,3 +13,4 @@ export * from "./opsApi";
 export * from "./usersApi";
 export * from "./leaveGate";
 export * from "./integrationApi";
+export * from "./settingsApi";

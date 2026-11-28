@@ -61,6 +61,8 @@ export interface GeminiClient {
   generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }>;
   /** Test photos for the eval harness only. */
   generateImage(request: { prompt: string }): Promise<GeminiImage>;
+  /** One tiny call to a model by name. Throws when the model does not answer. Used before a model name is saved in the settings. */
+  probe?(model: string): Promise<void>;
 }
 
 export class GeminiNotConfiguredError extends Error {
@@ -101,6 +103,8 @@ export type GeminiClientDeps = {
   transport?: GeminiTransport;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
+  /** Runs before every JSON call and may refuse it by throwing. The cost limits use it (budget.ts). */
+  beforeCall?: (visitId: string | null) => Promise<void>;
 };
 
 /** Attempts per call for rate-limit and busy errors, including the first one. */
@@ -311,6 +315,7 @@ export function createGeminiClient(
 
   return {
     async generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }> {
+      await deps.beforeCall?.(request.visitId);
       const model = config.models[request.tier];
       const jsonSchema = z.toJSONSchema(request.schema, { target: "draft-7", io: "input", unrepresentable: "any" });
       delete (jsonSchema as { $schema?: unknown }).$schema;
@@ -370,6 +375,10 @@ export function createGeminiClient(
           if (inputTokens + outputTokens > 0) await report(usage);
         }
       });
+    },
+
+    async probe(model: string): Promise<void> {
+      await getTransport()({ model, prompt: "Reply with the word ok." });
     },
 
     async generateImage(request: { prompt: string }): Promise<GeminiImage> {

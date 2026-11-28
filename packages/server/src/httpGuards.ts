@@ -14,12 +14,18 @@ import { log } from "./log";
 
 const MB = 1024 * 1024;
 
-/** The largest body a request may have, by what it carries. Cloud Run itself stops at 32 MB per request. */
+/** The only routes that take a file. Everywhere else a multipart body gets the small limit of its kind. */
+const UPLOAD_PATHS = [/^\/api\/visits\/[^/]+\/photos$/, /^\/api\/visits\/[^/]+\/voice-notes$/, /^\/api\/visits\/[^/]+\/items\/[^/]+\/parts\/[^/]+\/photos$/, /^\/api\/h\/[^/]+\/photo$/];
+
+/**
+ * The largest body a request may have, by where it goes. Cloud Run itself stops at 32 MB per request.
+ * The Content-Type alone never raises a limit: a caller could set it on any route.
+ */
 export function maxBodyBytes(method: string, path: string, contentType: string): number {
   if (method === "GET" || method === "HEAD") return 0;
   if (path === "/api/camera/hint" || /^\/api\/h\/[^/]+\/hint$/.test(path)) return 1 * MB;
-  if (contentType.includes("multipart/form-data")) return 32 * MB;
   if (path.startsWith("/webhooks/")) return 64 * 1024;
+  if (contentType.includes("multipart/form-data") && UPLOAD_PATHS.some((pattern) => pattern.test(path))) return 32 * MB;
   // JSON: a transcript of a two hour meeting is about 100 kB, a checklist template about 40 kB.
   return 2 * MB;
 }
@@ -69,9 +75,13 @@ export function rateRuleFor(method: string, path: string): RateRule | null {
   return { name: "write", perMinute: 240 };
 }
 
-/** The caller's address. Cloud Run puts it first in X-Forwarded-For. It is used as a counter key and never logged. */
+/**
+ * The caller's address, used as a counter key and never logged. Cloud Run appends the address it saw to
+ * X-Forwarded-For, so the last entry is the real one. Everything before it was sent by the caller and could be
+ * made up to get a fresh counter on every request.
+ */
 export function clientKey(c: Context): string {
-  return c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "local";
+  return c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
 }
 
 export function rateLimit(options: { now?: () => number; ruleFor?: typeof rateRuleFor } = {}): MiddlewareHandler {

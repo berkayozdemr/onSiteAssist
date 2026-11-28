@@ -23,7 +23,7 @@
  * Every status change is a new row in the outreach table. Nothing is kept in server memory, so the webhooks
  * work on any server copy.
  */
-import { inLanguage } from "./language";
+import { BOT_LANGUAGE, inLanguage } from "./language";
 import { createHash, randomBytes } from "node:crypto";
 import { answerKey, newId, type CameraHint, type HomeownerRequestView, type OutreachRequest, type PhotoRecord } from "@onsite/shared";
 import { cameraHint } from "../camera/hint";
@@ -34,9 +34,12 @@ import type { WhatsAppStatus } from "../partners/vonageMessages";
 import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
-import { checkHomeownerPhoto, MAX_PHOTO_ATTEMPTS } from "./photoCheck";
+import { checkHomeownerPhoto } from "./photoCheck";
 import { continuePrep } from "./previsit";
+import { preparing } from "./preparing";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
+import { PHOTO_STRICTNESS } from "@onsite/shared";
+import { houseStyle, senderName, styleOf } from "../prompts/house-style";
 import { homeownerContact } from "../settings";
 
 export const OPEN_STATUSES: OutreachRequest["status"][] = ["sent", "delivered"];
@@ -47,11 +50,11 @@ export const uploadUrl = (deps: Deps, request: OutreachRequest) => `${deps.confi
 export const kindOf = (target: ItemTarget): "photo" | "text" => (target.slot ? "photo" : "text");
 
 /** Used when Gemini is not available or writes something unusable. */
-export function fallbackMessage(target: ItemTarget): string {
+export function fallbackMessage(target: ItemTarget, company: string | null = null): string {
   if (target.slot) {
-    return `Hello, this is your energy consultant. We still need one photo for your project: ${target.slot.title}. Please take it with the link below. Thank you!`;
+    return `Hello, this is ${senderName(company)}. We still need one photo for your project: ${target.slot.title}. Please take it with the link below. Thank you!`;
   }
-  return `Hello, this is your energy consultant. One question is still open for your project: ${target.title}. Please simply reply to this message. Thank you!`;
+  return `Hello, this is ${senderName(company)}. One question is still open for your project: ${target.title}. Please simply reply to this message. Thank you!`;
 }
 
 export async function loadTarget(deps: Deps, visitId: string, itemId: string, partId: string | null) {
@@ -89,22 +92,24 @@ export function newDraft(deps: Deps, input: { visitId: string; itemId: string; p
 }
 
 /**
- * The draft for an open item. One that was written ahead after the last run (prepare.ts) is handed out as it
+ * The draft for an open item. One that was written ahead (prepare.ts) is handed out as it
  * is, so the consultant does not wait. Otherwise the message is written with Gemini now. Sends nothing.
  */
 export async function draftOutreach(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }): Promise<OutreachRequest> {
   const { target } = await loadTarget(deps, input.visitId, input.itemId, input.partId);
 
+  // Messages that are being written ahead right now are waited for, so the same item is not written twice.
+  await preparing.get(input.visitId)?.catch(() => undefined);
   const waiting = (await deps.partners.store.listOutreach(input.visitId)).find(
     (request) => request.itemId === input.itemId && (request.partId ?? null) === input.partId && request.status === "draft" && Date.parse(request.expiresAt) > Date.now(),
   );
   if (waiting) return waiting;
 
-  let message = fallbackMessage(target);
+  let message = fallbackMessage(target, deps.config.company.name);
   try {
     const { data } = await deps.partners.gemini.generateJson({
       tier: "fast",
-      system: outreachSmsSystem,
+      system: outreachSmsSystem + houseStyle(styleOf(deps.config)),
       prompt: outreachSmsPrompt({
         kind: kindOf(target),
         itemTitle: target.title,
@@ -166,10 +171,14 @@ const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$
  * WhatsApp is tried first. When it is not set up, or Vonage does not take the message, the same text goes out
  * by SMS. A WhatsApp message that Vonage takes but cannot deliver is caught later by handleWhatsAppStatus.
  * `lead` is put in front of what goes out and is not stored: the pre-visit prep greets and thanks with it.
- * `language` is the homeowner's language when the chat already knows it: the WhatsApp message goes out in it.
+ * `language` is the homeowner's language when the chat already knows it: the message goes out in it. Without
+ * one it goes out in the default language of the settings.
+ * The channel setting can limit this to WhatsApp only or SMS only.
  */
-export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string, language: string | null = null): Promise<OutreachRequest> {
+export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string, knownLanguage: string | null = null): Promise<OutreachRequest> {
   const { store, vonage, whatsapp } = deps.partners;
+  const { channel } = deps.config.outreach;
+  const language = knownLanguage ?? (deps.config.outreach.language === BOT_LANGUAGE ? null : deps.config.outreach.language);
   // A failed send may be tried again. Anything already on its way may not, so the homeowner never gets it twice.
   if (request.status !== "draft" && request.status !== "failed") throw new HttpError(409, `This request is already ${request.status}.`);
   const { visit, target } = await loadTarget(deps, request.visitId, request.itemId, request.partId);
@@ -183,7 +192,8 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   // In the pre-visit prep the contact line comes once, with the first question.
   const contact = request.prep && request.prep.position > 1 ? null : await homeownerContact(deps);
 
-  if (whatsapp.enabled) {
+  if (channel === "whatsapp" && !whatsapp.enabled) throw new HttpError(502, "WhatsApp is not set up on the server, and the settings allow no SMS.");
+  if (whatsapp.enabled && channel !== "sms") {
     try {
       const opening = await inLanguage(deps, request.visitId, led(whatsAppOpening(text, kindOf(target), link, contact)), language);
       const { messageId } = await whatsapp.sendText({ to: phone, text: opening });
@@ -193,12 +203,17 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
       return sent;
     } catch (error) {
       if (!(error instanceof VonageError)) throw error;
+      if (channel === "whatsapp") {
+        await store.insert("outreach", [{ ...base, status: "failed" }]);
+        throw new HttpError(502, error.message);
+      }
       log.warn("WhatsApp did not take the message, falling back to SMS", { event: "outreach_fallback", reason: error.message, visitId: request.visitId });
     }
   }
 
   try {
-    const { messageId } = await vonage.sendSms({ to: phone, text: led(smsText(text, kindOf(target), link, contact)), statusCallbackUrl: statusCallback(deps) });
+    const sms = await inLanguage(deps, request.visitId, led(smsText(text, kindOf(target), link, contact)), language);
+    const { messageId } = await vonage.sendSms({ to: phone, text: sms, statusCallbackUrl: statusCallback(deps) });
     const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null };
     await store.insert("outreach", [sent]);
     log.info("Homeowner request sent by SMS", { event: "outreach_sent", channel: "sms", visitId: request.visitId });
@@ -240,6 +255,8 @@ export async function homeownerView(deps: Deps, token: string): Promise<Homeowne
     expiresAt: request.expiresAt,
     problem: request.chat?.lastProblem ?? null,
     contact: await homeownerContact(deps),
+    company: deps.config.company.name,
+    photoStrictness: deps.config.photos.strictness,
   };
 }
 
@@ -296,7 +313,7 @@ export type PhotoOutcome = { accepted: true; photo: PhotoRecord; stillImperfect:
 
 /**
  * Checks a homeowner's photo against its slot. A good photo is accepted. One that is not good enough is turned
- * down with advice and counted; after MAX_PHOTO_ATTEMPTS the next one is passed on as it is, so the homeowner
+ * down with advice and counted; after a few attempts (more with a stricter photo quality setting) the next one is passed on as it is, so the homeowner
  * is never sent round in circles. The consultant then sees the pipeline's own verdict on it.
  */
 export async function judgeHomeownerPhoto(
@@ -312,7 +329,7 @@ export async function judgeHomeownerPhoto(
 
   const chat = request.chat ?? { photoAttempts: 0, botTurns: 0, lastProblem: null };
   const verdict = await checkHomeownerPhoto(deps, { visitId: request.visitId, itemTitle: target.title, slot: target.slot, image: file, lastProblem: chat.lastProblem });
-  const lastChance = chat.photoAttempts + 1 >= MAX_PHOTO_ATTEMPTS;
+  const lastChance = chat.photoAttempts + 1 >= PHOTO_STRICTNESS[deps.config.photos.strictness].attempts;
   if (verdict.usable || lastChance) {
     return { accepted: true, photo: await acceptHomeownerPhoto(deps, request, file), stillImperfect: !verdict.usable };
   }
@@ -444,7 +461,7 @@ export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): 
     return { matched: true };
   }
   if (status.status !== "failed") return { matched: true };
-  if (!request.homeownerPhone) {
+  if (!request.homeownerPhone || deps.config.outreach.channel === "whatsapp") {
     await store.insert("outreach", [{ ...request, status: "failed" }]);
     return { matched: true };
   }

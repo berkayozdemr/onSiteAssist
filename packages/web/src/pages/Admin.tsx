@@ -1,6 +1,7 @@
-import type { AdminSettings, Role, User } from "@onsite/shared";
+import type { Role, User } from "@onsite/shared";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { getAdminSettings, listUsers, removeUser, saveAdminSettings, saveUser } from "../api";
+import { listUsers, removeUser, saveUser } from "../api";
+import { Settings } from "../components/AdminSettings";
 import { Spinner } from "../components/Icon";
 import { IntegrationsPanel } from "../components/IntegrationsPanel";
 
@@ -9,12 +10,12 @@ const ROLES: { role: Role; label: string; note: string }[] = [
   { role: "consultant", label: "Consultant", note: "Visits" },
   { role: "admin", label: "Admin", note: "Visits, Ops, Evals and this page" },
 ];
-const INPUT = "block w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25";
-const LABEL = "block text-sm font-semibold text-ink";
-const PRIMARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60";
+export const INPUT = "block w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25";
+export const LABEL = "block text-sm font-semibold text-ink";
+export const PRIMARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60";
 const message = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
-function Panel({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function Panel({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
       <h2 className="font-semibold text-ink">{title}</h2>
@@ -33,7 +34,7 @@ export function Admin() {
         <p className="text-sm text-zinc-500">Users and settings. Only admins see this page.</p>
       </div>
       <Users />
-      <ContactSetting />
+      <Settings />
       <IntegrationsPanel />
     </section>
   );
@@ -166,70 +167,6 @@ function Users() {
         </button>
       </form>
       <p className="mt-2 text-xs text-zinc-500">{ROLES.map((option) => `${option.label}: ${option.note}`).join(". ")}.</p>
-    </Panel>
-  );
-}
-
-function ContactSetting() {
-  const [settings, setSettings] = useState<AdminSettings | null>(null);
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const show = (next: AdminSettings) => (setSettings(next), setValue(next.homeownerContact));
-  useEffect(() => {
-    getAdminSettings()
-      .then(show)
-      .catch((cause: unknown) => setError(message(cause, "Could not load the settings.")));
-  }, []);
-
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      show(await saveAdminSettings({ homeownerContact: value.trim() }));
-      setSaved(true);
-    } catch (cause) {
-      setError(message(cause, "Could not save. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Panel title="Support contact">
-      <form onSubmit={save}>
-        <input
-          id="homeowner-contact"
-          aria-label="Support contact"
-          type="text"
-          autoComplete="off"
-          placeholder="Phone number or email"
-          value={value}
-          disabled={!settings}
-          onChange={(event) => (setValue(event.target.value), setSaved(false))}
-          maxLength={200}
-          className={INPUT}
-        />
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-rose-700">
-            {error}
-          </p>
-        )}
-        <div className="mt-3 flex items-center gap-3">
-          <button type="submit" disabled={busy || !settings || value.trim() === settings.homeownerContact} className={PRIMARY}>
-            {busy && <Spinner />} Save
-          </button>
-          {saved && (
-            <p role="status" className="text-sm text-emerald-700">
-              Saved
-            </p>
-          )}
-        </div>
-      </form>
     </Panel>
   );
 }

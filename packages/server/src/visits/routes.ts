@@ -21,6 +21,7 @@ import {
 import { exampleChecklist } from "@onsite/shared/fixtures";
 import type { Context, Handler } from "hono";
 import { streamSSE } from "hono/streaming";
+import { BudgetReachedError } from "../budget";
 import type { Config } from "../config";
 import { publishVisitEvent } from "../integrations/events";
 import type { Identity } from "../users";
@@ -31,6 +32,7 @@ import { feasibilityVerdict } from "../feasibility/verdict";
 import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
 import { measurementsOf } from "../measure/save";
+import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -68,6 +70,9 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     store.listFacts(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
+  // A visit whose open items have no homeowner message yet (it ran before messages were written ahead, or a
+  // draft has expired) gets them now, on the side, so they are ready by the time the consultant wants to ask.
+  prepareDraftsSoon(deps, visit, answers, outreach);
   // The same output the export route gives, with flags worked out again from the latest answers.
   let output: Output | null = null;
   if (answers.length > 0) {
@@ -153,7 +158,7 @@ export function createVisitRoutes(deps: RouteDeps) {
     const detail = await loadVisit(deps, visit);
     // The verdict is worked out fresh on every read, like the flags, so an edit made a moment ago already counts.
     const feasibility = await Promise.all([store.listFacts(visit.visitId), store.latestAnswers(visit.visitId)])
-      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk }))
+      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk, limits: deps.config.feasibility }))
       .catch((error) => {
         console.error("Could not work out the feasibility verdict:", error);
         return null;
@@ -171,6 +176,12 @@ export function createVisitRoutes(deps: RouteDeps) {
     // Without a Gemini key the pipeline cannot run. The sample visit then plays back the fixture results instead.
     if (visitId === SAMPLE_VISIT_ID && !deps.config.gemini.apiKey) {
       return c.json(startSampleRun(deps.partners) satisfies StartRunResult, 202);
+    }
+    try {
+      await deps.partners.budget?.check(visitId);
+    } catch (error) {
+      if (error instanceof BudgetReachedError) return c.json({ error: "budget_reached", message: error.message }, 409);
+      throw error;
     }
     let handle: RunHandle;
     try {

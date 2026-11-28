@@ -151,15 +151,27 @@ Every visit has a guide at the bottom of the checklist (`packages/web/src/compon
 
 ## Deploy
 
-The server and the built web app ship as one container on Google Cloud Run (`Dockerfile`).
+The server and the built web app ship as one container on Google Cloud Run (`Dockerfile`). The full guide, with staging, scaling and costs, is [docs/deployment.md](docs/deployment.md).
 
-1. Create the tables: run `packages/server/db/schema.sql` in the ClickHouse Cloud SQL console.
-2. Fill `.env`, including `GCP_PROJECT_ID`.
-3. `gcloud auth login` with the hackathon account, then `./scripts/deploy.sh`.
+**First deploy**
+
+1. Fill `.env`, including `GCP_PROJECT_ID`.
+2. Create the tables: `./scripts/apply-schema.sh` (or paste `packages/server/db/schema.sql` into the ClickHouse Cloud SQL console).
+3. `gcloud auth login`, then `./scripts/deploy.sh`.
+
+The script prints the HTTPS address and the two Vonage webhook addresses.
+
+**After that**
+
+| Change | How it goes live |
+| --- | --- |
+| Code | Merge into `main`. `.github/workflows/deploy.yml` checks it, builds one image, puts it on staging and then on production. A new version gets traffic only after its health check passes. Needs the one-time `./scripts/setup-ci-deploy.sh`; there is no Google key in GitHub. |
+| A setting or a key | Edit `.env`, then `./scripts/deploy.sh production --settings-only` |
+| Staging | `./scripts/setup-staging.sh` once, then `./scripts/deploy.sh staging`. Its own service, database and photo bucket. |
 
 Live during the hackathon: https://site-visit-copilot-xb7tutvdia-ey.a.run.app (health: `/api/health`).
 
-The script prints the HTTPS address and the two Vonage webhook addresses. Cloud Run is set to keep the CPU on and one copy warm, because a pipeline run continues after the request that started it has returned.
+Cloud Run keeps the CPU on and one copy warm. Full pipeline runs go through a Cloud Tasks queue when `RUN_QUEUE` is set (`./scripts/setup-run-queue.sh`), so a run survives a deploy or a copy that stops. Partial runs and the homeowner chat continue inside the process after their request has returned.
 
 ## Partner setup
 
@@ -187,13 +199,18 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 | Logging | One JSON line per event in Cloud Logging's format, with severity, request id, trace, visit, run, step, duration, model and tokens. Errors carry stack traces. Phone numbers, emails, keys and homeowner link tokens are removed from every line (`packages/server/src/log.ts`). |
 | Monitoring | Log-based metrics, a Cloud Monitoring dashboard, an uptime check on `/api/health`, and email alerts for server errors, slow requests, Gemini failures and timeouts, failed runs and downtime. All defined in `scripts/setup-monitoring.sh` and `ops/monitoring/`. |
 | Ops page | `/ops` shows runs, failure rate, step timings, recent runs with their error, and tokens and cost per visit and per model, from ClickHouse. Cost uses the `GEMINI_PRICE_*` settings: $0.75 in and $3.75 out per million tokens for `gemini-3.8-flash` (through 31 Dec 2026, then $1.50 and $7.50), $3.00 in and $15.00 out for `gemini-4-neon`. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing), paid tier, standard, read on 28 Nov 2026. |
-| Access | Two ways to sign in (`packages/server/src/auth.ts`). **Code by SMS:** with the Vonage keys set and at least one number in `ADMIN_PHONES` or `LOGIN_PHONE_ALLOWLIST`, a user types their phone number and gets a six-digit code from [Vonage Verify](https://developer.vonage.com/en/api/verify.v2); only numbers of known users get one, a number may ask three times in ten minutes, and a client three times a minute. **Shared code:** `ACCESS_CODE` signs in as an installer, for people without a listed number; `ADMIN_ACCESS_CODE`, when set, signs in as an admin. Either way the browser stays signed in for seven days with a signed, HTTP-only cookie. Checking a code is limited to ten tries a minute. The homeowner's upload link, the health check and the Vonage webhooks stay open. Phone numbers are never logged. |
+| Access | In production the server refuses every request when no sign-in is set up, so a forgotten setting cannot open it. Two ways to sign in (`packages/server/src/auth.ts`). **Code by SMS:** with the Vonage keys set and at least one number in `ADMIN_PHONES` or `LOGIN_PHONE_ALLOWLIST`, a user types their phone number and gets a six-digit code from [Vonage Verify](https://developer.vonage.com/en/api/verify.v2); only numbers of known users get one, a number may ask three times in ten minutes, and a client three times a minute. **Shared code:** `ACCESS_CODE` signs in as an installer, for people without a listed number; `ADMIN_ACCESS_CODE`, when set, signs in as an admin. Either way the browser stays signed in for seven days with a signed, HTTP-only cookie. Checking a code is limited to ten tries a minute. The homeowner's upload link, the health check and the Vonage webhooks stay open. Phone numbers are never logged. |
 | Users and roles | Users are a phone number, a name and a role (`packages/server/src/users.ts`, table `users`). An **admin** sees everything. **Installers** and **consultants** see the visits only: the Ops, Evals and Admin links are hidden for them, and `/api/ops/*`, `/api/eval/*` and `/api/admin/*` answer 403. Numbers in `ADMIN_PHONES` are always admins and cannot be changed in the app. Admins add, change and remove the other users on the **Admin** page (`/admin`). The role is looked up on every request, so a change or a removal counts within half a minute, also for a browser that is signed in. The same page holds the homeowner contact line (`settings` table, `HOMEOWNER_CONTACT` until an admin saves one). |
 | Keys | `./scripts/deploy.sh` stores the keys in Secret Manager and mounts them into the service as secrets. Only settings that are not secret are plain environment variables. |
 | Limits | Request bodies are capped before they are read (2 MB JSON, 32 MB uploads, 1 MB camera frames, 64 kB webhooks). Requests are rate limited per client, tightest on SMS and on routes that start model calls. Files are checked for type and size per route. |
 | Failures | Gemini calls time out after 180 seconds and retry rate-limit and busy errors with a growing wait. A failed run is stored, shown in the app and can be started again, since every step is safe to repeat. The server shuts down cleanly on SIGTERM. |
 | Headers | No sniffing, no framing by other sites, HTTPS only, no referrer. |
 | CI | Type check, tests and a build on every pull request (`.github/workflows/ci.yml`). |
+| Deploying | Every merge to `main` is checked, built once and put on staging, then on production (`.github/workflows/deploy.yml`). A new version must pass its health check before it gets traffic. GitHub holds no Google key: Google trusts the repository's `main` branch directly (Workload Identity Federation, `scripts/setup-ci-deploy.sh`). |
+| Staging | A second service with its own database, photo bucket and keys (`scripts/setup-staging.sh`). The deploy script refuses a staging setup that points at production's data. |
+| Scaling and cost | One warm copy, at most five, 40 requests per copy, all settable in `.env`. The run queue caps parallel pipeline runs. A monthly budget with email alerts (`scripts/setup-budget.sh`). See [docs/deployment.md](docs/deployment.md). |
+| Run queue | Full runs go through Cloud Tasks (`packages/server/src/pipeline/queue.ts`). A run whose server copy stops is picked up again under the same run id, and the app's live progress carries on. Falls back to running in the process when the queue cannot be reached. |
+| Customer data | A visit can be deleted completely, on request or automatically after `DATA_RETENTION_DAYS` (`packages/server/src/privacy/erase.ts`). ClickHouse is copied to our own bucket every night and kept 30 days (`.github/workflows/backup.yml`). Policy and restore steps: [docs/data-protection.md](docs/data-protection.md). |
 
 **Left**
 
@@ -201,9 +218,11 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 | --- | --- | --- |
 | Every user sees every visit | There are users and roles now, but a visit does not belong to anyone: every installer sees all of them, and the shared access code is still one code for everybody without a listed number. Real customer data needs visits scoped to a user or a company. | days |
 | Vonage webhook signatures are off | The check is built (`partners/vonage.ts`) and switches on when `VONAGE_SIGNATURE_SECRET` is set. Until then anyone can post a fake SMS reply. | 10 minutes, needs the secret from the Vonage dashboard |
-| "Run in progress" and the rate limit live in server memory | Both hold per server copy. Cloud Run may start up to five copies, so two runs for one visit can overlap and the rate limit is looser than written. Needs a row in the store, or one copy. | 2 hours |
-| A run dies with its server copy | A run continues after its request has returned, inside the process. A deploy or a crash stops it; it shows as stalled and has to be started again by hand. Needs a job queue (Cloud Tasks) with automatic retry. | 1 day |
-| Personal data | Photos, transcripts and phone numbers are stored without a retention period or a way to delete a visit. Needed for GDPR. | 1 day |
+| The rate limit and "a partial run is in progress" live in server memory | Both hold per server copy. Cloud Run may start up to five copies, so the rate limit is looser than written and two partial runs for one visit can overlap. Full runs are checked against the stored progress. Needs a row in the store. | 2 hours |
+| Partial runs die with their server copy | A run for one photo or one edit takes seconds and still executes inside the process. A deploy in that moment stops it; the next edit or run picks the change up. Could go through the run queue too. | half a day |
+| Deleting a visit has no button | An admin deletes a visit or a homeowner's data with an API call ([docs/data-protection.md](docs/data-protection.md)). The app has no button for it yet. | 2 hours |
+| Data protection paperwork | Contracts with the processors, a privacy notice for the homeowner, a decided retention period. Listed in [docs/data-protection.md](docs/data-protection.md). | not code |
+| The Google project is the hackathon's | It will be deleted. Moving to a company project is a change of `GCP_PROJECT_ID` and the setup scripts again ([docs/deployment.md](docs/deployment.md)). | 1 hour |
 | Security scan | No dependency or code scan has run yet. | 20 minutes with Aikido |
 
 ## Known limitations

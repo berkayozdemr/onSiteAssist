@@ -1,5 +1,6 @@
 /** Small fetch helper for the backend. All paths start with /api. In development Vite proxies them to :8787. */
 import {
+  type SaveSettingsBody,
   AddressSearchReplySchema,
   AdminSettingsSchema,
   IntegrationCreatedSchema,
@@ -40,6 +41,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** For a form the server turned down: what is wrong, by field. */
+    public fields: Record<string, string> = {},
   ) {
     super(message);
   }
@@ -64,7 +67,8 @@ export async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestI
     if (response.status === 401 && body && typeof body === "object" && "error" in body && body.error === "sign_in_required") {
       window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
     }
-    throw new ApiError(response.status, message);
+    const fields = body && typeof body === "object" && "fields" in body && body.fields && typeof body.fields === "object" ? (body.fields as Record<string, string>) : {};
+    throw new ApiError(response.status, message, fields);
   }
   return schema.parse(body);
 }
@@ -156,7 +160,7 @@ export const saveUser = (user: SaveUserBody) => api("/api/admin/users", UsersRep
 export const removeUser = (phone: string) => api(`/api/admin/users/${encodeURIComponent(phone)}`, UsersReplySchema, { method: "DELETE" });
 /** The admin page: settings that can be changed without a deploy. */
 export const getAdminSettings = () => api("/api/admin/settings", AdminSettingsSchema);
-export const saveAdminSettings = (settings: { homeownerContact: string }) => api("/api/admin/settings", AdminSettingsSchema, json("PUT", settings));
+export const saveAdminSettings = (body: SaveSettingsBody) => api("/api/admin/settings", AdminSettingsSchema, json("PUT", body));
 
 /** The admin page: CRM integrations, their API keys and webhooks. Every call but the test answers with the new list. */
 export const listIntegrations = () => api("/api/admin/integrations", IntegrationsReplySchema);
