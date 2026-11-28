@@ -99,7 +99,7 @@ describe("homeowner loop", () => {
     expect(inbound.status).toBe(200);
 
     expect(await t.store.listSegments(VISIT_ID)).toEqual([
-      { visitId: VISIT_ID, segmentIndex: 0, speaker: "Homeowner (SMS)", speakerRole: "homeowner", text: "It's 15 March 1962", timeSeconds: null, origin: "sms" },
+      { visitId: VISIT_ID, segmentIndex: 0, speaker: "Homeowner", speakerRole: "homeowner", text: "It's 15 March 1962", timeSeconds: null, origin: "sms" },
     ]);
     // Unknown keys and quotes that are not in the reply are dropped. A homeowner never counts as "measured".
     const facts = await t.store.listFacts(VISIT_ID);
@@ -234,6 +234,23 @@ describe("voice", () => {
     expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "new_text", segmentIndexes: [0] } }]);
     expect((await t.store.listSegments(VISIT_ID))[0]).toMatchObject({ speakerRole: "consultant", origin: "voice_note" });
     expect(t.gemini.requests[0]?.prompt).toContain(freetextItem.title);
+  });
+
+  it("lets a voice note replace what was said in the meeting, but never a photo fact", async () => {
+    const t = setup({
+      fetch: speech("I measured it, the door is 71 wide."),
+      gemini: () => ({ facts: [{ key: "narrowest_passage_width_cm", value: "71", quote: "the door is 71 wide", certainty: "measured", confidence: 0.9 }] }),
+    });
+    await seedVisit(t.store);
+    const earlier = { visitId: VISIT_ID, key: "narrowest_passage_width_cm", confidence: 0.6, supersedes: null, createdAt: "2026-11-28T16:00:00.000Z" } as const;
+    await t.store.insert("transcript_segments", [{ visitId: VISIT_ID, segmentIndex: 0, speaker: "Speaker 2", speakerRole: "homeowner", text: "About 80 I think.", timeSeconds: 12, origin: "meeting" }]);
+    await t.store.insert("facts", [
+      { ...earlier, factId: "f_said", value: "80", source: { type: "transcript", segmentIndex: 0, quote: "About 80", speakerRole: "homeowner", certainty: "guessed", origin: "meeting" } },
+      { ...earlier, factId: "f_photo", value: "75", source: { type: "photo", photoId: "p_1" } },
+    ]);
+    const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note())).json());
+    expect(reply.segmentIndex).toBe(1);
+    expect(reply.facts[0]).toMatchObject({ value: "71", supersedes: "f_said" });
   });
 
   it("refuses formats Gradium cannot read and recordings without speech", async () => {
