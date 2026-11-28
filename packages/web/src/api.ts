@@ -6,6 +6,7 @@ import {
   StartRunResultSchema,
   UploadPhotosResultSchema,
   UploadTranscriptResultSchema,
+  VisitClosureSchema,
   VisitDetailSchema,
   VisitSummarySchema,
   type CreateVisitBody,
@@ -71,6 +72,10 @@ export const removeSlotPhoto = (visitId: string, itemId: string, partId: string,
   api(`${visitPath(visitId)}/items/${encodeURIComponent(itemId)}/parts/${encodeURIComponent(partId)}/photos/${encodeURIComponent(photoId)}`, ItemUpdateSchema, {
     method: "DELETE",
   });
+
+/** Marks the visit done. Without a reason the server answers 409 while a must-have photo or answer is open. */
+export const finishVisit = (visitId: string, overrideReason?: string) => api(`${visitPath(visitId)}/finish`, VisitClosureSchema, json("POST", overrideReason ? { overrideReason } : {}));
+export const reopenVisit = (visitId: string) => api(`${visitPath(visitId)}/reopen`, VisitClosureSchema, { method: "POST" });
 
 /** Bulk upload. When every file of a batch is turned down the server answers 400 with the reasons, which is still a result. */
 export async function uploadPhotos(visitId: string, files: File[]) {

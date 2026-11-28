@@ -11,6 +11,8 @@ export type CameraTarget = {
   problem?: string;
   /** Forces an outline. Left out, the outline is guessed from the title. */
   shape?: OverlayShape;
+  /** Where the camera goes when it closes: the checklist (default) or the final check before leaving. */
+  back?: "leave";
 };
 
 /** The address of the guided camera for one photo slot. The checklist links here from a flagged item. */
@@ -19,6 +21,7 @@ export function cameraLink(target: CameraTarget): string {
   if (target.description) query.set("description", target.description);
   if (target.problem) query.set("problem", target.problem);
   if (target.shape) query.set("shape", target.shape);
+  if (target.back) query.set("back", target.back);
   return `/visits/${encodeURIComponent(target.visitId)}/camera/${encodeURIComponent(target.itemId)}/${encodeURIComponent(target.partId)}?${query}`;
 }
 

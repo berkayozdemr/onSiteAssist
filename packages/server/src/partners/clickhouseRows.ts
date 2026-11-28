@@ -10,6 +10,7 @@ import {
   PhotoRecordSchema,
   ProgressEventSchema,
   TranscriptSegmentSchema,
+  VisitClosureSchema,
   type Answer,
   type Fact,
   type Flag,
@@ -17,6 +18,7 @@ import {
   type PhotoRecord,
   type ProgressEvent,
   type TranscriptSegment,
+  type VisitClosure,
 } from "@onsite/shared";
 import type { Tables, VisitRow, WebLookupRow } from "./clickhouse";
 
@@ -143,6 +145,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     duration_ms: Math.round(c.durationMs),
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
+  visit_closures: (c) => ({ visit_id: c.visitId, status: c.status, override_reason: c.overrideReason, open_gaps_json: JSON.stringify(c.openGaps), at: c.at }),
 };
 
 export const fromRow = {
@@ -238,6 +241,8 @@ export const fromRow = {
       channel: strOrNull(r.channel),
       chat: json(r.chat_json),
     }),
+  closure: (r: Row): VisitClosure =>
+    VisitClosureSchema.parse({ status: r.status, at: isoTime(r.at), overrideReason: strOrNull(r.override_reason), openGaps: json(r.open_gaps_json) ?? [] }),
   webLookup: (r: Row): WebLookupRow & { at: string } => ({
     cacheKey: str(r.cache_key),
     query: str(r.query),
