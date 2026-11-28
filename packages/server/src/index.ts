@@ -87,8 +87,14 @@ app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 // --- the built web app, when present (always in the container, optional in development)
 const webDist = resolve(process.env.WEB_DIST ?? "packages/web/dist");
 if (existsSync(webDist)) {
-  app.use("*", serveStatic({ root: webDist }));
-  app.get("*", serveStatic({ root: webDist, path: "index.html" }));
+  // Hashed files under /assets never change, so they may be cached forever. Everything else (index.html,
+  // the service worker, the manifest) must be checked on every load, or a phone keeps showing an old build.
+  const cacheHeader = (path: string) => (path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+  app.use("*", serveStatic({ root: webDist, onFound: (path, c) => c.header("Cache-Control", cacheHeader(path)) }));
+  // A missing file is a 404, never the app page. An old page asking for a script that no longer exists
+  // would otherwise get HTML back, fail to start and stay blank.
+  app.get("*", (c, next) => (/\.[a-z0-9]+$/i.test(c.req.path) ? c.notFound() : next()));
+  app.get("*", serveStatic({ root: webDist, path: "index.html", onFound: (_path, c) => c.header("Cache-Control", "no-cache") }));
 }
 
 serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
