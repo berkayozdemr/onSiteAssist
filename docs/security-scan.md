@@ -52,7 +52,7 @@ own change with a full click-through of the app, not as a security fix.
 
 ## Second scan: Aikido's AI code analysis
 
-Later the same day Aikido's AI analysis listed 9 more groups with 20 places. It read the code as it was at about
+Later the same day Aikido's AI analysis listed 10 more groups of findings. It read the code as it was at about
 18:50 UTC, before the sign-in was merged, so every finding that starts with "Unauthenticated" describes a state that
 no longer exists. Each one was checked against the code as it is now.
 
