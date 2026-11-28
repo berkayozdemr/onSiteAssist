@@ -7,11 +7,16 @@
  * "homeowner SMS" and one from a voice note as "consultant voice note": that label is the fact's source
  * (type transcript, with origin and speakerRole).
  *
+ * The segment itself and the rule for replacing an older statement come from step 4 (pipeline/04-transcript.ts),
+ * so a note is stored exactly like the meeting transcript. The facts are taken here and not by step 4's own
+ * prompt because a short reply ("1962", "yes") only makes sense next to the question that was asked.
+ *
  * The segment is stored even when Gemini is unavailable, so nothing the person said is lost.
  */
-import { FACT_KEYS, isValidFactValue, newId, type Fact, type FactKey, type TranscriptSegment } from "@onsite/shared";
+import { FACT_KEYS, isValidFactValue, newId, type Fact, type FactKey } from "@onsite/shared";
 import type { Config } from "../config";
 import type { Partners } from "../partners";
+import { linkUnlinkedChanges, nextSegmentIndex, textSegment } from "../pipeline/04-transcript";
 import { startRun } from "../pipeline/run";
 import { textFactsPrompt, textFactsSystem, TextFactsReplySchema, type TextFactsContext, type TextFactsReply } from "../prompts/text-facts";
 
@@ -69,17 +74,8 @@ export async function recordTextEvidence(deps: Deps, input: TextEvidenceInput): 
   const role = input.origin === "sms" ? "homeowner" : "consultant";
   const text = input.text.trim();
 
-  const segments = await store.listSegments(input.visitId);
-  const segmentIndex = segments.reduce((max, segment) => Math.max(max, segment.segmentIndex), -1) + 1;
-  const segment: TranscriptSegment = {
-    visitId: input.visitId,
-    segmentIndex,
-    speaker: input.origin === "sms" ? "Homeowner (SMS)" : "Consultant (voice note)",
-    speakerRole: role,
-    text,
-    timeSeconds: null,
-    origin: input.origin,
-  };
+  const segment = textSegment({ visitId: input.visitId, nextSegmentIndex: nextSegmentIndex(await store.listSegments(input.visitId)), text, origin: input.origin });
+  const { segmentIndex } = segment;
   await store.insert("transcript_segments", [segment]);
 
   let facts: Fact[] = [];
@@ -93,6 +89,11 @@ export async function recordTextEvidence(deps: Deps, input: TextEvidenceInput): 
       step: input.origin === "sms" ? "outreach" : "transcript",
     });
     facts = checkedFacts(data, { visitId: input.visitId, text, segmentIndex, origin: input.origin, now: new Date().toISOString() });
+    // A new statement can replace an older spoken one: a changed wish, or a consultant's voice note against what
+    // was said in the meeting. Photo and web facts are never replaced here. A disagreement with them is a
+    // conflict for step 6 to show.
+    const spokenBefore = (await store.listFacts(input.visitId)).filter((fact) => fact.source.type === "transcript");
+    linkUnlinkedChanges(facts, spokenBefore);
     await store.insert("facts", facts);
   } catch (error) {
     console.warn(`No facts taken from the ${input.origin} text of visit ${input.visitId}: ${error instanceof Error ? error.message : error}`);
