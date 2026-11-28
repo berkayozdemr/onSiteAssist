@@ -2,7 +2,7 @@
  * Runs step 4 on one transcript file with the real Gemini model and prints what came out.
  * One model call per file.
  *
- *   pnpm --filter @onsite/server exec tsx --env-file-if-exists=../../.env ../../scripts/try-transcript.ts <transcript.json> [--note "voice note text"] [--out result.json]
+ *   pnpm --filter @onsite/server exec tsx --env-file-if-exists=../../.env scripts/try-transcript.ts <transcript.json> [--note "voice note text"] [--out result.json]
  *
  * With --note, the note is read in a second call as a new segment on top of the facts of the first call,
  * the way a voice note arrives after the pipeline has run.
@@ -13,11 +13,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { TranscriptSchema, type Fact } from "@onsite/shared";
 import { z } from "zod";
-import { loadConfig } from "../packages/server/src/config";
-import type { GeminiClient } from "../packages/server/src/partners/gemini";
-import { currentFacts, nextSegmentIndex, textSegment, understandTranscript, type TranscriptResult } from "../packages/server/src/pipeline/04-transcript";
-import type { RunContext } from "../packages/server/src/pipeline/types";
-import { meetingSegments } from "../packages/server/src/transcript/route";
+import { loadConfig } from "../src/config";
+import type { GeminiClient } from "../src/partners/gemini";
+import { currentFacts, nextSegmentIndex, textSegment, understandTranscript, type TranscriptResult } from "../src/pipeline/04-transcript";
+import type { RunContext } from "../src/pipeline/types";
+import { meetingSegments } from "../src/transcript/route";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
