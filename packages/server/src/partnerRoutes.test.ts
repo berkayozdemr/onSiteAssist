@@ -1,4 +1,5 @@
 import { HomeownerRequestViewSchema, NameplateCheckSchema, OutreachReplySchema, VoiceNoteReplySchema, type Fact } from "@onsite/shared";
+import { exampleChecklist } from "@onsite/shared/fixtures";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartnerRoutes } from "./partnerRoutes";
@@ -127,6 +128,83 @@ describe("homeowner loop", () => {
     expect(await t.store.listFacts(VISIT_ID)).toEqual([]);
   });
 
+  describe("a reply about an item", () => {
+    const radioItem = () => {
+      const item = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((candidate) => candidate.type === "Radio" && candidate.parts.length >= 2);
+      if (item?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+      return item;
+    };
+    const isAnswerPrompt = (request: { prompt: string }) => request.prompt.includes("Heard:");
+    const answerOf = async (t: ReturnType<typeof setup>, itemId: string) => (await t.store.latestAnswers(VISIT_ID)).find((answer) => answer.itemId === itemId);
+    /** A sent request for the item, with a model that picks the second option and finds no fact. */
+    const asked = async (item: ReturnType<typeof radioItem>, answer: unknown = { answered: true, options: [2], text: "" }) => {
+      const t = setup({
+        fetch: vonageAccepts,
+        gemini: (request) => (isAnswerPrompt(request) ? answer : request.prompt.includes("Message from the homeowner") ? { facts: [] } : { message: "Which one is it? Simply reply to this SMS." }),
+      });
+      await seedVisit(t.store);
+      const { request } = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: item.id, send: true })).json());
+      vi.mocked(startRun).mockClear();
+      return { t, request };
+    };
+    const sms = (t: ReturnType<typeof setup>, text: string) => t.post("/webhooks/vonage/inbound", { msisdn: "491701234567", to: "4915700000000", messageId: "in_1", text, type: "text" });
+
+    it("selects the option an SMS reply names, even when the reply gives no fact", async () => {
+      const item = radioItem();
+      const second = item.parts[1]!;
+      const { t, request } = await asked(item);
+      expect((await sms(t, "the second one")).status).toBe(200);
+
+      expect(await answerOf(t, item.id)).toMatchObject({
+        type: "Radio",
+        value: { partId: second.id, text: second.text },
+        status: "filled",
+        source: "human",
+        note: 'Answered by the homeowner by SMS: "the second one"',
+      });
+      // The model was told the words are the homeowner's, and saw the numbered options.
+      const prompt = t.gemini.requests.find(isAnswerPrompt)?.prompt ?? "";
+      expect(prompt).toContain("The homeowner wrote them");
+      expect(prompt).toContain(`2. ${second.text}`);
+      expect((await t.store.findOutreach({ requestId: request.requestId }))[0]?.status).toBe("answered");
+      expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "human_edit", itemId: item.id } }]);
+    });
+
+    it("selects the option for an answer typed on the upload page", async () => {
+      const item = radioItem();
+      const second = item.parts[1]!;
+      const { t, request } = await asked(item);
+      expect((await t.post(`/api/h/${request.token}/answer`, { text: "the second one" })).status).toBe(200);
+      expect(await answerOf(t, item.id)).toMatchObject({
+        value: { partId: second.id, text: second.text },
+        source: "human",
+        note: 'Answered by the homeowner by the upload page: "the second one"',
+      });
+    });
+
+    it("never replaces an answer the consultant set in the meantime", async () => {
+      const item = radioItem();
+      const first = item.parts[0]!;
+      const { t } = await asked(item);
+      await t.store.insert("answers", [
+        { visitId: VISIT_ID, itemId: item.id, version: 2, type: "Radio", value: { partId: first.id, text: first.text }, status: "filled", confidence: 1, evidenceFactIds: [], source: "human", note: null, runId: null, createdAt: "2026-11-28T16:00:00.000Z" },
+      ]);
+      await sms(t, "the second one");
+      expect(await answerOf(t, item.id)).toMatchObject({ version: 2, value: { partId: first.id } });
+      // The reply is still kept as evidence, and the run reads it.
+      expect(await t.store.listSegments(VISIT_ID)).toHaveLength(1);
+      expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "new_text", segmentIndexes: [0] } }]);
+    });
+
+    it("changes nothing when the reply does not answer the question", async () => {
+      const item = radioItem();
+      const { t } = await asked(item, { answered: false, options: [], text: "" });
+      await sms(t, "I will check tonight");
+      expect(await answerOf(t, item.id)).toBeUndefined();
+      expect(await t.store.listSegments(VISIT_ID)).toHaveLength(1);
+    });
+  });
+
   it("serves the upload page its question and stores the homeowner's photo for the slot", async () => {
     const t = setup({ fetch: vonageAccepts });
     const { imageItem, slot } = await seedVisit(t.store);
@@ -251,6 +329,96 @@ describe("voice", () => {
     const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note())).json());
     expect(reply.segmentIndex).toBe(1);
     expect(reply.facts[0]).toMatchObject({ value: "71", supersedes: "f_said" });
+  });
+
+  describe("spoken on an item", () => {
+    const radioItem = () => {
+      const item = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((candidate) => candidate.type === "Radio" && candidate.parts.length >= 2);
+      if (item?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+      return item;
+    };
+    const isAnswerPrompt = (request: { prompt: string }) => request.prompt.includes("Heard:");
+    const answerOf = async (t: ReturnType<typeof setup>, itemId: string) => (await t.store.latestAnswers(VISIT_ID)).find((answer) => answer.itemId === itemId);
+
+    it("selects the radio option the consultant said, even when the note gives no fact", async () => {
+      const item = radioItem();
+      const second = item.parts[1]!;
+      const t = setup({
+        fetch: speech("uh the second one I think"),
+        // No fact key fits this item, which is exactly the case that used to change nothing.
+        gemini: (request) => (isAnswerPrompt(request) ? { answered: true, options: [2], text: "" } : { facts: [] }),
+      });
+      await seedVisit(t.store);
+      const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", item.id))).json());
+
+      expect(reply.applied).toEqual({ itemId: item.id, answer: second.text });
+      expect(await answerOf(t, item.id)).toMatchObject({
+        type: "Radio",
+        value: { partId: second.id, text: second.text },
+        status: "filled",
+        source: "human",
+        version: 1,
+        note: 'Spoken by the consultant: "uh the second one I think"',
+      });
+      // The model saw the item and its numbered options.
+      const prompt = t.gemini.requests.find(isAnswerPrompt)?.prompt ?? "";
+      expect(prompt).toContain(item.title);
+      expect(prompt).toContain(`2. ${second.text}`);
+      // No new facts, so the run only refreshes flags and visibility for the spoken answer.
+      expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "human_edit", itemId: item.id } }]);
+    });
+
+    it("selects the option by its own wording when Gemini is not available", async () => {
+      const item = radioItem();
+      const first = item.parts[0]!;
+      const t = setup({ fetch: speech(`it is ${first.text.toLowerCase()}`) });
+      await seedVisit(t.store);
+      const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", item.id))).json());
+      expect(reply.applied).toEqual({ itemId: item.id, answer: first.text });
+      expect((await answerOf(t, item.id))?.value).toEqual({ partId: first.id, text: first.text });
+    });
+
+    it("writes a new version over an earlier answer and keeps the note's facts as evidence", async () => {
+      const item = radioItem();
+      const t = setup({
+        fetch: speech("door is 71 wide so the first option"),
+        gemini: (request) =>
+          isAnswerPrompt(request)
+            ? { answered: true, options: [1], text: "" }
+            : { facts: [{ key: "narrowest_passage_width_cm", value: "71", quote: "door is 71 wide", certainty: "measured", confidence: 0.9 }] },
+      });
+      await seedVisit(t.store);
+      await t.store.insert("answers", [
+        { visitId: VISIT_ID, itemId: item.id, version: 3, type: "Radio", value: null, status: "missing", confidence: 0, evidenceFactIds: [], source: "ai", note: null, runId: "r_1", createdAt: "2026-11-28T16:00:00.000Z" },
+      ]);
+      const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", item.id))).json());
+      expect(await answerOf(t, item.id)).toMatchObject({ version: 4, source: "human", status: "filled", evidenceFactIds: [reply.facts[0]!.factId] });
+      // With new facts the run reads the new segment, so other items the facts touch are filled too.
+      expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "new_text", segmentIndexes: [0] } }]);
+    });
+
+    it("changes nothing when the words do not answer the item, or name an option that does not exist", async () => {
+      const item = radioItem();
+      for (const answer of [{ answered: false, options: [], text: "" }, { answered: true, options: [99], text: "" }, { answered: true, options: [1, 2], text: "" }]) {
+        const t = setup({ fetch: speech("hang on let me check"), gemini: (request) => (isAnswerPrompt(request) ? answer : { facts: [] }) });
+        await seedVisit(t.store);
+        const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", item.id))).json());
+        expect(reply.applied).toBeNull();
+        expect(await answerOf(t, item.id)).toBeUndefined();
+        expect(await t.store.listSegments(VISIT_ID)).toHaveLength(1);
+      }
+    });
+
+    it("sets the text of a freetext item, cleaned up by the model", async () => {
+      const t = setup({
+        fetch: speech("born fifteenth of march nineteen sixty two"),
+        gemini: (request) => (isAnswerPrompt(request) ? { answered: true, options: [], text: "15 March 1962" } : { facts: [] }),
+      });
+      const { freetextItem } = await seedVisit(t.store);
+      const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/wav", freetextItem.id))).json());
+      expect(reply.applied).toEqual({ itemId: freetextItem.id, answer: "15 March 1962" });
+      expect(await answerOf(t, freetextItem.id)).toMatchObject({ type: "Freetext", value: { text: "15 March 1962" }, source: "human" });
+    });
   });
 
   it("refuses formats Gradium cannot read and recordings without speech", async () => {
