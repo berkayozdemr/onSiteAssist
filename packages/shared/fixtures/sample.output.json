@@ -970,35 +970,43 @@
   "photos": [
     {
       "photoId": "p_01",
-      "fileName": "IMG_0101.jpg"
+      "fileName": "IMG_0101.jpg",
+      "usable": true
     },
     {
       "photoId": "p_02",
-      "fileName": "IMG_0102.jpg"
+      "fileName": "IMG_0102.jpg",
+      "usable": true
     },
     {
       "photoId": "p_03",
-      "fileName": "IMG_0103.jpg"
+      "fileName": "IMG_0103.jpg",
+      "usable": true
     },
     {
       "photoId": "p_04",
-      "fileName": "IMG_0104.jpg"
+      "fileName": "IMG_0104.jpg",
+      "usable": true
     },
     {
       "photoId": "p_05",
-      "fileName": "IMG_0105.jpg"
+      "fileName": "IMG_0105.jpg",
+      "usable": true
     },
     {
       "photoId": "p_06",
-      "fileName": "IMG_0106.jpg"
+      "fileName": "IMG_0106.jpg",
+      "usable": false
     },
     {
       "photoId": "p_07",
-      "fileName": "IMG_0107.jpg"
+      "fileName": "IMG_0107.jpg",
+      "usable": true
     },
     {
       "photoId": "p_08",
-      "fileName": "IMG_0108.jpg"
+      "fileName": "IMG_0108.jpg",
+      "usable": true
     }
   ]
 }
