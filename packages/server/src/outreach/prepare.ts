@@ -82,31 +82,6 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
   const open = openWithoutDraft(visit.checklistJson, answers, await store.listOutreach(visitId)).slice(0, MAX_PREPARED_DRAFTS * MAX_BATCHES);
   if (open.length === 0) return 0;
 
-<<<<<<< HEAD
-  const written = new Map<number, string>();
-  try {
-    const { data } = await gemini.generateJson({
-      tier: "fast",
-      system: outreachBatchSystem + houseStyle(styleOf(deps.config)),
-      prompt: outreachBatchPrompt(
-        open.map(({ target }) => ({
-          kind: kindOf(target),
-          itemTitle: target.title,
-          itemDescription: target.description,
-          slotTitle: target.slot?.title ?? null,
-          slotDescription: target.slot?.description ?? null,
-          options: target.options,
-        })),
-      ),
-      schema: OutreachBatchReplySchema,
-      visitId,
-      step: "outreach",
-      thinkingBudget: 0,
-    });
-    for (const entry of data.messages) {
-      const message = usableMessage(entry.message);
-      if (message) written.set(entry.number - 1, message);
-=======
   let fromModel = 0;
   for (let from = 0; from < open.length; from += MAX_PREPARED_DRAFTS) {
     const batch = open.slice(from, from + MAX_PREPARED_DRAFTS);
@@ -114,7 +89,7 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
     try {
       const { data } = await gemini.generateJson({
         tier: "fast",
-        system: outreachBatchSystem,
+        system: outreachBatchSystem + houseStyle(styleOf(deps.config)),
         prompt: outreachBatchPrompt(
           batch.map(({ target }) => ({
             kind: kindOf(target),
@@ -136,19 +111,11 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
       }
     } catch (error) {
       console.warn(`Homeowner messages of visit ${visitId} were prepared with the fixed text: ${error instanceof Error ? error.message : error}`);
->>>>>>> origin/main
     }
     // Each batch is stored as soon as it is written, so the first messages are ready while the rest are still on their way.
-    await store.insert("outreach", batch.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target))));
+    await store.insert("outreach", batch.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target, deps.config.company.name))));
     fromModel += written.size;
   }
-<<<<<<< HEAD
-
-  const drafts = open.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target, deps.config.company.name)));
-  await store.insert("outreach", drafts);
-  log.info(`Prepared ${drafts.length} homeowner messages`, { event: "outreach_prepared", visitId, drafts: drafts.length, written: written.size });
-  return drafts.length;
-=======
   log.info(`Prepared ${open.length} homeowner messages`, { event: "outreach_prepared", visitId, drafts: open.length, written: fromModel });
   return open.length;
 }
@@ -157,5 +124,4 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
 export function clearPreparing(): void {
   preparing.clear();
   failedAt.clear();
->>>>>>> origin/main
 }
