@@ -51,6 +51,7 @@ const EnvSchema = z.object({
   VONAGE_SIGNATURE_SECRET: optional,
   VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
   OUTREACH_TTL_DAYS: numberOr(3),
+  HOMEOWNER_CONTACT: optional,
   VONAGE_WHATSAPP_FROM: optional,
   VONAGE_MESSAGES_URL: optional,
 
@@ -137,7 +138,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** How Vonage signs webhooks. Must match the account setting. md5hash is Vonage's default. */
       signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
     },
-    outreach: { ttlDays: e.OUTREACH_TTL_DAYS },
+    outreach: {
+      ttlDays: e.OUTREACH_TTL_DAYS,
+      /** How the homeowner can reach the company back: a phone number, an email address or both. Shown in every first message and on the homeowner page. */
+      contact: e.HOMEOWNER_CONTACT?.trim() || null,
+    },
     /**
      * WhatsApp through the Vonage Messages API. It uses the same key and secret as SMS. Without a sender number
      * WhatsApp is off and every request goes out by SMS, as before.

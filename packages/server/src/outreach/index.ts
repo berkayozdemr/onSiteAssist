@@ -140,14 +140,20 @@ export async function editDraft(deps: Deps, request: OutreachRequest, message: s
  * The first WhatsApp message. A question is asked and answered in the chat itself, so it goes out as it is.
  * Only a photo request carries a link: the one to the guided camera.
  */
-export function whatsAppOpening(text: string, kind: "photo" | "text", link: string): string {
-  return kind === "photo"
-    ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
-    : text;
+export function whatsAppOpening(text: string, kind: "photo" | "text", link: string, contact: string | null = null): string {
+  const body =
+    kind === "photo"
+      ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
+      : text;
+  return contact ? `${body}\n\n${contactLine(contact)}` : body;
 }
 
+/** One sentence that tells the homeowner how to reach the company. The contact comes from HOMEOWNER_CONTACT. */
+export const contactLine = (contact: string) => `Would you rather talk to us directly? You can reach us at ${contact}.`;
+
 /** The SMS fallback follows the same rule: the camera link for a photo, no link for a question. */
-const smsText = (text: string, kind: "photo" | "text", link: string) => (kind === "photo" ? `${text}\n${link}` : text);
+const smsText = (text: string, kind: "photo" | "text", link: string, contact: string | null) =>
+  `${kind === "photo" ? `${text}\n${link}` : text}${contact ? `\nContact: ${contact}` : ""}`;
 const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`;
 
 /**
@@ -169,7 +175,7 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
 
   if (whatsapp.enabled) {
     try {
-      const { messageId } = await whatsapp.sendText({ to: phone, text: whatsAppOpening(text, kindOf(target), link) });
+      const { messageId } = await whatsapp.sendText({ to: phone, text: whatsAppOpening(text, kindOf(target), link, deps.config.outreach.contact) });
       const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "whatsapp", chat: { photoAttempts: 0, botTurns: 0, lastProblem: null } };
       await store.insert("outreach", [sent]);
       log.info("Homeowner request sent by WhatsApp", { event: "outreach_sent", channel: "whatsapp", visitId: request.visitId });
@@ -181,7 +187,7 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   }
 
   try {
-    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, kindOf(target), link), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, kindOf(target), link, deps.config.outreach.contact), statusCallbackUrl: statusCallback(deps) });
     const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null };
     await store.insert("outreach", [sent]);
     log.info("Homeowner request sent by SMS", { event: "outreach_sent", channel: "sms", visitId: request.visitId });
@@ -222,6 +228,7 @@ export async function homeownerView(deps: Deps, token: string): Promise<Homeowne
     options: target.options,
     expiresAt: request.expiresAt,
     problem: request.chat?.lastProblem ?? null,
+    contact: deps.config.outreach.contact,
   };
 }
 
@@ -416,7 +423,7 @@ export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): 
     return { matched: true };
   }
   try {
-    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request)), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request), deps.config.outreach.contact), statusCallbackUrl: statusCallback(deps) });
     await store.insert("outreach", [{ ...request, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null }]);
     log.warn("WhatsApp could not deliver the message, sent by SMS instead", { event: "outreach_fallback", reason: "undeliverable", visitId: request.visitId });
     return { matched: true, fellBack: true };

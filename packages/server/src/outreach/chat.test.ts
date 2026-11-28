@@ -119,6 +119,28 @@ describe("sending", () => {
     expect((t.smsCalls()[0]!.init.body as URLSearchParams).get("text")).toContain(`/h/${request.token}`);
   });
 
+  it("tells the homeowner how to reach the company, by WhatsApp, by SMS and on the page", async () => {
+    const CONTACT = "+49 30 1234567 or service@example.com";
+    const t = setup({ env: { HOMEOWNER_CONTACT: CONTACT }, gemini: gemini({}) });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const { request } = await t.send({ itemId: imageItem.id, partId: slot.id });
+    expect(t.whatsAppTexts()[0]).toContain(`You can reach us at ${CONTACT}.`);
+    const view = HomeownerRequestViewSchema.parse(await (await t.app.request(`/api/h/${request.token}`)).json());
+    expect(view.contact).toBe(CONTACT);
+
+    const sms = setup({ env: { HOMEOWNER_CONTACT: CONTACT, VONAGE_WHATSAPP_FROM: "" }, gemini: gemini({}) });
+    const seeded = await seedVisit(sms.store);
+    await sms.send({ itemId: seeded.freetextItem.id });
+    expect((sms.smsCalls()[0]!.init.body as URLSearchParams).get("text")).toContain(`Contact: ${CONTACT}`);
+  });
+
+  it("leaves the contact line out when no contact is set", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { freetextItem } = await seedVisit(t.store);
+    await t.send({ itemId: freetextItem.id });
+    expect(t.whatsAppTexts()[0]).not.toContain("reach us");
+  });
+
   it("sends by SMS as before when WhatsApp is not set up", async () => {
     const t = setup({ env: { VONAGE_WHATSAPP_FROM: "" }, gemini: gemini({}) });
     const { freetextItem } = await seedVisit(t.store);

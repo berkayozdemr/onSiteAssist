@@ -229,6 +229,7 @@ export function HomeownerUpload() {
           {error}
         </p>
       )}
+      {view.contact && <ContactNote contact={view.contact} />}
     </section>
   );
 }
@@ -239,5 +240,23 @@ function Card({ title, children }: { title: string; children: string }) {
       <h1 className="text-lg font-semibold">{title}</h1>
       <p className="mt-2 text-zinc-600">{children}</p>
     </div>
+  );
+}
+
+/** How to reach the company. A lone phone number or email address becomes a link the phone can open. */
+function ContactNote({ contact }: { contact: string }) {
+  const href = /^[^\s@]+@[^\s@]+$/.test(contact) ? `mailto:${contact}` : /^\+?[\d\s()/-]{6,}$/.test(contact) ? `tel:${contact.replace(/[^\d+]/g, "")}` : null;
+  return (
+    <p className="px-1 text-center text-sm text-zinc-600">
+      Would you rather talk to us directly? You can reach us at{" "}
+      {href ? (
+        <a href={href} className="font-medium text-ink underline">
+          {contact}
+        </a>
+      ) : (
+        <span className="font-medium text-ink">{contact}</span>
+      )}
+      .
+    </p>
   );
 }
