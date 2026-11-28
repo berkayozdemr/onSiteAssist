@@ -3,7 +3,7 @@
  * in tests. It follows the same rules as the real tables: rows are only added, and reads pick the latest row.
  */
 import { answerKey } from "@onsite/shared";
-import { VISIT_TABLES, type ClickHouseStore, type OutreachLookup, type Tables } from "./clickhouse";
+import type { ClickHouseStore, OutreachLookup, Tables } from "./clickhouse";
 
 type Stored = { [T in keyof Tables]: Tables[T][] };
 
@@ -114,12 +114,6 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
         taken.set(d.integrationId, count);
         return count <= perIntegration;
       });
-    },
-    deleteVisit: async (visitId) => {
-      for (const table of VISIT_TABLES) {
-        const kept = (tables[table] as { visitId?: string | null }[]).filter((row) => row.visitId !== visitId);
-        (tables[table] as unknown[]).splice(0, Infinity, ...kept);
-      }
     },
     listSettingChanges: async (limit) => [...tables.settings].reverse().slice(0, limit),
   };
