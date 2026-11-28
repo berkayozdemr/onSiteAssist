@@ -9,7 +9,7 @@ import { startRun } from "../pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "../testing/fakes";
 import { clearChatMemory, MAX_BOT_TURNS } from "./chat";
 import { clearTranslations } from "./language";
-import { prepareDrafts } from "./prepare";
+import { clearPreparing, prepareDrafts, prepareDraftsSoon } from "./prepare";
 
 vi.mock("../pipeline/run", () => ({ startRun: vi.fn((_deps: unknown, request: { visitId: string }) => ({ visitId: request.visitId, runId: "r_test" })) }));
 const runRequests = () => vi.mocked(startRun).mock.calls.map(([, request]) => request);
@@ -96,6 +96,7 @@ const gemini =
 beforeEach(() => {
   vi.mocked(startRun).mockClear();
   clearChatMemory();
+  clearPreparing();
   clearTranslations();
 });
 
@@ -597,15 +598,52 @@ describe("messages written ahead", () => {
     expect(t.gemini.requests).toHaveLength(1);
   });
 
-  it("writes nothing ahead for a visit without a phone number, and uses the fixed text without Gemini", async () => {
-    const none = setup({ gemini: gemini({}) });
-    const seeded = await seedVisit(none.store, null);
-    expect(await prepareDrafts(none, VISIT_ID, [missing(seeded.freetextItem)])).toBe(0);
-    expect(none.gemini.requests).toHaveLength(0);
+  it("writes ahead for unsure and conflicting items too, and without a phone number", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { freetextItem, imageItem, slot } = await seedVisit(t.store, null);
+    expect(await prepareDrafts(t, VISIT_ID, [{ ...missing(freetextItem), status: "needs_human" } as Answer, { ...missing(imageItem, slot.id), status: "conflict" } as Answer])).toBe(2);
+    expect(await t.store.listOutreach(VISIT_ID)).toHaveLength(2);
+  });
 
+  it("uses the fixed text without Gemini", async () => {
     const t = setup();
     const { freetextItem } = await seedVisit(t.store);
     expect(await prepareDrafts(t, VISIT_ID, [missing(freetextItem)])).toBe(1);
     expect((await t.store.listOutreach(VISIT_ID))[0]!.message).toContain(freetextItem.title);
+  });
+
+  it("writes one message per item when two passes and the sheet come at the same time", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { freetextItem } = await seedVisit(t.store);
+    const [first, second, opened] = await Promise.all([
+      prepareDrafts(t, VISIT_ID, [missing(freetextItem)]),
+      prepareDrafts(t, VISIT_ID, [missing(freetextItem)]),
+      (async () => OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: freetextItem.id })).json()))(),
+    ]);
+    expect([first, second]).toEqual([1, 1]);
+    const drafts = await t.store.listOutreach(VISIT_ID);
+    expect(drafts).toHaveLength(1);
+    expect(opened.request.requestId).toBe(drafts[0]!.requestId);
+  });
+
+  it("writes a new message when the earlier draft has expired", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { freetextItem } = await seedVisit(t.store);
+    await prepareDrafts(t, VISIT_ID, [missing(freetextItem)]);
+    const [old] = await t.store.listOutreach(VISIT_ID);
+    await t.store.insert("outreach", [{ ...old!, expiresAt: new Date(Date.now() - 1000).toISOString() }]);
+    expect(await prepareDrafts(t, VISIT_ID, [missing(freetextItem)])).toBe(1);
+  });
+
+  it("prepares the messages on the side when a visit with open items is opened", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { freetextItem } = await seedVisit(t.store);
+    const visit = (await t.store.getVisit(VISIT_ID))!;
+    prepareDraftsSoon(t, visit, [missing(freetextItem)], []);
+    prepareDraftsSoon(t, visit, [missing(freetextItem)], []);
+    await vi.waitFor(async () => expect(await t.store.listOutreach(VISIT_ID)).toHaveLength(1));
+    // Nothing is started once every open item has its message.
+    prepareDraftsSoon(t, visit, [missing(freetextItem)], await t.store.listOutreach(VISIT_ID));
+    expect(t.gemini.requests.filter((request) => request.system === undefined || !request.system.includes("WhatsApp assistant"))).toHaveLength(1);
   });
 });

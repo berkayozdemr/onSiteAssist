@@ -29,6 +29,7 @@ import { feasibilityVerdict } from "../feasibility/verdict";
 import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
 import { measurementsOf } from "../measure/save";
+import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -64,6 +65,9 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     store.listFacts(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
+  // A visit whose open items have no homeowner message yet (it ran before messages were written ahead, or a
+  // draft has expired) gets them now, on the side, so they are ready by the time the consultant wants to ask.
+  prepareDraftsSoon(deps, visit, answers, outreach);
   // The same output the export route gives, with flags worked out again from the latest answers.
   let output: Output | null = null;
   if (answers.length > 0) {
