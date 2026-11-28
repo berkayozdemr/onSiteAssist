@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { checkSmsCode, getSession, requestSmsCode, signIn, SIGN_IN_REQUIRED_EVENT, type Session } from "../api";
+import { checkSmsCode, getSession, requestSmsCode, SESSION_CHANGED_EVENT, signIn, SIGN_IN_REQUIRED_EVENT, signOut, type Session } from "../api";
 import { Spinner } from "./Icon";
 
 type State = "checking" | "open" | "locked" | "unreachable";
@@ -18,6 +18,7 @@ const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-brand
  */
 export function AccessGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("checking");
+  const [required, setRequired] = useState(false);
   const [ways, setWays] = useState<Pick<Session, "smsLogin" | "codeLogin">>({ smsLogin: false, codeLogin: true });
   const [step, setStep] = useState<Step>("access-code");
   const [phone, setPhone] = useState("");
@@ -29,6 +30,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const check = () =>
     getSession()
       .then((session) => {
+        setRequired(session.required);
         setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
         setStep(session.smsLogin ? "phone" : "access-code");
         setState(session.signedIn ? "open" : "locked");
@@ -37,11 +39,18 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void check();
-    // A session can run out while the app is open. Any call that is turned away brings the form back.
-    const lock = () => setState("locked");
+    // A session can run out while the app is open, or the person signs out. Any call that is turned away
+    // brings the form back, on its first step.
+    const lock = () => void check();
     window.addEventListener(SIGN_IN_REQUIRED_EVENT, lock);
     return () => window.removeEventListener(SIGN_IN_REQUIRED_EVENT, lock);
   }, []);
+
+  // Tells the header whether to show "Sign out": only while signed in to an app that asks for a sign-in.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT, { detail: state === "open" && required }));
+    return () => void window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT, { detail: false }));
+  }, [state, required]);
 
   if (state === "open") return <>{children}</>;
 
@@ -158,5 +167,34 @@ export function AccessGate({ children }: { children: ReactNode }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** "Sign out" in the header. Hidden on the homeowner's page, on the sign-in form and when the app asks for no sign-in. */
+export function SignOutButton() {
+  const [shown, setShown] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const update = (event: Event) => setShown((event as CustomEvent<boolean>).detail === true);
+    window.addEventListener(SESSION_CHANGED_EVENT, update);
+    return () => window.removeEventListener(SESSION_CHANGED_EVENT, update);
+  }, []);
+
+  if (!shown) return null;
+
+  const leave = async () => {
+    if (busy) return;
+    setBusy(true);
+    // Even when the call fails (no network), the form comes back. The gate then asks the server what is true.
+    await signOut().catch(() => undefined);
+    setBusy(false);
+    window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
+  };
+
+  return (
+    <button type="button" onClick={() => void leave()} disabled={busy} className="ml-1 whitespace-nowrap rounded-full border border-zinc-300 px-3 py-1 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-ink disabled:opacity-60">
+      Sign out
+    </button>
   );
 }

@@ -49,6 +49,9 @@ export type Session = z.infer<typeof SessionSchema>;
 const ChallengeSchema = z.object({ challenge: z.string(), expiresInSeconds: z.number() });
 export const getSession = () => api("/api/auth/session", SessionSchema);
 export const signIn = (code: string) => api("/api/auth/login", SessionSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+export const signOut = () => api("/api/auth/logout", SessionSchema, { method: "POST" });
+/** AccessGate sends this when the sign-in state changes. `detail` is true when there is a session to sign out of. */
+export const SESSION_CHANGED_EVENT = "svc:session-changed";
 /** Sends a sign-in code by SMS. The reply is the same for a number that is not on the list. */
 export const requestSmsCode = (phone: string) =>
   api("/api/auth/sms/request", ChallengeSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
