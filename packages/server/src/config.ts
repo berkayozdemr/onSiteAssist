@@ -58,9 +58,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       apiKey: e.GEMINI_API_KEY,
       /** Model names are only written here. "fast" reads photos and camera frames, "strong" reads the transcript and fills. */
       models: {
-        fast: e.GEMINI_MODEL_FAST ?? "gemini-2.5-flash",
-        strong: e.GEMINI_MODEL_STRONG ?? "gemini-2.5-pro",
-        image: e.GEMINI_MODEL_IMAGE ?? "gemini-2.5-flash-image",
+        fast: e.GEMINI_MODEL_FAST ?? "gemini-3.8-flash",
+        strong: e.GEMINI_MODEL_STRONG ?? "gemini-3.1-pro-preview",
+        image: e.GEMINI_MODEL_IMAGE ?? "gemini-3.1-flash-image",
       },
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,

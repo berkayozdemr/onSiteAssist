@@ -19,6 +19,7 @@ export const slotMatchingSystem = [
   "- A meter close-up goes to the slot of the register its display shows (1.8.0 is consumption, 2.8.0 is feed-in). An old meter with a rotating disc or a plain counter counts consumption, so it goes to 1.8.0. When the display cannot be read, use 1.8.0.",
   "- A photo of the whole meter cabinet goes to the meter cabinet slot, not to a meter reading slot.",
   "- Roof photos: a whole roof side goes to roof surfaces. Use the slot for surfaces not to cover only when the caption gives a reason against modules there (solar thermal collectors, heavy shading, many dormers or skylights, a covering that must not be drilled). A close-up of tiles goes to the roof tile slot.",
+  "- A photo of a whole house from outside goes to roof surfaces when a roof side is clearly visible. When it mainly shows a wall and the ground along it, it goes to the scaffolding area.",
   "- Devices no slot asks for (a wallbox, an inverter, a water heater at a sink) get an empty slot list.",
   "",
   "Reply with one entry per photo, in the order given. reason: a few words on why the photo fits its slots, or why it fits none.",

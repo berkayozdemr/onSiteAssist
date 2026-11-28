@@ -61,7 +61,7 @@ describe("step 2: photo vision", () => {
       { a: await picture(1) },
     );
     const [result] = await analyzePhotos(ctx, [photo("a")]);
-    expect(PhotoRecordSchema.parse(result?.photo)).toMatchObject({ category: "meter_cabinet", model: "gemini-2.5-flash", readableText: [{ kind: "fuse_rating", text: "3 x 35 A" }] });
+    expect(PhotoRecordSchema.parse(result?.photo)).toMatchObject({ category: "meter_cabinet", model: "gemini-3.8-flash", readableText: [{ kind: "fuse_rating", text: "3 x 35 A" }] });
     expect(result?.facts).toHaveLength(1); // "35 A" is not a plain number, so that fact is dropped
     expect(FactSchema.parse(result?.facts[0])).toMatchObject({ key: "meter_cabinet_wooden_board", value: "yes", source: { type: "photo", photoId: "a" } });
     expect(calls[0]).toMatchObject({ tier: "fast", thinkingBudget: 0, step: "photo_vision", visitId: "v_1" });
@@ -86,7 +86,7 @@ describe("step 2: photo vision", () => {
     const { ctx, calls } = context((request) => (request.tier === "fast" ? reply({ categoryConfidence: 0.3, category: "other" }) : reply({ category: "wallbox" })), { a: await picture(2) });
     const [result] = await analyzePhotos(ctx, [photo("a")]);
     expect(calls.map((call) => call.tier)).toEqual(["fast", "strong"]);
-    expect(result?.photo).toMatchObject({ category: "wallbox", model: "gemini-2.5-pro" });
+    expect(result?.photo).toMatchObject({ category: "wallbox", model: "gemini-3.1-pro-preview" });
   });
 
   it("keeps going when one photo fails, and fails when all do", async () => {

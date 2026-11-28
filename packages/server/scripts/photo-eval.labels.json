@@ -89,7 +89,7 @@
   },
   "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg": {
    "n": 5,
-   "shows": "Oil boiler with tanks behind a wall",
+   "shows": "Floor-standing boiler with tanks behind a wall",
    "categories": [
     "heating_system"
    ],
@@ -793,7 +793,7 @@
   },
   "Gemini_Generated_Image_z587n9z587n9z587.jpeg": {
    "n": 48,
-   "shows": "Dark basement with closed service connection box",
+   "shows": "Dim basement with closed service connection box, still clearly visible",
    "categories": [
     "service_connection_box"
    ],
@@ -803,7 +803,7 @@
    "needsOneOf": [
     "service_box"
    ],
-   "poor": true
+   "poor": false
   }
  }
 }

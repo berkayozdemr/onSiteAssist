@@ -15,6 +15,9 @@ import type { PhotoCategory, PhotoRecord, PhotoSlot } from "@onsite/shared";
 import { SlotMatchingReplySchema, slotMatchingPrompt, slotMatchingSystem, type SlotMatchingReply } from "../prompts/03-slot-matching";
 import type { RunContext, SlotAssignment, SlotMatching } from "./types";
 
+/** Thinking tokens for the one matching call. Enough to weigh 50 photos against 20 slots, small enough to answer in seconds. */
+const MATCHING_THINKING_BUDGET = 2048;
+
 type Proposal = { photoId: string; slotIds: string[]; reason: string | null };
 
 // ---------------------------------------------------------------------------------------------------------
@@ -185,6 +188,7 @@ export async function matchPhotosToSlots(ctx: RunContext, input: { slots: PhotoS
       schema: SlotMatchingReplySchema,
       visitId: ctx.visitId,
       step: "slot_matching",
+      thinkingBudget: MATCHING_THINKING_BUDGET,
     });
     proposals = proposalsFromReply(data, photoIdByShort, slotIdByShort);
   } catch (error) {
