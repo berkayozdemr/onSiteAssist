@@ -1,0 +1,40 @@
+{
+  "displayName": "Site Visit Copilot: service is down",
+  "combiner": "OR",
+  "enabled": true,
+  "severity": "CRITICAL",
+  "conditions": [
+    {
+      "displayName": "Health check fails from more than one region for 5 minutes",
+      "conditionThreshold": {
+        "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"__CHECK_ID__\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_NEXT_OLDER",
+            "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+            "groupByFields": [
+              "resource.label.host"
+            ]
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "300s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "__CHANNEL__"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "`/api/health` does not answer, or it reports that ClickHouse cannot be reached. Open __URL__/api/health. If the page loads and `clickhouseReachable` is false, check the ClickHouse Cloud service (it may be idle or stopped). If nothing loads, check the Cloud Run service and its latest revision."
+  }
+}

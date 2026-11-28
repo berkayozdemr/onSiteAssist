@@ -6,6 +6,7 @@ import { CameraHintCodeSchema, OutreachBodySchema, type HomeownerRequestView, ty
 import type { Context, Handler } from "hono";
 import { z } from "zod";
 import { HttpError } from "./errors";
+import { log } from "./log";
 import {
   draftOutreach,
   editDraft,
@@ -109,7 +110,7 @@ export function createPartnerRoutes(deps: Deps) {
     vonageInbound: guarded(async (c) => {
       const sms = partners.vonage.parseInbound(await webhookParams(c), c.req.raw.headers);
       if (!sms) return c.json({ error: "rejected", message: "Missing fields or a wrong signature." }, 401);
-      await handleInboundSms(deps, sms).catch((error) => console.error("Inbound SMS could not be handled:", error));
+      await handleInboundSms(deps, sms).catch((error) => log.error("Inbound SMS could not be handled", { event: "webhook_failed", webhook: "vonage_inbound", error }));
       return c.body(null, 200);
     }),
 
@@ -117,7 +118,7 @@ export function createPartnerRoutes(deps: Deps) {
     vonageStatus: guarded(async (c) => {
       const status = partners.vonage.parseStatus(await webhookParams(c), c.req.raw.headers);
       if (!status) return c.json({ error: "rejected", message: "Missing fields or a wrong signature." }, 401);
-      await handleSmsStatus(deps, status).catch((error) => console.error("SMS status could not be handled:", error));
+      await handleSmsStatus(deps, status).catch((error) => log.error("SMS status could not be handled", { event: "webhook_failed", webhook: "vonage_status", error }));
       return c.body(null, 200);
     }),
 

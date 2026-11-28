@@ -1,0 +1,37 @@
+{
+  "displayName": "Site Visit Copilot: pipeline run failed",
+  "combiner": "OR",
+  "enabled": true,
+  "severity": "ERROR",
+  "conditions": [
+    {
+      "displayName": "A pipeline run failed",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/svc_runs\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"__SERVICE__\" AND metric.label.outcome=\"run_failed\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "__CHANNEL__"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "A pipeline run ended with run_failed. The consultant sees a failed run and can start it again, since every step is safe to repeat. Filter the logs on `jsonPayload.event=\"run_failed\"`; the line carries the visit, the run, the step and the stack trace.\n\nService: __URL__\nOps page: __URL__/ops\nRunbook: docs/runbook.md in the repository."
+  }
+}

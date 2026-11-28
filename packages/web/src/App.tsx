@@ -3,6 +3,7 @@ import { Camera } from "./pages/Camera";
 import { Checklist } from "./pages/Checklist";
 import { EvalDashboard } from "./pages/EvalDashboard";
 import { HomeownerUpload } from "./pages/HomeownerUpload";
+import { Ops } from "./pages/Ops";
 import { VisitList } from "./pages/VisitList";
 
 /** The frame around every page, and the routes. */
@@ -16,9 +17,14 @@ export function App() {
             <span>Site Visit Copilot</span>
             <span className="font-normal text-zinc-500">for Reonic</span>
           </Link>
-          <Link to="/eval" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
-            Evals
-          </Link>
+          <nav className="flex items-center">
+            <Link to="/eval" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
+              Evals
+            </Link>
+            <Link to="/ops" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
+              Ops
+            </Link>
+          </nav>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 pt-3">
@@ -28,6 +34,7 @@ export function App() {
           <Route path="/visits/:visitId/camera/:itemId/:partId" element={<Camera />} />
           <Route path="/h/:token" element={<HomeownerUpload />} />
           <Route path="/eval" element={<EvalDashboard />} />
+          <Route path="/ops" element={<Ops />} />
         </Routes>
       </main>
     </div>

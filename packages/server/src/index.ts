@@ -8,31 +8,30 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
-import { logger } from "hono/logger";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
-import { NotImplementedError } from "./errors";
+import { errorHandler, requestLogging } from "./httpLog";
+import { bridgeConsole, configureLogging, log, type Severity } from "./log";
+import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
+import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
+configureLogging({ json: config.log.format === "json", minSeverity: config.log.level.toUpperCase() as Severity, projectId: config.storage.projectId });
+bridgeConsole();
 const partners = createPartners(config);
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 
 export const app = new Hono();
-app.use(logger());
-
-app.onError((error, c) => {
-  if (error instanceof NotImplementedError) return c.json({ error: "not_implemented", message: error.message }, 501);
-  console.error(error);
-  return c.json({ error: "internal_error", message: "Something went wrong." }, 500);
-});
+app.use(requestLogging());
+app.onError(errorHandler);
 
 const todo = (owner: string): Handler => (c) =>
   c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
@@ -77,6 +76,9 @@ app.on(["GET", "POST"], "/webhooks/vonage/status", partnerRoutes.vonageStatus);
 app.get("/api/rule-sources", partnerRoutes.ruleSources);
 app.post("/api/visits/:id/nameplate-check", partnerRoutes.nameplateCheck);
 
+// --- ops: runs, failures, step timings, tokens and cost
+app.get("/api/ops/summary", opsSummaryRoute({ config, partners }));
+
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));
 app.get("/api/eval/runs", todo("test visits"));
@@ -97,6 +99,22 @@ if (existsSync(webDist)) {
   app.get("*", serveStatic({ root: webDist, path: "index.html", onFound: (_path, c) => c.header("Cache-Control", "no-cache") }));
 }
 
-serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
-  console.log(`Site Visit Copilot server on http://localhost:${info.port}`);
+const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
+  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, partners: configuredPartners(config) });
 });
+
+// A promise nobody caught is a bug, but not a reason to drop the runs that are in progress.
+process.on("unhandledRejection", (reason) => log.error("Unhandled promise rejection", { event: "unhandled_rejection", error: reason }));
+process.on("uncaughtException", (error) => {
+  log.critical("Uncaught exception, the server stops", { event: "uncaught_exception", error });
+  process.exit(1);
+});
+// Cloud Run sends SIGTERM about ten seconds before it stops a copy. Open requests may finish, new ones go elsewhere.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    const runs = activeRunCount();
+    (runs > 0 ? log.warn : log.info)(`${signal} received, shutting down`, { event: "shutdown", signal, activeRuns: runs });
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}
