@@ -19,7 +19,7 @@ import {
   type ProgressEvent,
   type TranscriptSegment,
 } from "@onsite/shared";
-import type { Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
+import type { SettingRow, Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
 
 export type Row = Record<string, unknown>;
 
@@ -145,6 +145,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
   users: (u) => ({ phone: u.phone, name: u.name, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
+  settings: (s) => ({ key: s.key, value: s.value, updated_by: s.updatedBy, updated_at: s.updatedAt }),
 };
 
 export const fromRow = {
@@ -255,4 +256,5 @@ export const fromRow = {
     updatedBy: strOrNull(r.updated_by),
     updatedAt: isoTime(r.updated_at),
   }),
+  setting: (r: Row): SettingRow => ({ key: str(r.key), value: str(r.value), updatedBy: strOrNull(r.updated_by), updatedAt: isoTime(r.updated_at) }),
 };

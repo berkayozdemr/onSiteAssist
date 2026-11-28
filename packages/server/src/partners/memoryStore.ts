@@ -21,6 +21,7 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     llm_calls: [],
     web_lookups: [],
     users: [],
+    settings: [],
   };
   const webLookupTimes = new WeakMap<object, string>();
 
@@ -95,5 +96,6 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
       return row ? { ...row, at: webLookupTimes.get(row) ?? new Date().toISOString() } : null;
     },
     listUsers: async () => latestBy(tables.users, (u) => u.phone),
+    listSettings: async () => latestBy(tables.settings, (s) => s.key),
   };
 }

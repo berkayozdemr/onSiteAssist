@@ -66,13 +66,13 @@ export function createUserDirectory(options: { store?: Pick<ClickHouseStore, "li
       const digits = normalizePhone(phone);
       return validPhone(digits) ? resolve(digits, (await stored()).get(digits)) : null;
     },
-    /** Admins first, then by name and number. */
+    /** Admins first, then by name, then the ones without a name by number. */
     list: async (): Promise<KnownUser[]> => {
       const rows = await stored();
       return [...new Set([...admins, ...rows.keys(), ...installers])]
         .map((phone) => resolve(phone, rows.get(phone)))
         .filter((user): user is KnownUser => user !== null)
-        .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin") || (a.name ?? "~").localeCompare(b.name ?? "~") || a.phone.localeCompare(b.phone));
+        .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin") || Number(a.name === null) - Number(b.name === null) || (a.name ?? "").localeCompare(b.name ?? "") || a.phone.localeCompare(b.phone));
     },
     save: (user: { phone: string; name: string | null; role: Role }, by: string) =>
       write({ phone: user.phone, name: user.name, role: user.role, removed: false, updatedBy: by, updatedAt: new Date(now()).toISOString() }),

@@ -191,6 +191,18 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.users
 ENGINE = MergeTree
 ORDER BY (phone, updated_at);
 
+-- Settings an admin can change in the app (settings.ts), for example the homeowner contact line. Rows are only
+-- added: the newest row of a key counts. The server also creates this table itself when it starts.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.settings
+(
+    key        String,                                      -- homeownerContact
+    value      String,
+    updated_by Nullable(String),
+    updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (key, updated_at);
+
 -- One row per Gemini call: tokens and cost per visit and per step.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls
 (

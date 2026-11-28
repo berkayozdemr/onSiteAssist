@@ -22,6 +22,7 @@ import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
 import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
+import { createSettingsRoutes } from "./settings";
 import { createUserDirectory, createUserRoutes } from "./users";
 import { createVisitRoutes } from "./visits/routes";
 
@@ -53,8 +54,9 @@ const auth = createAuth({
   secureCookie: config.isProduction,
 });
 const userRoutes = createUserRoutes({ users, identify: auth.identify });
+const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify });
 app.use("/api/*", auth.guard);
-// Only admins: the ops numbers, the test visits and the user list. Installers and consultants get 403.
+// Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
 app.post("/api/auth/login", auth.login);
 app.post("/api/auth/sms/request", auth.requestCode);
@@ -114,6 +116,8 @@ app.get("/api/ops/summary", opsSummaryRoute({ config, partners }));
 app.get("/api/admin/users", userRoutes.list);
 app.put("/api/admin/users", userRoutes.save);
 app.delete("/api/admin/users/:phone", userRoutes.remove);
+app.get("/api/admin/settings", settingsRoutes.get);
+app.put("/api/admin/settings", settingsRoutes.save);
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));

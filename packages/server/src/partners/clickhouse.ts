@@ -35,6 +35,9 @@ export type WebLookupRow = { cacheKey: string; query: string; resultsJson: strin
 /** One change to a person who may sign in. The newest row of a phone number counts. `phone` is digits only, with country code. */
 export type UserRow = { phone: string; name: string | null; role: Role; removed: boolean; updatedBy: string | null; updatedAt: string };
 
+/** One saved value of a setting an admin can change (settings.ts). The newest row of a key counts. */
+export type SettingRow = { key: string; value: string; updatedBy: string | null; updatedAt: string };
+
 /** Table name to the row type written to it. */
 export type Tables = {
   visits: VisitRow;
@@ -49,6 +52,7 @@ export type Tables = {
   llm_calls: GeminiUsage & { runId: string | null };
   web_lookups: WebLookupRow;
   users: UserRow;
+  settings: SettingRow;
 };
 
 /** How to find homeowner requests. Exactly one field is used, the first that is set. */
@@ -91,6 +95,8 @@ export interface ClickHouseStore {
   getWebLookup(cacheKey: string): Promise<(WebLookupRow & { at: string }) | null>;
   /** The newest row of every phone number, removed ones included. See users.ts. */
   listUsers(): Promise<UserRow[]>;
+  /** The newest row of every setting. See settings.ts. */
+  listSettings(): Promise<SettingRow[]>;
 }
 
 export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseStore {
@@ -128,6 +134,9 @@ const NEWER_COLUMNS = [
   `CREATE TABLE IF NOT EXISTS users
    (phone String, name Nullable(String), role LowCardinality(String), removed Bool DEFAULT false, updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
    ENGINE = MergeTree ORDER BY (phone, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS settings
+   (key String, value String, updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
+   ENGINE = MergeTree ORDER BY (key, updated_at)`,
 ];
 
 /** Exported for tests, which pass a fake client. */
@@ -255,5 +264,6 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
     },
 
     listUsers: async () => (await rows("SELECT * FROM users ORDER BY updated_at DESC LIMIT 1 BY phone")).map(fromRow.user),
+    listSettings: async () => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT 1 BY key")).map(fromRow.setting),
   };
 }
