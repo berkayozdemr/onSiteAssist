@@ -308,11 +308,6 @@
         ]
       }
     },
-    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
-      "type": "Radio",
-      "title": "Is there a solar thermal system?",
-      "status": "missing"
-    },
     "4a8e978c-35ba-49ef-b311-dc0b423a03d7": {
       "type": "Image",
       "title": "Photos of the solar thermal system",
@@ -743,6 +738,10 @@
     {
       "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
       "title": "Meter cabinet replacement"
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "title": "Is there a solar thermal system?"
     },
     {
       "itemId": "aeea755f-d220-41f8-9175-f22d35fbc349",

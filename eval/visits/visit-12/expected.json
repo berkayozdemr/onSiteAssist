@@ -719,7 +719,8 @@
       }
     ],
     "optional": [
-      "tight_access"
+      "tight_access",
+      "old_meter_cabinet"
     ],
     "forbidden": [
       {

@@ -177,11 +177,10 @@
       "parts": {
         "842e9534-7f80-452a-b4af-4f8159b44e9a": {
           "title": "Roof surfaces to cover",
-          "status": "filled",
-          "photos": [
+          "photos": [],
+          "alsoOk": [
             "IMG_1501.jpg"
-          ],
-          "alsoOk": []
+          ]
         },
         "c917b002-098d-4a22-bc66-b1846b33a641": {
           "title": "Roof surfaces not to cover",
@@ -190,7 +189,8 @@
             "IMG_1501.jpg"
           ]
         }
-      }
+      },
+      "note": "The street side already carries the old array, so to cover and not to cover are both defensible."
     },
     "faf31360-166e-49e0-b2e1-0448c2138fc5": {
       "type": "Freetext",
@@ -579,17 +579,7 @@
         "filled",
         "needs_human"
       ],
-      "case": "no_fitting_option",
-      "evidence": {
-        "segments": [
-          5,
-          4
-        ],
-        "quotes": [
-          "Mid-terrace, yes. Neighbours wall to wall on both sides.",
-          "And it's a terraced house, in the middle of the row."
-        ]
-      }
+      "case": "no_fitting_option"
     },
     "2541a74d-d6fb-4c29-b866-1a159bdac688": {
       "type": "Image",

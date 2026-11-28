@@ -126,7 +126,7 @@ VISIT = dict(
     unsorted=["IMG_1310.jpg"],
     flags=dict(
         required=[dict(rule="existing_wallbox", level="info", ev=dict(photos=["IMG_1310.jpg"], segs=["prod2"]), case="existing_wallbox")],
-        optional=[],
+        optional=["old_meter_cabinet"],
         forbidden=[
             ("possible_asbestos", "neighbours_roof"),
             ("existing_pv_or_solar_thermal", "neighbours_pv"),

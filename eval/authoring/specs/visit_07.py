@@ -81,7 +81,7 @@ VISIT = dict(
     },
     notScored=["Property type", "Roof pitch"],
     slots={
-        "Roof surfaces to cover": dict(status="filled", photos=["IMG_7002.jpg"], alsoOk=["IMG_7005.jpg"]),
+        "Roof surfaces to cover": dict(status=None, alsoOk=["IMG_7002.jpg", "IMG_7005.jpg"], note="The collectors sit on this roof face, so to cover and not to cover are both defensible."),
         "Roof surfaces not to cover": dict(status=None, alsoOk=["IMG_7005.jpg", "IMG_7002.jpg"]),
         "Roof tile": dict(status=None, alsoOk=["IMG_7005.jpg"]),
         "Scaffolding area on every side of the house that needs it": dict(status=None, alsoOk=["IMG_7002.jpg", "IMG_7014.jpg"]),
@@ -99,7 +99,7 @@ VISIT = dict(
             dict(rule="existing_pv_or_solar_thermal", level="info", ev=dict(photos=["IMG_7005.jpg", "IMG_7002.jpg"]), case="solar_thermal_conflict"),
             dict(rule="tight_access", level="medium", ev=dict(photos=["IMG_7017.jpg"]), case="steep_stairs_photo_only"),
         ],
-        optional=["no_hot_water_tank", "heat_pump_near_neighbours"],
-        forbidden=[("possible_asbestos", None), ("old_meter_cabinet", None)],
+        optional=["no_hot_water_tank", "heat_pump_near_neighbours", "old_meter_cabinet"],
+        forbidden=[("possible_asbestos", None)],
     ),
 )

@@ -84,7 +84,7 @@ VISIT = dict(
     },
     notScored=["Is there a solar thermal system?", "Details of the existing system (kWp, inverter type, year installed)", "Roof pitch"],
     slots={
-        "Roof surfaces to cover": dict(status="filled", photos=["IMG_6001.jpg"], alsoOk=["IMG_6004.jpg", "IMG_6022.jpg"]),
+        "Roof surfaces to cover": dict(status=None, alsoOk=["IMG_6001.jpg", "IMG_6004.jpg", "IMG_6022.jpg"], note="The roof already carries a PV array, so to cover and not to cover are both defensible."),
         "Roof surfaces not to cover": dict(status=None, alsoOk=["IMG_6004.jpg", "IMG_6001.jpg"]),
         "Roof tile": dict(status="filled", photos=["IMG_6022.jpg"], alsoOk=["IMG_6004.jpg"]),
         "Scaffolding area on every side of the house that needs it": dict(status=None, alsoOk=["IMG_6001.jpg", "IMG_6019.jpg"]),

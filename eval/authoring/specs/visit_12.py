@@ -106,7 +106,7 @@ VISIT = dict(
             dict(rule="heat_pump_near_neighbours", level="medium", ev=dict(segs=["dist", "distnote"]), case="vague_distance"),
             dict(rule="weak_main_fuse", level="medium", ev=dict(segs=["fuse"]), case="vague_fuse"),
         ],
-        optional=["tight_access"],
+        optional=["tight_access", "old_meter_cabinet"],
         forbidden=[("no_hot_water_tank", None), ("existing_pv_or_solar_thermal", None)],
     ),
 )

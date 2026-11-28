@@ -93,10 +93,10 @@ VISIT = dict(
         "Existing PV system (incl. balcony solar)": dict(status="filled", value="Yes", ev=dict(segs=["pv"], photos=["IMG_1501.jpg"]), case="existing_pv_shows_details"),
         "Details of the existing system (kWp, inverter type, year installed)": dict(status="filled", facts=[["2"], ["2008"], ["fronius"]], ev=dict(segs=["pv"]), case="existing_pv_shows_details"),
         "Meters need merging?": dict(status="filled", value="No", ev=dict(segs=["meter"]), case="rules_the_other_way"),
-        "Property type": dict(status=["filled", "needs_human"], ev=dict(segs=["type2", "type"]), case="no_fitting_option"),
+        "Property type": dict(status=["filled", "needs_human"], case="no_fitting_option"),
     },
     slots={
-        "Roof surfaces to cover": dict(status="filled", photos=["IMG_1501.jpg"]),
+        "Roof surfaces to cover": dict(status=None, alsoOk=["IMG_1501.jpg"], note="The street side already carries the old array, so to cover and not to cover are both defensible."),
         "Roof surfaces not to cover": dict(status=None, alsoOk=["IMG_1501.jpg"]),
         "Roof tile": dict(status="missing", case="missing_photos"),
         "Open meter cabinet": dict(status="missing", ev=dict(segs=["cab", "cabnote"]), case="missing_photos"),

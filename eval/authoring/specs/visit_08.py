@@ -123,7 +123,7 @@ VISIT = dict(
     },
     flags=dict(
         required=[dict(rule="tight_access", level="medium", ev=dict(segs=["door2", "doornote"]), case="measurement_corrected")],
-        optional=[],
+        optional=["old_meter_cabinet"],
         forbidden=[("no_hot_water_tank", "heat_pump_flip_flop"), ("heat_pump_near_neighbours", None), ("existing_pv_or_solar_thermal", None)],
     ),
 )

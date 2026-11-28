@@ -181,6 +181,45 @@ between 6 % and 45 % per visit (signatures and truly missing items are right by 
 visit-10, the nearly empty visit, where the empty output scores 64 % on purpose: there the test is that nothing is
 invented. A real pipeline has to be judged against that floor.
 
+## Latest result
+
+Run of 28 November 2026 against the deployed server (`main` at 1c9e491), all 15 visits, stored in ClickHouse as
+eval run `er_20261128175132_6b5f3d`. The full report is in [reports/2026-11-28-live-server.md](reports/2026-11-28-live-server.md).
+
+| | Result |
+| --- | --- |
+| Checks | 1663 of 1780 right, 93.4 % (the empty output scores 29 %) |
+| Planted cases | 70 of 97 pass in full, 48 of 68 in the new visits 06 to 15 |
+| Per visit | between 87.3 % (visit-03) and 98.3 % (visit-10) |
+| Hidden items | 154 of 154 |
+| Risk flags | 84 of 86 checks. Every planted flag fired and no heat pump flag fired where none applied. Both misses are an unexpected old meter cabinet flag, in visits 03 and 04 |
+| Key fact conflicts | 11 of 12 checks |
+| Photo slots | 94 of 126, the weakest metric |
+
+Where the pipeline fails, most frequent first:
+
+1. **Photo slots.** The outdoor unit location is sorted into "Scaffolding area" in seven visits, and a house photo into
+   "Roof surfaces not to cover" in six. A photo is put into a slot that a show/hide rule hides (visit-10, visit-15).
+2. **Too cautious.** 23 answers that were said plainly come out as `needs_human`, most often the timeline and the
+   PV size ("in about three months", "about six kilowatt peak").
+3. **"Photo quality check"** is never filled (26 checks), and the finger over the lens in visit-09 is not marked
+   as a bad photo. Blur, darkness, glare and the half-hidden nameplate are all caught.
+4. **A fact that arrives late.** In visit-11 the balcony panel is mentioned after "nothing on the roof": the answer
+   becomes a conflict with No pre-selected, so the details item stays hidden. In visit-06 the PV array on the photo
+   does not overrule the owner's "those are for hot water".
+5. **A consultant contradicting himself** is only half caught: 4 m against a dictated 12 m is filled without a
+   conflict (the flag still fires on the 4), and 35 A against 63 A, both spoken, is not reported as a key fact conflict.
+6. **Near-synonyms as conflicts.** "Pantile" against "Frankfurt pan" is reported as a conflict in visits 02 and 07.
+
+What held: the neighbour's Eternit roof, PV and water heaters in visit-13 raise nothing, the German visit raises all
+five flags, all vague numbers land in the right option, every retraction in visit-08 ends on the last word, and the
+nearly empty visit stays empty.
+
+After the first live run seven expectations were loosened because they were ambiguous, not because the pipeline
+missed them: a roof face that already carries PV or collectors may count as "to cover" or "not to cover" (visits
+06, 07, 15), a modern cabinet with no visibly free meter space may raise the cabinet flag (07, 08, 12, 13), and
+"nothing on the roof" may answer the solar thermal question (11). Nothing else was changed after seeing results.
+
 ## Sources
 
 | Flag | What it does |

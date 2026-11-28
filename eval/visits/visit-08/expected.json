@@ -750,7 +750,9 @@
         "case": "measurement_corrected"
       }
     ],
-    "optional": [],
+    "optional": [
+      "old_meter_cabinet"
+    ],
     "forbidden": [
       {
         "ruleId": "no_hot_water_tank",

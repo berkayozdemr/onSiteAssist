@@ -171,11 +171,9 @@
       "parts": {
         "842e9534-7f80-452a-b4af-4f8159b44e9a": {
           "title": "Roof surfaces to cover",
-          "status": "filled",
-          "photos": [
-            "IMG_7002.jpg"
-          ],
+          "photos": [],
           "alsoOk": [
+            "IMG_7002.jpg",
             "IMG_7005.jpg"
           ]
         },
@@ -187,7 +185,8 @@
             "IMG_7002.jpg"
           ]
         }
-      }
+      },
+      "note": "The collectors sit on this roof face, so to cover and not to cover are both defensible."
     },
     "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
       "type": "Radio",
@@ -676,14 +675,12 @@
     ],
     "optional": [
       "no_hot_water_tank",
-      "heat_pump_near_neighbours"
+      "heat_pump_near_neighbours",
+      "old_meter_cabinet"
     ],
     "forbidden": [
       {
         "ruleId": "possible_asbestos"
-      },
-      {
-        "ruleId": "old_meter_cabinet"
       }
     ]
   },

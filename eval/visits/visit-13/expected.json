@@ -643,7 +643,9 @@
         "case": "existing_wallbox"
       }
     ],
-    "optional": [],
+    "optional": [
+      "old_meter_cabinet"
+    ],
     "forbidden": [
       {
         "ruleId": "possible_asbestos",
