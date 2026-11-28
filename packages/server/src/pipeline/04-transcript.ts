@@ -15,6 +15,7 @@ import {
   FactKeySchema,
   isValidFactValue,
   newId,
+  type Certainty,
   type Fact,
   type FactKey,
   type FactKeySpec,
@@ -127,7 +128,7 @@ export function interpretTranscriptReply(input: {
         visitId,
         key: key.data,
         value,
-        confidence: clamp01(raw.confidence),
+        confidence: Math.min(clamp01(raw.confidence), MAX_CONFIDENCE[raw.certainty]),
         source: {
           type: "transcript",
           segmentIndex: segment.segmentIndex,
@@ -206,6 +207,12 @@ function cleanValue(key: FactKey, value: string): string {
   if (spec.kind === "number") return trimmed.replace(",", ".");
   return trimmed;
 }
+
+/**
+ * The highest confidence a spoken fact can have, by how sure the speaker was. The model tends to answer 1 for
+ * everything, so code caps it: a guess ("I think", "about") must never look as solid as a measurement.
+ */
+const MAX_CONFIDENCE: Record<Certainty, number> = { measured: 1, stated: 0.9, guessed: 0.6 };
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5);
 

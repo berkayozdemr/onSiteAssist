@@ -139,6 +139,16 @@ describe("interpretTranscriptReply", () => {
     expect(result.dropped[0]?.reason).toBe("quote_not_found");
   });
 
+  it("caps confidence by how sure the speaker was", () => {
+    const result = interpret([
+      fact({ confidence: 1 }),
+      fact({ ref: "t2", key: "tile_type", value: "beaver_tail", segmentIndex: 3, quote: "beaver tails, I think", certainty: "guessed", confidence: 1 }),
+      fact({ ref: "t3", key: "narrowest_passage_width_cm", value: "72", segmentIndex: 2, quote: "Seventy-two wide", certainty: "measured", confidence: 7 }),
+      fact({ ref: "t4", key: "pv_planned", quote: "And PV too.", confidence: 0.4 }),
+    ]);
+    expect(result.facts.map((f) => f.confidence)).toEqual([0.9, 0.6, 1, 0.4]);
+  });
+
   it("writes numbers and enums the way the vocabulary wants them", () => {
     const result = interpret([
       fact({ key: "narrowest_passage_width_cm", value: " 72,5 ", segmentIndex: 2, quote: "Seventy-two wide" }),
