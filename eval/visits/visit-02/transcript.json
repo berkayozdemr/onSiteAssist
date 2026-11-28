@@ -1,0 +1,470 @@
+{
+  "meetingName": "First appointment - old farmhouse, PV and heat pump",
+  "segments": [
+    {
+      "timeSeconds": 3.04,
+      "speaker": "Speaker 1",
+      "text": "You found it. Most people drive past twice."
+    },
+    {
+      "timeSeconds": 7.16,
+      "speaker": "Speaker 2",
+      "text": "The sat nav wanted me to go through the field, yes. Miriam Vogt, from Sonnwerk. Good morning."
+    },
+    {
+      "timeSeconds": 12.98,
+      "speaker": "Speaker 1",
+      "text": "Aumüller. Come in, mind the step, the floor's not level anywhere in this house."
+    },
+    {
+      "timeSeconds": 18.25,
+      "speaker": "Speaker 2",
+      "text": "It's a beautiful house though. How old is it?"
+    },
+    {
+      "timeSeconds": 22.95,
+      "speaker": "Speaker 1",
+      "text": "Eighteen ninety, roughly. My great-grandfather built it. Timber frame, all of it, you saw the front."
+    },
+    {
+      "timeSeconds": 28.57,
+      "speaker": "Speaker 2",
+      "text": "I did. Proper half-timbered facade. That means we can't mount anything on the front of the house, just so you know."
+    },
+    {
+      "timeSeconds": 35.69,
+      "speaker": "Speaker 1",
+      "text": "I wouldn't want that anyway."
+    },
+    {
+      "timeSeconds": 38.48,
+      "speaker": "Speaker 2",
+      "text": "Okay. So, you called us about solar and about the heating, is that right?"
+    },
+    {
+      "timeSeconds": 43.5,
+      "speaker": "Speaker 1",
+      "text": "Yes. I want solar panels, and I want to get rid of the oil. A heat pump, the man on the phone said."
+    },
+    {
+      "timeSeconds": 51.16,
+      "speaker": "Speaker 2",
+      "text": "Right. Do you live here yourself, and is it your property?"
+    },
+    {
+      "timeSeconds": 55.1,
+      "speaker": "Speaker 1",
+      "text": "It's mine. I inherited it from my father four years ago and I've lived here all my life. On my own now."
+    },
+    {
+      "timeSeconds": 62.56,
+      "speaker": "Speaker 2",
+      "text": "So one household, a single-family house."
+    },
+    {
+      "timeSeconds": 66.03,
+      "speaker": "Speaker 1",
+      "text": "Just me and the cat."
+    },
+    {
+      "timeSeconds": 69.27,
+      "speaker": "Speaker 2",
+      "text": "Is the house listed? With the age and the timber frame I have to ask."
+    },
+    {
+      "timeSeconds": 75.28,
+      "speaker": "Speaker 1",
+      "text": "No, I don't think so. Nobody ever said anything about that, and my father never mentioned it."
+    },
+    {
+      "timeSeconds": 81.54,
+      "speaker": "Speaker 2",
+      "text": "Hm. Okay. I'll note it as no, but we should check that with the town, a house like this often is."
+    },
+    {
+      "timeSeconds": 90.0,
+      "speaker": "Speaker 1",
+      "text": "If you say so."
+    },
+    {
+      "timeSeconds": 92.12,
+      "speaker": "Speaker 2",
+      "text": "Where would the panels go? You said on the phone not the main roof."
+    },
+    {
+      "timeSeconds": 97.41,
+      "speaker": "Speaker 1",
+      "text": "No, not the house. On the workshop out the back, the long extension. It faces south and nobody sees it."
+    },
+    {
+      "timeSeconds": 105.14,
+      "speaker": "Speaker 2",
+      "text": "And what's on that roof?"
+    },
+    {
+      "timeSeconds": 108.35,
+      "speaker": "Speaker 1",
+      "text": "Eternit. Those grey wavy sheets. My father put them on in the seventies, they've never given any trouble."
+    },
+    {
+      "timeSeconds": 115.54,
+      "speaker": "Speaker 2",
+      "text": "Okay. I have to be honest with you there. Corrugated fibre cement from the seventies can contain asbestos. We can't just drill into that."
+    },
+    {
+      "timeSeconds": 123.98,
+      "speaker": "Speaker 1",
+      "text": "Asbestos? It's just a roof."
+    },
+    {
+      "timeSeconds": 127.39,
+      "speaker": "Speaker 2",
+      "text": "It's fine as long as nobody touches it. But to mount panels we'd have to. So that roof probably has to be replaced first, by a specialist company. I'll flag it for the planner."
+    },
+    {
+      "timeSeconds": 139.9,
+      "speaker": "Speaker 1",
+      "text": "Well. That's not what I wanted to hear."
+    },
+    {
+      "timeSeconds": 142.92,
+      "speaker": "Speaker 2",
+      "text": "I know. Better now than on installation day. How much solar were you thinking of?"
+    },
+    {
+      "timeSeconds": 149.41,
+      "speaker": "Speaker 1",
+      "text": "As much as fits on there. I want to be as independent as I can."
+    },
+    {
+      "timeSeconds": 155.6,
+      "speaker": "Speaker 2",
+      "text": "As much as possible, okay. And do you want any smart control, an energy manager, an app that shows you everything?"
+    },
+    {
+      "timeSeconds": 163.65,
+      "speaker": "Speaker 1",
+      "text": "No. None of that app business. I don't even have one of those phones. Keep it simple."
+    },
+    {
+      "timeSeconds": 170.23,
+      "speaker": "Speaker 2",
+      "text": "Simple it is. When should it happen?"
+    },
+    {
+      "timeSeconds": 173.95,
+      "speaker": "Speaker 1",
+      "text": "As soon as possible. The oil tank is nearly empty and I don't want to fill it again at these prices."
+    },
+    {
+      "timeSeconds": 181.33,
+      "speaker": "Speaker 2",
+      "text": "Understood. Have you had an offer from anybody else?"
+    },
+    {
+      "timeSeconds": 184.82,
+      "speaker": "Speaker 1",
+      "text": "Yes, one, from a company in Fulda. But they never came out to look, they just sent a number."
+    },
+    {
+      "timeSeconds": 191.39,
+      "speaker": "Speaker 2",
+      "text": "That's why I'm here. Anything else that matters to you?"
+    },
+    {
+      "timeSeconds": 196.28,
+      "speaker": "Speaker 1",
+      "text": "One thing. Emergency power. After the storm two years ago we had no electricity for two days out here. I want the lights to stay on when the grid goes down."
+    },
+    {
+      "timeSeconds": 206.78,
+      "speaker": "Speaker 2",
+      "text": "Backup power, noted. Okay, let's look at the workshop roof."
+    },
+    {
+      "timeSeconds": 210.66,
+      "speaker": "Speaker 1",
+      "text": "Take the path round the left, the right side is all brambles."
+    },
+    {
+      "timeSeconds": 215.83,
+      "speaker": "Speaker 2",
+      "text": "I was up the ladder at the workshop. It is corrugated fibre cement, like you said, lots of moss on it."
+    },
+    {
+      "timeSeconds": 222.89,
+      "speaker": "Speaker 1",
+      "text": "It's old. Like everything here."
+    },
+    {
+      "timeSeconds": 226.46,
+      "speaker": "Speaker 2",
+      "text": "It's a shallow roof, I measured about 15 degrees."
+    },
+    {
+      "timeSeconds": 229.91,
+      "speaker": "Speaker 2",
+      "text": "Scaffolding. On the yard side that's no problem, flat ground. The slope behind the house is overgrown, that would need clearing, but yes, scaffolding can be put up."
+    },
+    {
+      "timeSeconds": 239.4,
+      "speaker": "Speaker 1",
+      "text": "My nephew can cut that back."
+    },
+    {
+      "timeSeconds": 242.74,
+      "speaker": "Speaker 2",
+      "text": "Good. Now the electrics. Where's the meter?"
+    },
+    {
+      "timeSeconds": 246.09,
+      "speaker": "Speaker 1",
+      "text": "In the cellar. The stairs are steep, hold on to the rope."
+    },
+    {
+      "timeSeconds": 250.68,
+      "speaker": "Speaker 2",
+      "text": "Oh. Yes, they are."
+    },
+    {
+      "timeSeconds": 253.47,
+      "speaker": "Speaker 2",
+      "text": "Let me measure this while I'm here. The cellar door is only 68 centimetres wide, and the headroom on the stairs is 1.75. And they're steep. That's tight for a heat pump indoor unit."
+    },
+    {
+      "timeSeconds": 264.53,
+      "speaker": "Speaker 1",
+      "text": "The oil boiler came down in pieces, I remember that."
+    },
+    {
+      "timeSeconds": 268.19,
+      "speaker": "Speaker 2",
+      "text": "I believe it. Okay, the meter cabinet."
+    },
+    {
+      "timeSeconds": 272.32,
+      "speaker": "Speaker 1",
+      "text": "Here in the cellar corridor, behind this door."
+    },
+    {
+      "timeSeconds": 276.48,
+      "speaker": "Speaker 2",
+      "text": "Right. So that's a wooden board with screw-in fuses and an old Ferraris meter, the one with the spinning disc."
+    },
+    {
+      "timeSeconds": 284.42,
+      "speaker": "Speaker 1",
+      "text": "It works."
+    },
+    {
+      "timeSeconds": 287.04,
+      "speaker": "Speaker 2",
+      "text": "It works, but it has to be replaced. There's no way around it. Nobody is allowed to connect a PV system or a heat pump to this."
+    },
+    {
+      "timeSeconds": 297.39,
+      "speaker": "Speaker 1",
+      "text": "And what does that cost?"
+    },
+    {
+      "timeSeconds": 300.46,
+      "speaker": "Speaker 2",
+      "text": "The planner will put a number on it. It's not small, I won't lie. But it's a safety thing too."
+    },
+    {
+      "timeSeconds": 307.23,
+      "speaker": "Speaker 2",
+      "text": "I'll read the meter number. 4 4 0 7 1 9 2. Reading is twenty-seven thousand five hundred and nineteen."
+    },
+    {
+      "timeSeconds": 314.59,
+      "speaker": "Speaker 2",
+      "text": "And the meter itself has to be changed as well, a Ferraris meter can't handle feed-in. There's only this one meter, so nothing to merge."
+    },
+    {
+      "timeSeconds": 323.29,
+      "speaker": "Speaker 1",
+      "text": "One thing after another."
+    },
+    {
+      "timeSeconds": 325.56,
+      "speaker": "Speaker 2",
+      "text": "And the house connection box is down here in the corner. It's closed and sealed, I can't open it. So I can't see what the main fuse is."
+    },
+    {
+      "timeSeconds": 336.2,
+      "speaker": "Speaker 1",
+      "text": "Is that bad?"
+    },
+    {
+      "timeSeconds": 338.45,
+      "speaker": "Speaker 2",
+      "text": "It's a question mark. It's also very dark back there, I'll take a photo but don't expect much."
+    },
+    {
+      "timeSeconds": 345.37,
+      "speaker": "Speaker 1",
+      "text": "There's no light in that corner. Never was."
+    },
+    {
+      "timeSeconds": 348.46,
+      "speaker": "Speaker 2",
+      "text": "Okay. Heating."
+    },
+    {
+      "timeSeconds": 349.65,
+      "speaker": "Speaker 1",
+      "text": "Through there."
+    },
+    {
+      "timeSeconds": 352.33,
+      "speaker": "Speaker 2",
+      "text": "So that's the oil boiler, and behind the little wall the two oil tanks."
+    },
+    {
+      "timeSeconds": 357.71,
+      "speaker": "Speaker 1",
+      "text": "The boiler's from 1994. The tanks are older."
+    },
+    {
+      "timeSeconds": 361.78,
+      "speaker": "Speaker 2",
+      "text": "And hot water, does the boiler do that too?"
+    },
+    {
+      "timeSeconds": 365.48,
+      "speaker": "Speaker 1",
+      "text": "No. The boiler only does the radiators. Hot water is electric, there's an instantaneous heater in the bathroom and a small one in the kitchen."
+    },
+    {
+      "timeSeconds": 374.61,
+      "speaker": "Speaker 2",
+      "text": "So no hot water tank at all. With a heat pump we'd add one, I'll write that down."
+    },
+    {
+      "timeSeconds": 381.36,
+      "speaker": "Speaker 1",
+      "text": "Whatever you need."
+    },
+    {
+      "timeSeconds": 383.56,
+      "speaker": "Speaker 2",
+      "text": "I tried to get the nameplate of the boiler. It's behind a pipe, I had to hold the phone at arm's length. That photo is probably blurry."
+    },
+    {
+      "timeSeconds": 392.94,
+      "speaker": "Speaker 1",
+      "text": "I can try to find the manual."
+    },
+    {
+      "timeSeconds": 395.67,
+      "speaker": "Speaker 2",
+      "text": "That would help. And the tanks would have to be taken out and disposed of, that's extra."
+    },
+    {
+      "timeSeconds": 401.75,
+      "speaker": "Speaker 2",
+      "text": "The indoor unit could stand where the empty floor is, next to the old boiler, if we get it down the stairs."
+    },
+    {
+      "timeSeconds": 410.65,
+      "speaker": "Speaker 1",
+      "text": "And the thing outside?"
+    },
+    {
+      "timeSeconds": 412.96,
+      "speaker": "Speaker 2",
+      "text": "Let's look. Where's a free wall?"
+    },
+    {
+      "timeSeconds": 415.4,
+      "speaker": "Speaker 1",
+      "text": "Only on the east side really, in the passage to the neighbour."
+    },
+    {
+      "timeSeconds": 419.68,
+      "speaker": "Speaker 2",
+      "text": "Okay, that's narrow. This passage between your wall and the neighbour's house, that's the only place for the outdoor unit?"
+    },
+    {
+      "timeSeconds": 427.83,
+      "speaker": "Speaker 1",
+      "text": "The yard has to stay free for the tractor. And the back is the slope."
+    },
+    {
+      "timeSeconds": 433.53,
+      "speaker": "Speaker 2",
+      "text": "Then it's this. I measured 3 metres from wall to wall. That is very close to the neighbour for a heat pump."
+    },
+    {
+      "timeSeconds": 442.03,
+      "speaker": "Speaker 1",
+      "text": "She's deaf as a post, she won't mind."
+    },
+    {
+      "timeSeconds": 445.35,
+      "speaker": "Speaker 2",
+      "text": "(laughs) The rules mind, unfortunately. I'll note it, the planner has to check the noise limits."
+    },
+    {
+      "timeSeconds": 450.91,
+      "speaker": "Speaker 1",
+      "text": "You're writing down a lot of problems."
+    },
+    {
+      "timeSeconds": 453.89,
+      "speaker": "Speaker 2",
+      "text": "I'm writing down what I see. It's all solvable, it just needs to be in the offer and not a surprise later."
+    },
+    {
+      "timeSeconds": 462.62,
+      "speaker": "Speaker 1",
+      "text": "Hm."
+    },
+    {
+      "timeSeconds": 464.68,
+      "speaker": "Speaker 2",
+      "text": "A couple of formal things. For the grid operator I need the date of birth of the person on the electricity contract."
+    },
+    {
+      "timeSeconds": 472.76,
+      "speaker": "Speaker 1",
+      "text": "The contract is still in my father's name, to be honest. I never changed it. I'd have to look for the papers."
+    },
+    {
+      "timeSeconds": 481.49,
+      "speaker": "Speaker 2",
+      "text": "Okay, then we do that later. Can you send me a photo of the last bill when you find it?"
+    },
+    {
+      "timeSeconds": 488.58,
+      "speaker": "Speaker 1",
+      "text": "I'll look tonight."
+    },
+    {
+      "timeSeconds": 490.43,
+      "speaker": "Speaker 2",
+      "text": "And I'd need a power of attorney signed, I'll leave the form here."
+    },
+    {
+      "timeSeconds": 495.01,
+      "speaker": "Speaker 1",
+      "text": "Leave it on the table."
+    },
+    {
+      "timeSeconds": 498.2,
+      "speaker": "Speaker 2",
+      "text": "Good. That's it from my side. You'll hear from our planner, and I'll tell him about the roof and the cabinet first thing."
+    },
+    {
+      "timeSeconds": 506.7,
+      "speaker": "Speaker 1",
+      "text": "Tell him I'm not made of money."
+    },
+    {
+      "timeSeconds": 510.85,
+      "speaker": "Speaker 2",
+      "text": "I will. Thank you, Mrs Aumüller."
+    }
+  ]
+}
