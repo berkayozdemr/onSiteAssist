@@ -1,6 +1,7 @@
 import type { VisitDetail } from "@onsite/shared";
 import { useRef, useState } from "react";
 import { ApiError, uploadPhotos, uploadTranscript } from "../api";
+import { enqueue, isOffline, storeFile } from "../offline/outbox";
 import { shrinkPhoto } from "../lib/resizeImage";
 import { Icon, Spinner } from "./Icon";
 import { Thumb } from "./Thumb";
@@ -13,6 +14,8 @@ const BATCH = 6;
  */
 export function UploadPanel({
   visit,
+  pendingPhotos = 0,
+  runQueued = false,
   running,
   starting,
   onChanged,
@@ -20,6 +23,10 @@ export function UploadPanel({
   onOpenPhoto,
 }: {
   visit: VisitDetail;
+  /** Photos picked offline that wait on the phone to be uploaded. */
+  pendingPhotos?: number;
+  /** True when "Fill the checklist" was tapped offline and waits in the outbox. */
+  runQueued?: boolean;
   running: boolean;
   starting: boolean;
   onChanged: () => void;
@@ -41,8 +48,9 @@ export function UploadPanel({
     const notes: string[] = [];
     setMessages([]);
     setUpload({ done: 0, total: files.length });
+    let start = 0;
     try {
-      for (let start = 0; start < files.length; start += BATCH) {
+      for (; start < files.length; start += BATCH) {
         const batch = await Promise.all(files.slice(start, start + BATCH).map(shrinkPhoto));
         const result = await uploadPhotos(visit.visitId, batch);
         for (const rejected of result.rejected) notes.push(`${rejected.fileName}: ${rejected.reason}`);
@@ -50,7 +58,21 @@ export function UploadPanel({
         onChanged();
       }
     } catch (error) {
-      notes.push(error instanceof ApiError ? error.message : "The upload failed. Try again.");
+      if (isOffline(error)) {
+        // No connection: everything from this batch on is kept on the phone and uploaded later, one by one.
+        const rest = files.slice(start);
+        try {
+          for (const file of rest) {
+            const small = await shrinkPhoto(file);
+            await enqueue({ kind: "photo", visitId: visit.visitId, file: await storeFile(small, small.name) });
+          }
+          // Nobody should have to remember to come back and press the button: the run is queued behind the photos.
+          await enqueue({ kind: "run", visitId: visit.visitId });
+          notes.push(`You are offline. ${rest.length === 1 ? "1 photo is" : `${rest.length} photos are`} saved on this phone. When you are back online they upload and the checklist is filled.`);
+        } catch {
+          notes.push("You are offline and the phone's storage is full, so not every photo could be saved. Free some space and add them again.");
+        }
+      } else notes.push(error instanceof ApiError ? error.message : "The upload failed. Try again.");
     }
     setUpload(null);
     setMessages(notes);
@@ -68,8 +90,14 @@ export function UploadPanel({
       } catch {
         throw new ApiError(400, "That file is not JSON. Pick the transcript file exported from Reonic.");
       }
-      await uploadTranscript(visit.visitId, parsed);
-      onChanged();
+      try {
+        await uploadTranscript(visit.visitId, parsed);
+        onChanged();
+      } catch (error) {
+        if (!isOffline(error)) throw error;
+        await enqueue({ kind: "transcript", visitId: visit.visitId, transcript: parsed });
+        setMessages(["You are offline. The transcript is saved on this phone and uploads when you are back online."]);
+      }
     } catch (error) {
       setMessages([error instanceof ApiError ? error.message : "The transcript could not be uploaded."]);
     }
@@ -78,7 +106,7 @@ export function UploadPanel({
   };
 
   const busy = upload !== null || transcriptBusy;
-  const ready = visit.photoCount > 0 || visit.segmentCount > 0;
+  const ready = visit.photoCount > 0 || visit.segmentCount > 0 || pendingPhotos > 0;
   const inputs = (
     <>
       <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(event) => void addPhotos(event.target.files)} />
@@ -140,7 +168,9 @@ export function UploadPanel({
             <>
               <Icon name="upload" className="size-6 text-brand-500" />
               <span className="text-sm font-semibold text-ink">{visit.photoCount ? "Add more photos" : "Add photos"}</span>
-              <span className="text-xs text-zinc-500">{visit.photoCount ? `${visit.photoCount} uploaded` : "Pick many at once from the gallery"}</span>
+              <span className="text-xs text-zinc-500">
+                {pendingPhotos > 0 ? `${visit.photoCount} uploaded, ${pendingPhotos} saved on this phone` : visit.photoCount ? `${visit.photoCount} uploaded` : "Pick many at once from the gallery"}
+              </span>
             </>
           )}
         </button>
@@ -176,12 +206,12 @@ export function UploadPanel({
 
       <button
         type="button"
-        disabled={!ready || busy || running || starting}
+        disabled={!ready || busy || running || starting || runQueued}
         onClick={onRun}
         className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-base font-semibold text-paper shadow-sm transition hover:bg-ink-soft disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none"
       >
         {running || starting ? <Spinner /> : <Icon name={hasRun ? "refresh" : "sparkle"} className="size-5" />}
-        {running ? "Filling the checklist" : hasRun ? "Run again" : "Fill the checklist"}
+        {running ? "Filling the checklist" : runQueued ? "Fills when you are back online" : hasRun ? "Run again" : "Fill the checklist"}
       </button>
       {!ready && <p className="mt-2 text-center text-xs text-zinc-500">Add photos or a transcript first.</p>}
       {hasRun && ready && <p className="mt-2 text-center text-xs text-zinc-500">Answers you set yourself are kept.</p>}

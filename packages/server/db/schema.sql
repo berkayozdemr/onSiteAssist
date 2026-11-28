@@ -175,6 +175,36 @@ ORDER BY (visit_id, request_id, updated_at);
 -- (OutreachChat). The server also adds these two columns itself when it starts.
 ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS channel Nullable(String);
 ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String);
+-- Pre-visit prep: the place of a request in the questions asked before the visit, as JSON (OutreachPrep).
+-- Added by the server itself as well.
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String);
+
+-- The people who may sign in with their phone, and their roles (users.ts). Rows are only added: the newest
+-- row of a phone number counts, and removed = true takes the number out. The server also creates this table
+-- itself when it starts.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.users
+(
+    phone      String,                                      -- digits only, with country code
+    name       Nullable(String),
+    role       LowCardinality(String),                      -- admin, installer, consultant
+    removed    Bool DEFAULT false,
+    updated_by Nullable(String),                            -- the admin's phone, or "admin-code"
+    updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (phone, updated_at);
+
+-- Settings an admin can change in the app (settings.ts), for example the homeowner contact line. Rows are only
+-- added: the newest row of a key counts. The server also creates this table itself when it starts.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.settings
+(
+    key        String,                                      -- homeownerContact
+    value      String,
+    updated_by Nullable(String),
+    updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (key, updated_at);
 
 -- One row per Gemini call: tokens and cost per visit and per step.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls
@@ -232,3 +262,17 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.eval_item_results
 )
 ENGINE = MergeTree
 ORDER BY (eval_run_id, test_visit, item_id, part_id, metric);
+
+-- The leave-site gate: one row each time a visit is marked done or opened again. The newest row counts.
+-- override_reason is set when the consultant left with must-haves open; open_gaps_json lists those (LeaveGap[]).
+-- The server also creates this table on start (NEWER_COLUMNS in partners/clickhouse.ts).
+CREATE TABLE IF NOT EXISTS site_visit_copilot.visit_closures
+(
+    visit_id        String,
+    status          LowCardinality(String),                 -- done, open
+    override_reason Nullable(String),
+    open_gaps_json  String DEFAULT '[]',
+    at              DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, at);

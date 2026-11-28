@@ -14,6 +14,8 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: optional,
   NODE_ENV: optional,
   ACCESS_CODE: optional,
+  ADMIN_ACCESS_CODE: optional,
+  ADMIN_PHONES: optional,
   LOGIN_PHONE_ALLOWLIST: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
   LOG_FORMAT: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["json", "text"]).optional()),
@@ -49,6 +51,7 @@ const EnvSchema = z.object({
   VONAGE_SIGNATURE_SECRET: optional,
   VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
   OUTREACH_TTL_DAYS: numberOr(3),
+  HOMEOWNER_CONTACT: optional,
   VONAGE_WHATSAPP_FROM: optional,
   VONAGE_MESSAGES_URL: optional,
 
@@ -70,16 +73,22 @@ const price = (input: number | undefined, output: number | undefined) =>
 
 export type Config = ReturnType<typeof loadConfig>;
 
+const phoneList = (value: string | undefined) => (value ?? "").split(/[,;\n]/).map((phone) => phone.trim()).filter(Boolean);
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = EnvSchema.parse(env);
   return {
     port: e.PORT,
     publicBaseUrl: e.PUBLIC_BASE_URL ?? `http://localhost:${e.PORT}`,
     isProduction: e.NODE_ENV === "production",
-    /** The shared code people enter to use the app. Empty leaves the app open. See auth.ts. */
+    /** The shared code people enter to use the app, as an installer. Empty leaves the app open. See auth.ts. */
     accessCode: e.ACCESS_CODE,
-    /** Phone numbers that may sign in with a code by SMS. Separated by commas. */
-    loginPhones: (e.LOGIN_PHONE_ALLOWLIST ?? "").split(/[,;\n]/).map((phone) => phone.trim()).filter(Boolean),
+    /** A second shared code that signs in as an admin. Empty means admins sign in by SMS only. */
+    adminAccessCode: e.ADMIN_ACCESS_CODE,
+    /** Phone numbers that are always admins. Separated by commas. See users.ts. */
+    adminPhones: phoneList(e.ADMIN_PHONES),
+    /** Phone numbers that may sign in as installers without a row in the users table. Separated by commas. */
+    loginPhones: phoneList(e.LOGIN_PHONE_ALLOWLIST),
     log: {
       /** One JSON object per line for Cloud Logging, or short text for a terminal. */
       format: e.LOG_FORMAT ?? (e.NODE_ENV === "production" ? ("json" as const) : ("text" as const)),
@@ -130,7 +139,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** How Vonage signs webhooks. Must match the account setting. md5hash is Vonage's default. */
       signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
     },
-    outreach: { ttlDays: e.OUTREACH_TTL_DAYS },
+    outreach: {
+      ttlDays: e.OUTREACH_TTL_DAYS,
+      /** How the homeowner can reach the company back: a phone number, an email address or both. Shown in every first message and on the homeowner page. */
+      /** Quotes around the value are dropped: .env needs them for a value with spaces, and the deploy script passes them on. */
+      contact: e.HOMEOWNER_CONTACT?.trim().replace(/^(["'])(.*)\1$/, "$2").trim() || null,
+    },
     /**
      * WhatsApp through the Vonage Messages API. It uses the same key and secret as SMS. Without a sender number
      * WhatsApp is off and every request goes out by SMS, as before.

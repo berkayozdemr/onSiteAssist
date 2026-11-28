@@ -1,6 +1,28 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { checkSmsCode, getSession, requestSmsCode, SESSION_CHANGED_EVENT, signIn, SIGN_IN_REQUIRED_EVENT, signOut, type Session } from "../api";
+import type { Role } from "@onsite/shared";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { checkSmsCode, getSession, requestSmsCode, signIn, SIGN_IN_REQUIRED_EVENT, signOut, type Session } from "../api";
+import { enqueueSync } from "../offline/outbox";
+import { forgetSavedVisits } from "../offline/visitCache";
 import { Spinner } from "./Icon";
+
+/** Remembers that this phone was let in, so the app still opens where there is no signal to ask the server. */
+const OPEN_KEY = "session.open";
+function readOpen(): { required: boolean } | null {
+  try {
+    const value = localStorage.getItem(OPEN_KEY);
+    return value === null ? null : { required: value === "required" };
+  } catch {
+    return null;
+  }
+}
+function writeOpen(open: { required: boolean } | null) {
+  try {
+    if (open) localStorage.setItem(OPEN_KEY, open.required ? "required" : "free");
+    else localStorage.removeItem(OPEN_KEY);
+  } catch {
+    // Without storage the app simply needs a connection to open.
+  }
+}
 
 type State = "checking" | "open" | "locked" | "unreachable";
 /** Which form is showing: the phone number, the code from the SMS, or the shared access code. */
@@ -12,6 +34,37 @@ const PRIMARY = "mt-4 inline-flex min-h-11 w-full items-center justify-center ga
 const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline-offset-2 hover:underline";
 
 /**
+ * Who is using the app right now. The gate sets it, and the header and the admin pages read it: `role` decides
+ * which links and pages show, `canSignOut` whether there is a session to sign out of. The server checks the
+ * role again on every call, so this only keeps people from seeing links that would not work.
+ */
+type Viewer = { role: Role | null; canSignOut: boolean };
+const NOBODY: Viewer = { role: null, canSignOut: false };
+let viewer = NOBODY;
+const watchers = new Set<() => void>();
+const setViewer = (next: Viewer) => {
+  if (next.role === viewer.role && next.canSignOut === viewer.canSignOut) return;
+  viewer = next;
+  for (const tell of watchers) tell();
+};
+export const useViewer = (): Viewer =>
+  useSyncExternalStore(
+    (tell) => (watchers.add(tell), () => void watchers.delete(tell)),
+    () => viewer,
+  );
+
+/** Shows its content to admins only. Everyone else reads why not. */
+export function AdminOnly({ children }: { children: ReactNode }) {
+  if (useViewer().role === "admin") return <>{children}</>;
+  return (
+    <div className={`${CARD} text-center`}>
+      <h1 className="font-semibold text-ink">This page is for admins</h1>
+      <p className="mt-1 text-sm text-zinc-500">Your account can open and fill visits. Ask an admin if you need more.</p>
+    </div>
+  );
+}
+
+/**
  * Asks the person to sign in before it shows the app, when the server wants that: with a code sent by SMS
  * to their phone, or with the shared access code. The homeowner's upload page is not wrapped in this: its
  * link is its key.
@@ -19,6 +72,7 @@ const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-brand
 export function AccessGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("checking");
   const [required, setRequired] = useState(false);
+  const [role, setRole] = useState<Role | null>(null);
   const [ways, setWays] = useState<Pick<Session, "smsLogin" | "codeLogin">>({ smsLogin: false, codeLogin: true });
   const [step, setStep] = useState<Step>("access-code");
   const [phone, setPhone] = useState("");
@@ -31,11 +85,23 @@ export function AccessGate({ children }: { children: ReactNode }) {
     getSession()
       .then((session) => {
         setRequired(session.required);
+        setRole(session.role);
         setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
         setStep(session.smsLogin ? "phone" : "access-code");
         setState(session.signedIn ? "open" : "locked");
+        writeOpen(session.signedIn ? { required: session.required } : null);
+        // Signed out, or the session ran out: the saved customer data goes too.
+        if (!session.signedIn) void forgetSavedVisits();
       })
-      .catch(() => setState("unreachable"));
+      .catch(() => {
+        // No connection. A phone that was signed in last time may work on its saved copy: the server still
+        // checks the session on every call, so nothing new can be read or sent without it.
+        const before = readOpen();
+        if (before) {
+          setRequired(before.required);
+          setState("open");
+        } else setState("unreachable");
+      });
 
   useEffect(() => {
     void check();
@@ -46,11 +112,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SIGN_IN_REQUIRED_EVENT, lock);
   }, []);
 
-  // Tells the header whether to show "Sign out": only while signed in to an app that asks for a sign-in.
+  // Tells the header who is here. "Sign out" shows only while signed in to an app that asks for a sign-in.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT, { detail: state === "open" && required }));
-    return () => void window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT, { detail: false }));
-  }, [state, required]);
+    setViewer(state === "open" ? { role, canSignOut: required } : NOBODY);
+    return () => setViewer(NOBODY);
+  }, [state, required, role]);
 
   if (state === "open") return <>{children}</>;
 
@@ -107,10 +173,13 @@ export function AccessGate({ children }: { children: ReactNode }) {
     if (!text) return;
     if (step === "phone") return void sendCode(text);
     void run(async () => {
-      if (step === "sms-code") await checkSmsCode(challenge, text);
-      else await signIn(text);
+      const session = step === "sms-code" ? await checkSmsCode(challenge, text) : await signIn(text);
+      setRole(session.role);
       setValue("");
       setState("open");
+      writeOpen({ required: true });
+      // Signed in again after the session ran out: what was held back in the outbox can go now.
+      enqueueSync();
     });
   };
 
@@ -172,14 +241,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
 /** "Sign out" in the header. Hidden on the homeowner's page, on the sign-in form and when the app asks for no sign-in. */
 export function SignOutButton() {
-  const [shown, setShown] = useState(false);
+  const shown = useViewer().canSignOut;
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const update = (event: Event) => setShown((event as CustomEvent<boolean>).detail === true);
-    window.addEventListener(SESSION_CHANGED_EVENT, update);
-    return () => window.removeEventListener(SESSION_CHANGED_EVENT, update);
-  }, []);
 
   if (!shown) return null;
 
@@ -188,6 +251,8 @@ export function SignOutButton() {
     setBusy(true);
     // Even when the call fails (no network), the form comes back. The gate then asks the server what is true.
     await signOut().catch(() => undefined);
+    writeOpen(null);
+    await forgetSavedVisits();
     setBusy(false);
     window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
   };

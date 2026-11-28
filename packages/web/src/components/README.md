@@ -14,6 +14,7 @@ The consultant-facing pages: `pages/VisitList.tsx` and `pages/Checklist.tsx`. Th
 | `MeasureTool` | One photo, full screen, with two draggable lines: the known length (amber) and the distance (green). Shows the value, its tolerance and the confidence live. |
 | `AskHomeowner` | Drafts the SMS for one open item, lets the consultant edit it, and sends it on a tap. |
 | `VoiceNoteButton` | Records a spoken fix for one item and sends it. |
+| `OfflineBar` | The strip under the header that says whether work is kept on the phone, on its way, or was not accepted. See `../offline/README.md`. |
 | `Sheet`, `Lightbox`, `Thumb`, `StatusBadge`, `Icon` | Building blocks. `StatusBadge.tsx` is the one place for status labels and colours. |
 
 ## Fixing an item

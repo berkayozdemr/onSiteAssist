@@ -19,6 +19,10 @@
  *                understood, the bot asks for it once more or in writing.
  *   other        (video, sticker, location): the bot says what it can read.
  *
+ * A request of the pre-visit prep (previsit.ts) is one of several questions in a row. The conversation is the
+ * same; only the end differs: instead of "that is all we needed" the bot thanks and asks the next question in
+ * the same message, "skip" or "I do not know" moves on to the next, and "stop" also closes the ones not asked yet.
+ *
  * The bot never talks about anything but the open request, never sends more than MAX_BOT_TURNS messages per
  * request, and only ever writes to a number a consultant has written to first. What it has to remember
  * (photo attempts, messages sent, the last photo problem) is on the request row, so any server copy can go on.
@@ -30,8 +34,10 @@ import { GradiumError, speechInputType } from "../partners/gradium";
 import type { InboundWhatsApp } from "../partners/vonageMessages";
 import { homeownerChatPrompt, HomeownerChatReplySchema, homeownerChatSystem, type HomeownerChatIntent } from "../prompts/homeowner-chat";
 import type { ItemTarget } from "./checklistLookup";
-import { judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
-import type { Deps } from "./textFacts";
+import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
+import { continuePrep, isSkip, skipPrepQuestion, stopPrep } from "./previsit";
+import { recordTextEvidence, type Deps } from "./textFacts";
+import { homeownerContact } from "../settings";
 
 /** The most messages the bot sends for one request after the first. Then it stays quiet and the link still works. */
 export const MAX_BOT_TURNS = 12;
@@ -114,6 +120,7 @@ async function understand(deps: Deps, request: OutreachRequest, target: ItemTarg
         options: target.options,
         openUntil: openUntil(request),
         lastPhotoProblem: request.chat?.lastProblem,
+        prep: Boolean(request.prep),
         message,
       }),
       schema: HomeownerChatReplySchema,
@@ -194,6 +201,10 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
       await say(`Thank you, I have looked at your photo. ${outcome.guidance}\n\nThe guided camera makes it easy: it shows an outline and takes the photo by itself when everything fits.\n${linkLine(link)}`);
       return done("photo_guidance");
     }
+    if (request.prep) {
+      await continuePrep(deps, request, outcome.stillImperfect ? "Thank you for trying again. I have passed this photo on to your consultant." : `Thank you, that is exactly what we needed: ${target.slot.title}.`);
+      return done(outcome.stillImperfect ? "photo_passed_on" : "photo_accepted");
+    }
     if (outcome.stillImperfect) {
       await say("Thank you for trying again. I have passed this photo on to your consultant, who will take it from here and get in touch if anything is missing.");
       return done("photo_passed_on");
@@ -227,6 +238,14 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   }
 
   // --- a text
+  // A prep question that is skipped: closed without an answer, and on to the next one.
+  const skip = async () => {
+    await skipPrepQuestion(deps, request);
+    await continuePrep(deps, request, "No problem, your consultant will look at that during the visit.");
+    return done("cannot");
+  };
+  if (request.prep && isSkip(text)) return skip();
+
   const understood = await understand(deps, request, target, text);
   // Without Gemini a written question keeps its old behaviour: the reply is stored as the answer.
   const intent: HomeownerChatIntent = understood?.intent ?? (target.slot ? "off_topic" : "answer");
@@ -243,6 +262,10 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
       await say(`Thank you. To be sure I note it correctly, which of these fits best?\n${target.options.map((option) => `- ${option}`).join("\n")}`);
       return done("answer_unclear");
     }
+    if (request.prep) {
+      await continuePrep(deps, request, result.applied ? `Thank you, I have noted: ${result.applied.slice(0, 300)}.` : "Thank you, I have passed your answer on to your consultant.");
+      return done("answer_recorded");
+    }
     await say(
       result.applied
         ? `Thank you, I have noted: ${result.applied.slice(0, 300)}. That is all we needed, and I have passed it on to your consultant.`
@@ -250,16 +273,24 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     );
     return done("answer_recorded");
   }
+  const contact = await homeownerContact(deps);
+  const withContact = (message: string) => (contact ? `${message}\n\n${contactLine(contact)}` : message);
   if (intent === "stop") {
-    await say(reply);
+    await say(withContact(reply));
     const [latest] = await store.findOutreach({ requestId: request.requestId });
     await store.insert("outreach", [{ ...(latest ?? request), status: "expired" }]);
+    if (request.prep) await stopPrep(deps, request.visitId);
     return done("stop");
+  }
+  if (intent === "cannot" && request.prep) {
+    // What the homeowner said about it ("the cabinet is locked, the landlord has the key") is kept for the consultant.
+    await recordTextEvidence(deps, { visitId: request.visitId, text, origin: "sms", context: { question: request.message, itemTitle: target.title, itemDescription: target.description, options: target.options } });
+    return skip();
   }
   if (intent === "cannot") {
     // The consultant should see this. It is kept as the homeowner's words; a photo request stays open.
     await recordReply(deps, request, text, "WhatsApp");
-    await say(reply);
+    await say(withContact(reply));
     return done("cannot");
   }
   // help, later, off_topic: answer, and for a photo offer the camera again.

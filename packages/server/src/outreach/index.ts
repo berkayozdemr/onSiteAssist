@@ -12,6 +12,8 @@
  *   receiveText       a written answer from the page: same path as an SMS reply.
  *   handleWhatsAppStatus  a WhatsApp message that could not be delivered goes out again by SMS.
  *
+ * Several requests in a row, asked before the visit, are the pre-visit prep: see previsit.ts.
+ *
  * The WhatsApp conversation itself (what the bot answers to a message or a photo) is in chat.ts.
  *   handleInboundSms  an SMS reply: matched to the sender's latest open request, stored as a transcript
  *                     segment with origin "sms", turned into facts (see textFacts.ts), and written as the
@@ -32,7 +34,9 @@ import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "..
 import { findItem, type ItemTarget } from "./checklistLookup";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
 import { checkHomeownerPhoto, MAX_PHOTO_ATTEMPTS } from "./photoCheck";
+import { continuePrep } from "./previsit";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
+import { homeownerContact } from "../settings";
 
 export const OPEN_STATUSES: OutreachRequest["status"][] = ["sent", "delivered"];
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
@@ -140,22 +144,29 @@ export async function editDraft(deps: Deps, request: OutreachRequest, message: s
  * The first WhatsApp message. A question is asked and answered in the chat itself, so it goes out as it is.
  * Only a photo request carries a link: the one to the guided camera.
  */
-export function whatsAppOpening(text: string, kind: "photo" | "text", link: string): string {
-  return kind === "photo"
-    ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
-    : text;
+export function whatsAppOpening(text: string, kind: "photo" | "text", link: string, contact: string | null = null): string {
+  const body =
+    kind === "photo"
+      ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
+      : text;
+  return contact ? `${body}\n\n${contactLine(contact)}` : body;
 }
 
+/** One sentence that tells the homeowner how to reach the company. The contact comes from the admin's settings, or from HOMEOWNER_CONTACT (settings.ts). */
+export const contactLine = (contact: string) => `Would you rather talk to us directly? You can reach us at ${contact}.`;
+
 /** The SMS fallback follows the same rule: the camera link for a photo, no link for a question. */
-const smsText = (text: string, kind: "photo" | "text", link: string) => (kind === "photo" ? `${text}\n${link}` : text);
+const smsText = (text: string, kind: "photo" | "text", link: string, contact: string | null) =>
+  `${kind === "photo" ? `${text}\n${link}` : text}${contact ? `\nContact: ${contact}` : ""}`;
 const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`;
 
 /**
  * Sends a drafted request through Vonage. Only ever called from a human tap.
  * WhatsApp is tried first. When it is not set up, or Vonage does not take the message, the same text goes out
  * by SMS. A WhatsApp message that Vonage takes but cannot deliver is caught later by handleWhatsAppStatus.
+ * `lead` is put in front of what goes out and is not stored: the pre-visit prep greets and thanks with it.
  */
-export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string): Promise<OutreachRequest> {
+export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string): Promise<OutreachRequest> {
   const { store, vonage, whatsapp } = deps.partners;
   // A failed send may be tried again. Anything already on its way may not, so the homeowner never gets it twice.
   if (request.status !== "draft" && request.status !== "failed") throw new HttpError(409, `This request is already ${request.status}.`);
@@ -166,10 +177,13 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   const phone = normalizePhone(visit.homeownerPhone);
   const base = { ...request, message: text, homeownerPhone: phone };
   const link = uploadUrl(deps, request);
+  const led = (body: string) => (lead ? `${lead}\n${body}` : body);
+  // In the pre-visit prep the contact line comes once, with the first question.
+  const contact = request.prep && request.prep.position > 1 ? null : await homeownerContact(deps);
 
   if (whatsapp.enabled) {
     try {
-      const { messageId } = await whatsapp.sendText({ to: phone, text: whatsAppOpening(text, kindOf(target), link) });
+      const { messageId } = await whatsapp.sendText({ to: phone, text: led(whatsAppOpening(text, kindOf(target), link, contact)) });
       const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "whatsapp", chat: { photoAttempts: 0, botTurns: 0, lastProblem: null } };
       await store.insert("outreach", [sent]);
       log.info("Homeowner request sent by WhatsApp", { event: "outreach_sent", channel: "whatsapp", visitId: request.visitId });
@@ -181,7 +195,7 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   }
 
   try {
-    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, kindOf(target), link), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: phone, text: led(smsText(text, kindOf(target), link, contact)), statusCallbackUrl: statusCallback(deps) });
     const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null };
     await store.insert("outreach", [sent]);
     log.info("Homeowner request sent by SMS", { event: "outreach_sent", channel: "sms", visitId: request.visitId });
@@ -222,6 +236,7 @@ export async function homeownerView(deps: Deps, token: string): Promise<Homeowne
     options: target.options,
     expiresAt: request.expiresAt,
     problem: request.chat?.lastProblem ?? null,
+    contact: await homeownerContact(deps),
   };
 }
 
@@ -300,6 +315,11 @@ export async function judgeHomeownerPhoto(
 export async function receivePhoto(deps: Deps, token: string, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoOutcome> {
   const { request, target } = await openRequest(deps, token);
   const outcome = await judgeHomeownerPhoto(deps, request, target, file);
+  // In the pre-visit prep the thank-you comes with the next question.
+  if (outcome.accepted && request.prep) {
+    await continuePrep(deps, request, "Thank you, your photo has arrived.");
+    return outcome;
+  }
   // The chat hears about a photo that came in through the link, so the conversation does not end in silence.
   if (outcome.accepted && request.channel === "whatsapp" && request.homeownerPhone) {
     await deps.partners.whatsapp
@@ -370,7 +390,9 @@ export async function recordReply(
 export async function receiveText(deps: Deps, token: string, text: string) {
   const { request } = await openRequest(deps, token);
   if (!text.trim()) throw new HttpError(400, "The answer is empty.");
-  return recordReply(deps, request, text.slice(0, 2000), "the upload page");
+  const result = await recordReply(deps, request, text.slice(0, 2000), "the upload page");
+  await continuePrep(deps, request, "Thank you, your answer has arrived.");
+  return result;
 }
 
 /** Matches an SMS reply to the latest open request of that phone number and stores it as a transcript segment. */
@@ -383,6 +405,8 @@ export async function handleInboundSms(deps: Deps, sms: InboundSms): Promise<{ m
     return { matched: false };
   }
   await recordReply(deps, request, sms.text.slice(0, 2000), "SMS");
+  // In the pre-visit prep the next question follows. Any other request ends here.
+  await continuePrep(deps, request, "Thank you.");
   return { matched: true };
 }
 
@@ -416,7 +440,7 @@ export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): 
     return { matched: true };
   }
   try {
-    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request)), statusCallbackUrl: statusCallback(deps) });
+    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request), await homeownerContact(deps)), statusCallbackUrl: statusCallback(deps) });
     await store.insert("outreach", [{ ...request, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null }]);
     log.warn("WhatsApp could not deliver the message, sent by SMS instead", { event: "outreach_fallback", reason: "undeliverable", visitId: request.visitId });
     return { matched: true, fellBack: true };
