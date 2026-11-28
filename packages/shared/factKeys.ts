@@ -71,10 +71,15 @@ export const FACT_KEYS = {
   ),
   tile_type: oneOf("roof", ["beaver_tail", "flat_tile", "pantile", "frankfurt_pan", "other"], "Shape of the roof tile."),
   roof_pitch_deg: num("roof", "degrees", "Roof pitch."),
+  roof_usable_area_m2: num("roof", "m2", "Total roof area that can carry PV modules, all faces to cover added up."),
+  roof_orientation: oneOf("roof", ["south", "south_east", "south_west", "east", "west", "east_west", "north", "flat"], "Compass direction the main PV roof face points to."),
   roof_obstruction: text("roof", "Something on the roof that limits PV: dormer, chimney, skylight, shading. One per fact."),
   existing_pv: bool("roof", "There is already a PV system, including balcony solar."),
   existing_pv_details: text("roof", "Details of the existing PV system: kWp, inverter type, year."),
   solar_thermal_present: bool("roof", "There is a solar thermal system."),
+  roof_area_m2: num("roof", "m2", "Area of the whole roof, all faces added up, measured along the slope."),
+  pv_max_modules: num("roof", "modules", "How many standard PV modules fit on the roof, according to roof data."),
+  pv_max_kwp: num("roof", "kWp", "The largest PV system that fits on the roof, according to roof data."),
 
   // --- electrical
   meter_cabinet_wooden_board: bool("electrical", "The meters are mounted on a wooden board, not in a modern cabinet."),
@@ -93,6 +98,7 @@ export const FACT_KEYS = {
   main_fuse_rating_a: num("electrical", "A", "Rating of the main fuse per phase, for example 35 for 3 x 35 A."),
   service_box_cover: oneOf("electrical", ["open", "closed"], "Whether the service connection box was photographed open or closed."),
   existing_wallbox: bool("electrical", "There is already a wallbox."),
+  cable_run_length_m: num("electrical", "m", "Length of the cable run from the meter cabinet to the new device (inverter, heat pump or wallbox)."),
   grid_fee_module: oneOf("electrical", ["module_1", "module_2"], "Chosen option for reduced grid fees under § 14a EnWG."),
   control_box_connection: oneOf("electrical", ["eebus", "relay_contact"], "How the device connects to the control box."),
 
@@ -121,6 +127,8 @@ export const FACT_KEYS = {
   hp_indoor_location: text("heat_pump_site", "Where the indoor unit will go."),
   hp_outdoor_location: text("heat_pump_site", "Where the outdoor unit will go."),
   hp_neighbour_distance_m: num("heat_pump_site", "m", "Distance from the outdoor unit to the nearest neighbouring building."),
+  hp_wall_clearance_cm: num("heat_pump_site", "cm", "Free width at the spot where the heat pump's outdoor unit will stand."),
+  pipe_run_length_m: num("heat_pump_site", "m", "Length of the pipe run between the heat pump's outdoor and indoor unit."),
   wall_penetration_note: text("heat_pump_site", "Anything about the wall penetration, for example wall thickness."),
   indoor_note: text("heat_pump_site", "Anything else noticeable indoors."),
   outdoor_note: text("heat_pump_site", "Anything else about the outdoor area."),

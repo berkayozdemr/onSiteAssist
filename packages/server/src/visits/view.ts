@@ -22,6 +22,7 @@ import {
   type PhotoRecord,
   type StatusCounts,
 } from "@onsite/shared";
+import { measurementEvidence } from "../pipeline/evidence";
 
 export function allItems(checklist: Checklist): ChecklistItem[] {
   return checklist.blocks.flatMap((block) => block.segments.flatMap((segment) => segment.items));
@@ -40,6 +41,8 @@ export function factToEvidence(fact: Fact): Evidence {
       return { type: "transcript", segment: fact.source.segmentIndex, quote: fact.source.quote, speakerRole: fact.source.speakerRole, ...label };
     case "web":
       return { type: "web", url: fact.source.url, title: fact.source.title, ...label };
+    case "measurement":
+      return measurementEvidence(fact.source, label);
   }
 }
 

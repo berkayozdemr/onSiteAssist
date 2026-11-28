@@ -25,6 +25,7 @@ import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
+import { measurementsOf } from "../measure/save";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -47,12 +48,13 @@ function visitName(visit: VisitRow): string {
 async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, run, outreach] = await Promise.all([
+  const [photos, segments, answers, run, outreach, facts] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
     latestRun(store, visitId),
     store.listOutreach(visitId).catch(() => []),
+    store.listFacts(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
   // The same output the export route gives, with flags worked out again from the latest answers.
@@ -82,11 +84,12 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
     segments: segments.map(({ visitId: _visitId, ...segment }) => segment),
     homeownerPhone: visit.homeownerPhone,
     outreach,
+    measurements: measurementsOf(facts),
   };
 }
 
 function summaryOf(detail: VisitDetail): VisitSummary {
-  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, ...summary } = detail;
+  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, measurements: _measurements, ...summary } = detail;
   return summary;
 }
 

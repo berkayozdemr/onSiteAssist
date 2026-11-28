@@ -58,6 +58,7 @@ const EnvSchema = z.object({
   GRADIUM_LANGUAGE: optional,
 
   TAVILY_API_KEY: optional,
+  GOOGLE_MAPS_API_KEY: optional,
 
   CONFIDENCE_THRESHOLD: numberOr(DEFAULT_CONFIDENCE_THRESHOLD),
   RISK_MAIN_FUSE_MIN_AMPS: numberOr(50),
@@ -152,6 +153,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       language: e.GRADIUM_LANGUAGE ?? "en",
     },
     tavily: { apiKey: e.TAVILY_API_KEY },
+    /** Google Maps Platform key with the Solar API (roof data) and, for address search, the Geocoding API. */
+    maps: { apiKey: e.GOOGLE_MAPS_API_KEY },
     pipeline: {
       confidenceThreshold: e.CONFIDENCE_THRESHOLD,
       /**
@@ -173,5 +176,6 @@ export function configuredPartners(config: Config): Record<string, boolean> {
     whatsapp: Boolean(config.whatsapp.apiKey && config.whatsapp.apiSecret && config.whatsapp.from),
     gradium: Boolean(config.gradium.apiKey),
     tavily: Boolean(config.tavily.apiKey),
+    roofData: Boolean(config.maps.apiKey),
   };
 }

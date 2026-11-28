@@ -23,7 +23,7 @@ export type GeminiImage = { mimeType: string; data: Uint8Array };
 export type GeminiUsage = {
   visitId: string | null;
   /** The pipeline step, or the feature for calls outside the pipeline. */
-  step: PipelineStep | "camera_hint" | "outreach" | "eval";
+  step: PipelineStep | "camera_hint" | "outreach" | "eval" | "measure";
   model: string;
   inputTokens: number;
   /** Includes thinking tokens, because they are billed as output. */

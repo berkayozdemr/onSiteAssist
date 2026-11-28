@@ -1,6 +1,9 @@
 /** Small fetch helper for the backend. All paths start with /api. In development Vite proxies them to :8787. */
 import {
   ItemUpdateSchema,
+  MeasureProposalSchema,
+  RoofLookupResultSchema,
+  SaveMeasurementResultSchema,
   OpsSummarySchema,
   OutreachReplySchema,
   StartRunResultSchema,
@@ -10,6 +13,9 @@ import {
   VisitSummarySchema,
   type CreateVisitBody,
   type HumanEdit,
+  type MeasureKey,
+  type RoofLookupBody,
+  type SaveMeasurementBody,
   type OutreachBody,
 } from "@onsite/shared";
 import { z } from "zod";
@@ -99,3 +105,11 @@ export const outreach = (visitId: string, body: OutreachBody) => api(`${visitPat
 
 /** The ops page: runs, failures, step timings, tokens and cost over the last `hours`. */
 export const getOpsSummary = (hours: number) => api(`/api/ops/summary?hours=${hours}`, OpsSummarySchema);
+
+/** Asks where the reference object and the distance are in a photo. Nothing is stored. */
+export const proposeMeasurement = (visitId: string, photoId: string, key?: MeasureKey) =>
+  api(`${visitPath(visitId)}/photos/${encodeURIComponent(photoId)}/measure`, MeasureProposalSchema, json("POST", key ? { key } : {}));
+/** Saves one measurement: marked in a photo, or typed in. */
+export const saveMeasurement = (visitId: string, body: SaveMeasurementBody) => api(`${visitPath(visitId)}/measurements`, SaveMeasurementResultSchema, json("POST", body));
+/** Looks up the roof of the building at a position or address. With `save: true` the values are stored. */
+export const lookupRoof = (visitId: string, body: RoofLookupBody) => api(`${visitPath(visitId)}/roof-data`, RoofLookupResultSchema, json("POST", body));

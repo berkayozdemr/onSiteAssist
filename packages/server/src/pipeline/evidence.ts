@@ -3,7 +3,7 @@
  * Nothing here calls a model: it ranks sources, compares values and maps a fact value to a checklist option.
  */
 import { currentFacts } from "./04-transcript";
-import { CROSS_CHECK_KEYS, FACT_KEYS, factLabel, type Evidence, type Fact, type FactKey, type FactKeySpec, type PhotoRecord } from "@onsite/shared";
+import { CROSS_CHECK_KEYS, FACT_KEYS, factLabel, measurementHow, type Evidence, type Fact, type FactKey, type FactKeySpec, type MeasurementFactSource, type PhotoRecord } from "@onsite/shared";
 
 /** Facts that are still valid. One copy of the rule, owned by the transcript step that writes `supersedes`. */
 export { currentFacts };
@@ -22,7 +22,23 @@ export function toEvidence(fact: Fact): Evidence {
       return { type: "transcript", segment: fact.source.segmentIndex, quote: fact.source.quote, speakerRole: fact.source.speakerRole, ...label };
     case "web":
       return { type: "web", url: fact.source.url, ...(fact.source.title ? { title: fact.source.title } : {}), ...label };
+    case "measurement":
+      return measurementEvidence(fact.source, label);
   }
+}
+
+/** A measurement as evidence: how it was taken, and the photo with its two lines when there is one. */
+export function measurementEvidence(source: MeasurementFactSource, label: { factId: string; fact: string }): Evidence {
+  return {
+    type: "measurement",
+    method: source.method,
+    how: measurementHow(source),
+    ...(source.photoId ? { photoId: source.photoId } : {}),
+    ...(source.reference ? { reference: source.reference.line } : {}),
+    ...(source.line ? { line: source.line } : {}),
+    ...(source.url ? { url: source.url } : {}),
+    ...label,
+  };
 }
 
 export function evidenceFor(factIds: string[], factsById: Map<string, Fact>): Evidence[] {
@@ -41,6 +57,8 @@ export function isFromPoorPhoto(fact: Fact, photosById: Map<string, PhotoRecord>
 /**
  * How much a source is trusted when two disagree. Higher wins.
  *   4    the consultant measured it
+ *   4    the consultant typed the value into the measuring tool
+ *   3.2  a distance the consultant marked in a photo, or roof data for the building
  *   3    a usable photo
  *   2.x  somebody stated it (the consultant a little above the homeowner)
  *   1.5  a poor photo
@@ -52,6 +70,7 @@ export function sourceRank(fact: Fact, photosById: Map<string, PhotoRecord>): nu
   const tieBreak = fact.confidence * 0.1;
   const source = fact.source;
   if (source.type === "web") return 0;
+  if (source.type === "measurement") return (source.method === "manual" ? 4 : 3.2) + tieBreak;
   if (source.type === "photo") return (isFromPoorPhoto(fact, photosById) ? 1.5 : 3) + tieBreak;
   if (source.certainty === "guessed") return 1 + tieBreak;
   const consultant = source.speakerRole === "consultant";
@@ -60,13 +79,21 @@ export function sourceRank(fact: Fact, photosById: Map<string, PhotoRecord>): nu
 }
 
 /** Same value? Numbers may differ by 2 percent, so "48213" and "48213.0" or 71 and 72 cm of a rough reading still agree. */
-export function sameValue(key: FactKey, a: string, b: string): boolean {
+export function sameValue(key: FactKey, a: string, b: string, tolerance = 0.02): boolean {
   if (specOf(key).kind === "number") {
     const x = Number(a);
     const y = Number(b);
-    if (Number.isFinite(x) && Number.isFinite(y)) return Math.abs(x - y) <= 0.02 * Math.max(Math.abs(x), Math.abs(y));
+    if (Number.isFinite(x) && Number.isFinite(y)) return Math.abs(x - y) <= Math.max(0.02, tolerance) * Math.max(Math.abs(x), Math.abs(y));
   }
   return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * How far two numbers may be apart and still agree. A distance taken from a photo carries its own tolerance,
+ * so "82 cm, within 8 percent" does not contradict a consultant who said 80.
+ */
+export function toleranceOf(fact: Fact): number {
+  return fact.source.type === "measurement" ? (fact.source.tolerance ?? 0.02) : 0.02;
 }
 
 /** "frankfurt_pan" becomes "frankfurt pan", "35" for main_fuse_rating_a becomes "35 A". */
@@ -129,7 +156,7 @@ export function conflictForKey(key: FactKey, facts: Fact[], photosById: Map<stri
   } else {
     for (const fact of facts) {
       if (fact.key !== key) continue;
-      const side = sides.find((candidate) => sameValue(key, candidate.values[0]!, fact.value));
+      const side = sides.find((candidate) => sameValue(key, candidate.values[0]!, fact.value, Math.max(toleranceOf(fact), ...candidate.facts.map(toleranceOf))));
       if (side) side.facts.push(fact);
       else sides.push({ values: [fact.value], facts: [fact], rank: 0 });
     }
@@ -150,6 +177,8 @@ function describeSide(key: FactKey, side: Side): string {
       return `a photo shows ${value}${implied}`;
     case "web":
       return `a web source says ${value}`;
+    case "measurement":
+      return best.source.method === "manual" ? `the consultant entered ${value}` : best.source.method === "roof_data" ? `aerial roof data says ${value}` : `a measurement in a photo gives ${value}`;
     case "transcript": {
       const who = best.source.speakerRole === "consultant" || best.source.speakerRole === "homeowner" ? `the ${best.source.speakerRole}` : "someone";
       const how = best.source.certainty === "measured" ? "measured" : best.source.certainty === "guessed" ? "guessed" : "said";
@@ -169,7 +198,7 @@ export function conflictNote(conflict: KeyConflict, photosById: Map<string, Phot
       ? isFromPoorPhoto(best, photosById)
         ? "but the photo is poor, so please check"
         : "because a photo usually beats a spoken statement"
-      : best.source.type === "transcript" && best.source.certainty === "measured"
+      : (best.source.type === "transcript" && best.source.certainty === "measured") || best.source.type === "measurement"
         ? "because it was measured on site"
         : "because it is the more certain statement";
   const text = `Sources disagree on ${readableKey(key)}: ${describeSide(key, preferred)}, but ${others.map((side) => describeSide(key, side)).join(", and ")}.`;

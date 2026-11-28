@@ -12,6 +12,7 @@
  *   DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId    ItemUpdate out
  */
 import { z } from "zod";
+import { MeasurementSchema } from "./measure";
 import {
   ItemStatusSchema,
   OutputItemSchema,
@@ -87,6 +88,8 @@ export const VisitDetailSchema = VisitSummarySchema.extend({
   homeownerPhone: z.string().nullable(),
   /** The current state of every homeowner request of the visit, newest first. */
   outreach: z.array(OutreachRequestSchema),
+  /** The current measurements of the visit, newest first. See measure.ts. */
+  measurements: z.array(MeasurementSchema).default([]),
 });
 export type VisitDetail = z.infer<typeof VisitDetailSchema>;
 

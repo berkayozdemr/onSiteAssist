@@ -88,6 +88,42 @@ function Photo({ entry, context }: { entry: Extract<Evidence, { type: "photo" }>
   );
 }
 
+const METHOD: Record<Extract<Evidence, { type: "measurement" }>["method"], string> = { photo_reference: "Measured in a photo", roof_data: "Roof data", manual: "Entered on site" };
+
+/** A measurement: how it was taken, and the photo with the reference (amber) and the distance (green) drawn in. */
+function Measured({ entry, context }: { entry: Extract<Evidence, { type: "measurement" }>; context: EvidenceContext }) {
+  const photoId = entry.photoId;
+  return (
+    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+      {photoId && (
+        <button type="button" className="relative block w-full bg-zinc-100" onClick={() => context.openPhoto(photoId)} aria-label="Open photo">
+          <img src={photoUrl(context.visitId, photoId, 900)} alt="" loading="lazy" className="block w-full" />
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
+            {[
+              { line: entry.reference, colour: "#f59e0b" },
+              { line: entry.line, colour: "#10b981" },
+            ].map(({ line, colour }) => line && <line key={colour} x1={line.a.x * 1000} y1={line.a.y * 1000} x2={line.b.x * 1000} y2={line.b.y * 1000} stroke={colour} strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+          </svg>
+        </button>
+      )}
+      <div className="p-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
+            <Icon name="ruler" className="size-3" /> {METHOD[entry.method]}
+          </span>
+        </div>
+        <p className="mt-2 text-sm leading-snug text-zinc-800">{entry.how}</p>
+        {entry.url && (
+          <a href={entry.url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-ink underline-offset-2 hover:underline">
+            <Icon name="link" /> Show the building on a map
+          </a>
+        )}
+        <FactChip label={entry.fact} />
+      </div>
+    </div>
+  );
+}
+
 /** Photo facts of the same photo are shown as one card with all their facts. */
 export function EvidenceList({ evidence, context }: { evidence: Evidence[]; context: EvidenceContext }) {
   if (evidence.length === 0) return <p className="text-sm text-zinc-500">No evidence was found for this.</p>;
@@ -113,6 +149,7 @@ export function EvidenceList({ evidence, context }: { evidence: Evidence[]; cont
           );
         }
         if (entry.type === "transcript") return <li key={index}><Quote entry={entry} context={context} /></li>;
+        if (entry.type === "measurement") return <li key={index}><Measured entry={entry} context={context} /></li>;
         return (
           <li key={index} className="rounded-xl border border-zinc-200 bg-white p-3">
             <a href={entry.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline-offset-2 hover:underline">
