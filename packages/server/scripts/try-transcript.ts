@@ -31,32 +31,45 @@ const model = config.gemini.models.strong;
 
 const gemini: GeminiClient = {
   async generateJson(request) {
-    const started = Date.now();
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: request.system ? { parts: [{ text: request.system }] } : undefined,
-        contents: [{ role: "user", parts: [{ text: request.prompt }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(request.schema) },
-      }),
+    // No temperature setting: Google advises leaving Gemini 3 models at their default, a low value can make them loop.
+    const body = JSON.stringify({
+      systemInstruction: request.system ? { parts: [{ text: request.system }] } : undefined,
+      contents: [{ role: "user", parts: [{ text: request.prompt }] }],
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: z.toJSONSchema(request.schema) },
     });
-    if (!response.ok) throw new Error(`Gemini answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
-    const body = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
-    };
-    const text = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
-    const usage = {
-      visitId: request.visitId,
-      step: request.step,
-      model,
-      inputTokens: body.usageMetadata?.promptTokenCount ?? 0,
-      outputTokens: (body.usageMetadata?.candidatesTokenCount ?? 0) + (body.usageMetadata?.thoughtsTokenCount ?? 0),
-      durationMs: Date.now() - started,
-    };
-    console.log(`  ${model}: ${usage.inputTokens} tokens in, ${usage.outputTokens} out, ${(usage.durationMs / 1000).toFixed(1)} s`);
-    return { data: request.schema.parse(JSON.parse(text)), usage };
+    for (let attempt = 1; ; attempt++) {
+      const started = Date.now();
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+        body,
+      });
+      if (!response.ok) throw new Error(`Gemini answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
+      const reply = (await response.json()) as {
+        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+      };
+      const text = reply.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+      const usage = {
+        visitId: request.visitId,
+        step: request.step,
+        model,
+        inputTokens: reply.usageMetadata?.promptTokenCount ?? 0,
+        outputTokens: (reply.usageMetadata?.candidatesTokenCount ?? 0) + (reply.usageMetadata?.thoughtsTokenCount ?? 0),
+        durationMs: Date.now() - started,
+      };
+      console.log(`  ${model}: ${usage.inputTokens} tokens in, ${usage.outputTokens} out, ${(usage.durationMs / 1000).toFixed(1)} s`);
+      try {
+        return { data: request.schema.parse(JSON.parse(text)), usage };
+      } catch (error) {
+        // The real client retries once on a reply that misses the schema. This one does the same and keeps the bad reply.
+        const rawFile = `bad-reply-${Date.now()}.txt`;
+        writeFileSync(rawFile, text);
+        console.log(`  Reply was not usable (finish reason ${reply.candidates?.[0]?.finishReason ?? "unknown"}, ${text.length} characters, saved to ${rawFile}).`);
+        if (attempt >= 2) throw error;
+        console.log("  Trying once more.");
+      }
+    }
   },
   generateImage: async () => {
     throw new Error("not used");
