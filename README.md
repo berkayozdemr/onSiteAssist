@@ -104,6 +104,16 @@ Eight steps, one file each, in `packages/server/src/pipeline/`. The header of ea
 
 `run.ts` is the single entry point for the API, the fix loop and the eval runner.
 
+## Live coach
+
+"Start live coach" on a visit records the talk while the visit is going on, so nothing is forgotten before leaving.
+
+- The phone cuts the recording into pieces of 12 to 25 seconds, at a pause when there is one (`packages/web/src/voice/liveRecorder.ts`). A quiet room sends nothing.
+- `POST /api/visits/:id/live-audio` turns a piece into text with Gradium, stores it as a meeting segment and starts a partial run with the "new text" trigger (`packages/server/src/live/`). The normal pipeline does the rest, so the answers and their evidence are the same as with an uploaded transcript. A piece that arrives while a run is busy waits and goes into the next run.
+- A dock at the bottom of the checklist shows how many items are still open and the three that matter most: required before optional, then a conflict, a missing answer, an unsure answer, then checklist order (`packages/web/src/lib/coach.ts`). A photo row opens the guided camera and the recording goes on meanwhile.
+
+Needs `GRADIUM_API_KEY`. One microphone hears both people, so live segments have no speaker; step 4 decides the role from what is said. A visit that was recorded live already has its transcript, so a Reonic transcript file cannot be added to it afterwards.
+
 ## Deploy
 
 The server and the built web app ship as one container on Google Cloud Run (`Dockerfile`).

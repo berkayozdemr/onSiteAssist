@@ -14,6 +14,7 @@ import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
 import { errorHandler, requestLogging } from "./httpLog";
+import { liveAudioRoute } from "./live/routes";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
 import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
@@ -71,6 +72,7 @@ app.get("/api/visits/:id", visits.get);
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", postTranscript({ partners }));
 app.post("/api/visits/:id/voice-notes", partnerRoutes.voiceNote);
+app.post("/api/visits/:id/live-audio", liveAudioRoute({ config, partners }));
 app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
