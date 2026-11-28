@@ -1,0 +1,46 @@
+# Copies the ClickHouse database into our own storage bucket every night (scripts/backup-clickhouse.sh).
+# The bucket keeps 30 days. Restoring is described in docs/data-protection.md.
+#
+# No key is stored in GitHub: the job acts as the backup account through Workload Identity Federation and
+# reads the ClickHouse password from Secret Manager for the length of the job. Set up once with
+# scripts/setup-backups.sh. Until then the variables are empty and the job is skipped.
+name: Backup
+on:
+  schedule:
+    - cron: "30 2 * * *" # 02:30 UTC, when nobody is on a site visit
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  clickhouse:
+    if: github.ref == 'refs/heads/main' && vars.GCP_BACKUP_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Actions are pinned to a commit, so a moved tag cannot change what runs here. The comment names the release.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Back up every table
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+          CLICKHOUSE_URL: ${{ vars.CLICKHOUSE_URL }}
+          CLICKHOUSE_USER: ${{ vars.CLICKHOUSE_USER }}
+          CLICKHOUSE_DATABASE: ${{ vars.CLICKHOUSE_DATABASE }}
+        run: |
+          CLICKHOUSE_PASSWORD="$(gcloud secrets versions access latest --secret svc-clickhouse-password --project "$GCP_PROJECT_ID")"
+          echo "::add-mask::$CLICKHOUSE_PASSWORD"
+          export CLICKHOUSE_PASSWORD
+          scripts/backup-clickhouse.sh
