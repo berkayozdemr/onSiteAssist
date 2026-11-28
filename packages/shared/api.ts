@@ -16,6 +16,7 @@ import {
   ItemStatusSchema,
   OutputItemSchema,
   OutputSchema,
+  OutreachRequestSchema,
   PhotoRecordSchema,
   RunIdSchema,
   SpeakerRoleSchema,
@@ -82,6 +83,10 @@ export const VisitDetailSchema = VisitSummarySchema.extend({
   output: OutputSchema.nullable(),
   photos: z.array(PhotoRecordSchema),
   segments: z.array(SegmentViewSchema),
+  /** Needed to ask the homeowner by SMS. */
+  homeownerPhone: z.string().nullable(),
+  /** The current state of every homeowner request of the visit, newest first. */
+  outreach: z.array(OutreachRequestSchema),
 });
 export type VisitDetail = z.infer<typeof VisitDetailSchema>;
 
@@ -99,5 +104,10 @@ export const StartRunResultSchema = z.object({ visitId: VisitIdSchema, runId: Ru
 export type StartRunResult = z.infer<typeof StartRunResultSchema>;
 
 /** The new state of one item after a human edit. */
-export const ItemUpdateSchema = z.object({ itemId: z.string(), item: OutputItemSchema });
+export const ItemUpdateSchema = z.object({
+  itemId: z.string(),
+  item: OutputItemSchema,
+  /** The partial run that re-checks flags and show/hide after the edit, when one could be started. */
+  runId: RunIdSchema.nullable().optional(),
+});
 export type ItemUpdate = z.infer<typeof ItemUpdateSchema>;

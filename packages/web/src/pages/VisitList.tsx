@@ -73,6 +73,7 @@ export function VisitList() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState<"new" | "sample" | null>(null);
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
 
   const load = () =>
     listVisits()
@@ -107,7 +108,7 @@ export function VisitList() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void create({ name: name.trim() || undefined }, "new");
+    void create({ name: name.trim() || undefined, homeownerPhone: phone.trim() || undefined }, "new");
   };
 
   const hasSample = visits?.some((visit) => visit.isSample) ?? false;
@@ -138,6 +139,19 @@ export function VisitList() {
             onChange={(event) => setName(event.target.value)}
             maxLength={120}
             placeholder="Customer or address, for example Schmidt, Lindenweg 4"
+            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30"
+          />
+          <label htmlFor="visit-phone" className="mt-3 block text-sm font-semibold text-slate-900">
+            Homeowner's mobile number <span className="font-normal text-slate-500">(optional, for questions by SMS)</span>
+          </label>
+          <input
+            id="visit-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            maxLength={40}
+            placeholder="+49 151 23456789"
             className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30"
           />
           <div className="mt-3 flex gap-2">

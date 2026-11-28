@@ -14,6 +14,7 @@ import {
   type Answer,
   type Checklist,
   type ItemUpdate,
+  type Output,
   type PhotoRecord,
   type StartRunResult,
   type TranscriptSegment,
@@ -28,7 +29,7 @@ import type { Config } from "../config";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
-import { startRun, type RunHandle } from "../pipeline/run";
+import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -52,18 +53,25 @@ function visitName(visit: VisitRow): string {
 async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, facts, flags, run] = await Promise.all([
+  const [photos, segments, answers, run, outreach] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
-    store.listFacts(visitId),
-    store.latestFlags(visitId),
     latestRun(store, visitId),
+    store.listOutreach(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
-  const output = buildVisitOutput({ visitId, checklist, answers, facts, flags, photos });
+  // The same output the export route gives, with flags worked out again from the latest answers.
+  let output: Output | null = null;
+  if (answers.length > 0) {
+    output = await loadOutput(deps, visitId).catch(async (error) => {
+      console.error("Could not build the output with the pipeline, using the plain view:", error);
+      const [facts, flags] = await Promise.all([store.listFacts(visitId), store.latestFlags(visitId)]);
+      return buildVisitOutput({ visitId, checklist, answers, facts, flags, photos });
+    });
+  }
   const flagCounts = { high: 0, medium: 0, info: 0 };
-  for (const flag of flags) flagCounts[flag.level] += 1;
+  for (const flag of output?.flags ?? []) flagCounts[flag.level] += 1;
   return {
     visitId,
     name: visitName(visit),
@@ -78,11 +86,13 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
     output,
     photos: photos.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.photoId.localeCompare(b.photoId)),
     segments: segments.map(({ visitId: _visitId, ...segment }) => segment),
+    homeownerPhone: visit.homeownerPhone,
+    outreach,
   };
 }
 
 function summaryOf(detail: VisitDetail): VisitSummary {
-  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, ...summary } = detail;
+  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, ...summary } = detail;
   return summary;
 }
 
@@ -208,16 +218,16 @@ export function createVisitRoutes(deps: Deps) {
     if ((await latestRun(store, visitId))?.status === "running") {
       return c.json({ error: "run_in_progress", message: "A run for this visit is already in progress." }, 409);
     }
+    // Without a Gemini key the pipeline cannot run. The sample visit then plays back the fixture results instead.
+    if (visitId === SAMPLE_VISIT_ID && !deps.config.gemini.apiKey) {
+      return c.json(startSampleRun(deps.partners) satisfies StartRunResult, 202);
+    }
     let handle: RunHandle;
     try {
       handle = startRun(deps, { scope: "full", visitId });
     } catch (error) {
-      // Until the pipeline is built, the sample visit can still be run: it plays back the fixture results.
-      if (!(error instanceof NotImplementedError)) throw error;
-      if (visitId !== SAMPLE_VISIT_ID) {
-        return c.json({ error: "not_implemented", message: "The pipeline is not connected on this server yet. The sample visit can be run." }, 501);
-      }
-      handle = startSampleRun(deps.partners);
+      if (error instanceof RunInProgressError) return c.json({ error: "run_in_progress", message: "A run for this visit is already in progress." }, 409);
+      throw error;
     }
     return c.json(handle satisfies StartRunResult, 202);
   };
@@ -257,12 +267,15 @@ export function createVisitRoutes(deps: Deps) {
     });
   };
 
-  /** Re-checks flags and show/hide after a human change. Skipped quietly while the pipeline is not built. */
-  const rerunAfterEdit = (visitId: string, itemId: string) => {
+  /** Re-checks flags and show/hide after a human change. Returns null when a run is already going. */
+  const rerunAfterEdit = (visitId: string, itemId: string): string | null => {
+    // The sample visit without a Gemini key has no real run to start.
+    if (visitId === SAMPLE_VISIT_ID && !deps.config.gemini.apiKey) return null;
     try {
-      startRun(deps, { scope: "partial", visitId, trigger: { type: "human_edit", itemId } });
+      return startRun(deps, { scope: "partial", visitId, trigger: { type: "human_edit", itemId } }).runId;
     } catch (error) {
-      if (!(error instanceof NotImplementedError)) console.error(error);
+      if (!(error instanceof RunInProgressError) && !(error instanceof NotImplementedError)) console.error(error);
+      return null;
     }
   };
 
@@ -295,8 +308,8 @@ export function createVisitRoutes(deps: Deps) {
       throw error;
     }
     await store.insert("answers", [next]);
-    rerunAfterEdit(visitId, itemId);
-    return c.json((await itemUpdate(visitId, checklist, itemId))!);
+    const update = (await itemUpdate(visitId, checklist, itemId))!;
+    return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };
 
   /** Removes a wrongly sorted photo from one slot. The photo itself stays in the visit. */
@@ -324,8 +337,8 @@ export function createVisitRoutes(deps: Deps) {
         createdAt: new Date().toISOString(),
       },
     ]);
-    rerunAfterEdit(visitId, itemId);
-    return c.json((await itemUpdate(visitId, JSON.parse(visit.checklistJson) as Checklist, itemId))!);
+    const update = (await itemUpdate(visitId, JSON.parse(visit.checklistJson) as Checklist, itemId))!;
+    return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };
 
   return { create, list, get, uploadPhotos, uploadTranscript, servePhoto, run, events, editItem, removeSlotPhoto };

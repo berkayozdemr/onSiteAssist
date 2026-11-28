@@ -1,0 +1,57 @@
+import { useEffect, useRef, useState } from "react";
+import { sendVoiceNote, startWavRecording, type WavRecording } from "../voice/recordWav";
+import { Icon, Spinner } from "./Icon";
+
+/**
+ * Speak a fix for one item: tap to record, tap again to send. The server turns the audio into text
+ * (Gradium), stores it as a consultant statement and re-runs the items it touches.
+ */
+export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId: string; itemId: string; onSent: (heard: string) => void; onError: (message: string) => void }) {
+  const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
+  const [seconds, setSeconds] = useState(0);
+  const recording = useRef<WavRecording | null>(null);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [state]);
+  useEffect(() => () => recording.current?.cancel(), []);
+
+  const toggle = async () => {
+    if (state === "idle") {
+      try {
+        recording.current = await startWavRecording();
+        setSeconds(0);
+        setState("recording");
+      } catch {
+        onError("The microphone is not available. Allow it in the browser and try again.");
+      }
+      return;
+    }
+    if (state !== "recording" || !recording.current) return;
+    setState("sending");
+    try {
+      const wav = await recording.current.stop();
+      recording.current = null;
+      const reply = await sendVoiceNote(visitId, wav, itemId);
+      onSent(reply.text);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "The voice note could not be sent.");
+    }
+    setState("idle");
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={state === "sending"}
+      onClick={() => void toggle()}
+      aria-pressed={state === "recording"}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${state === "recording" ? "bg-rose-600 text-white" : "bg-white text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"}`}
+    >
+      {state === "sending" ? <Spinner /> : <Icon name={state === "recording" ? "stop" : "mic"} />}
+      {state === "recording" ? `Stop, 0:${String(seconds).padStart(2, "0")}` : state === "sending" ? "Listening" : "Say it"}
+    </button>
+  );
+}

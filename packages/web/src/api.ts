@@ -1,6 +1,7 @@
 /** Small fetch helper for the backend. All paths start with /api. In development Vite proxies them to :8787. */
 import {
   ItemUpdateSchema,
+  OutreachReplySchema,
   StartRunResultSchema,
   UploadPhotosResultSchema,
   UploadTranscriptResultSchema,
@@ -8,6 +9,7 @@ import {
   VisitSummarySchema,
   type CreateVisitBody,
   type HumanEdit,
+  type OutreachBody,
 } from "@onsite/shared";
 import type { z } from "zod";
 
@@ -60,3 +62,6 @@ export const uploadTranscript = (visitId: string, transcript: unknown) => api(`$
 
 export const photoUrl = (visitId: string, photoId: string) => `/api/photos/${encodeURIComponent(photoId)}?visitId=${encodeURIComponent(visitId)}`;
 export const eventsUrl = (visitId: string, runId: string) => `${visitPath(visitId)}/events?runId=${encodeURIComponent(runId)}`;
+
+/** Drafts or sends the SMS to the homeowner. See OutreachBodySchema for the three ways to call it. */
+export const outreach = (visitId: string, body: OutreachBody) => api(`${visitPath(visitId)}/outreach`, OutreachReplySchema, json("POST", body));

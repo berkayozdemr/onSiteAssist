@@ -83,7 +83,8 @@ export function fixTargets(item: ChecklistItem, segment: SegmentView, output: Ou
     const slot = output.items[target.itemId];
     return slot?.type === "Image" && (slot.parts[target.partId]?.photoIds.some((id) => evidencePhotos.has(id)) ?? false);
   };
-  return targets.sort((a, b) => Number(holdsEvidence(b)) - Number(holdsEvidence(a)));
+  // A slot that is already fine and has nothing to do with this item would not fix anything.
+  return targets.filter((target) => target.status !== "filled" || holdsEvidence(target)).sort((a, b) => Number(holdsEvidence(b)) - Number(holdsEvidence(a)));
 }
 
 /** A short label for where a side of a conflict comes from, for example "Photo" or "Homeowner said". */

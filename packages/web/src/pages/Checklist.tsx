@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, editItem, getVisit, removeSlotPhoto, startRun } from "../api";
 import { cameraLink, type CameraResult } from "../camera/link";
+import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
@@ -19,6 +20,7 @@ import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filte
 type Drawer =
   | { kind: "evidence"; title: string; evidence: Evidence[]; other?: { label: string; evidence: Evidence[] }[] }
   | { kind: "fix"; title: string; targets: FixTarget[] }
+  | { kind: "ask"; target: AskTarget }
   | null;
 
 type OpenPhoto = { photoId: string; slot?: { itemId: string; partId: string } } | null;
@@ -39,6 +41,8 @@ export function Checklist() {
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [runId, setRunId] = useState<string | null>(cameraResult?.runId ?? null);
   const [starting, setStarting] = useState(false);
+  /** True while the run being followed is the quiet re-check after an edit, which shows no banner. */
+  const [quietRun, setQuietRun] = useState(false);
   const [flashItem, setFlashItem] = useState<string | null>(cameraResult?.itemId ?? searchParams.get("item"));
   const scrolled = useRef(false);
 
@@ -47,6 +51,8 @@ export function Checklist() {
       const detail = await getVisit(visitId);
       setVisit(detail);
       setLoadError(null);
+      // Pick up a run that is going: after a page reload, or one started by the camera, a voice note or an SMS reply.
+      if (detail.run?.status === "running") setRunId((current) => current ?? detail.run!.runId);
       return detail;
     } catch (error) {
       setLoadError(error instanceof ApiError && error.status === 404 ? "This visit does not exist." : error instanceof Error ? error.message : "Could not load the visit.");
@@ -54,11 +60,8 @@ export function Checklist() {
     }
   }, [visitId]);
 
-  // Load, and pick up a run that is already going (after a page reload, or one started from the camera).
   useEffect(() => {
-    void reload().then((detail) => {
-      if (detail?.run?.status === "running") setRunId((current) => current ?? detail.run!.runId);
-    });
+    void reload();
   }, [reload]);
 
   const reloadSoon = useRef<number | undefined>(undefined);
@@ -69,7 +72,7 @@ export function Checklist() {
     },
     onFinished: (status) => {
       void reload();
-      if (status === "completed") window.setTimeout(() => setRunId(null), 1800);
+      window.setTimeout(() => setRunId(null), status === "completed" ? 1800 : 8000);
     },
   });
   const running = progress?.status === "running";
@@ -98,6 +101,15 @@ export function Checklist() {
     }),
     [visitId, visit?.photos, visit?.segments],
   );
+  const asked = useMemo(() => {
+    // Newest first, so the first request seen per item or slot is the current one.
+    const latest = new Map<string, NonNullable<typeof visit>["outreach"][number]>();
+    for (const request of visit?.outreach ?? []) {
+      const key = request.partId ? `${request.itemId}:${request.partId}` : request.itemId;
+      if (!latest.has(key)) latest.set(key, request);
+    }
+    return latest;
+  }, [visit?.outreach]);
   const blocks = useMemo(() => (visit ? blocksOf(visit.checklist as ChecklistTemplate) : []), [visit?.checklist]);
 
   const applyItem = (itemId: string, item: NonNullable<VisitDetail["output"]>["items"][string]) =>
@@ -107,12 +119,16 @@ export function Checklist() {
       return { ...current, output, counts: countOutput(output) };
     });
 
-  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string] }>) => {
+  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string]; runId?: string | null }>) => {
     setSaving((current) => new Set(current).add(itemId));
     try {
       const update = await action();
       if (visit?.output) applyItem(update.itemId, update.item);
-      else await reload();
+      // Flags and hidden items can change with an answer, so the visit is read again, now or when the re-check is done.
+      if (update.runId) {
+        setQuietRun(true);
+        setRunId(update.runId);
+      } else void reload();
       setFlashItem(itemId);
       window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 2500);
     } catch (error) {
@@ -131,6 +147,7 @@ export function Checklist() {
     setStarting(true);
     try {
       const run = await startRun(visitId);
+      setQuietRun(false);
       setRunId(run.runId);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
@@ -238,10 +255,10 @@ export function Checklist() {
 
       <div className="mt-4 space-y-4">
         {progress && !partialRun && <RunProgress progress={progress} />}
-        {partialRun && progress.status !== "completed" && (
+        {partialRun && !quietRun && progress.status !== "completed" && (
           <p className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium ${progress.status === "failed" ? "bg-rose-50 text-rose-800" : "bg-teal-50 text-teal-900"}`}>
             {progress.status === "failed" ? <Icon name="alert" /> : <Spinner />}
-            {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Checking the new photo and updating the checklist"}
+            {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
         <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
@@ -316,6 +333,15 @@ export function Checklist() {
                         onOpenEvidence={(title, evidence, other) => setDrawer({ kind: "evidence", title, evidence, other })}
                         onOpenSlotPhoto={(itemId, partId, photoId) => setOpenPhoto({ photoId, slot: { itemId, partId } })}
                         onFix={(title, targets) => setDrawer({ kind: "fix", title, targets })}
+                        onAsk={(target) => setDrawer({ kind: "ask", target })}
+                        onVoiceNote={(heard) => {
+                          setToast(heard ? `Heard: “${heard}”` : "Nothing was heard. Try again a little closer to the phone.");
+                          setQuietRun(false);
+                          void reload();
+                          window.setTimeout(() => void reload(), 1500);
+                        }}
+                        onError={setToast}
+                        asked={asked}
                       />
                     ))}
                   </div>
@@ -379,6 +405,12 @@ export function Checklist() {
               </li>
             ))}
           </ul>
+        </Sheet>
+      )}
+
+      {drawer?.kind === "ask" && (
+        <Sheet title="Ask the homeowner" subtitle={drawer.target.title} onClose={() => setDrawer(null)}>
+          <AskHomeowner visitId={visitId} target={drawer.target} phone={visit.homeownerPhone} onSent={() => void reload()} />
         </Sheet>
       )}
 

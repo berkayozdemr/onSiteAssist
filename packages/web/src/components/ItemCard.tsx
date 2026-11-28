@@ -1,4 +1,4 @@
-import type { ChecklistItem, Evidence, HumanEdit, ItemStatus, Output, OutputItem } from "@onsite/shared";
+import type { ChecklistItem, Evidence, HumanEdit, ItemStatus, Output, OutputItem, OutreachRequest } from "@onsite/shared";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { photoUrl } from "../api";
@@ -9,6 +9,7 @@ import type { EvidenceContext } from "./EvidenceList";
 import { Icon, Spinner } from "./Icon";
 import { STATUS, StatusBadge } from "./StatusBadge";
 import { Thumb } from "./Thumb";
+import { VoiceNoteButton } from "./VoiceNoteButton";
 
 type AnswerItem = Extract<OutputItem, { type: "Radio" | "Checkbox" | "Freetext" }>;
 type AnswerValue = NonNullable<AnswerItem["value"]>;
@@ -26,7 +27,33 @@ export type ItemCardProps = {
   onOpenEvidence: (title: string, evidence: Evidence[], other?: { label: string; evidence: Evidence[] }[]) => void;
   onOpenSlotPhoto: (itemId: string, partId: string, photoId: string) => void;
   onFix: (title: string, targets: FixTarget[]) => void;
+  onAsk: (target: { itemId: string; partId: string | null; title: string }) => void;
+  onVoiceNote: (heard: string) => void;
+  onError: (message: string) => void;
+  /** The latest homeowner request per item or slot, keyed "<itemId>" or "<itemId>:<partId>". */
+  asked: Map<string, OutreachRequest>;
 };
+
+const ASKED: Record<OutreachRequest["status"], string> = {
+  draft: "",
+  sent: "Homeowner asked",
+  delivered: "Homeowner asked",
+  answered: "Homeowner answered",
+  expired: "Request expired",
+  failed: "SMS failed",
+};
+
+function AskedChip({ request }: { request: OutreachRequest | undefined }) {
+  if (!request || !ASKED[request.status]) return null;
+  const tone = request.status === "answered" ? "bg-emerald-50 text-emerald-800 ring-emerald-600/20" : request.status === "failed" || request.status === "expired" ? "bg-rose-50 text-rose-800 ring-rose-600/20" : "bg-sky-50 text-sky-800 ring-sky-600/20";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tone}`}>
+      <Icon name="send" className="size-3" /> {ASKED[request.status]}
+    </span>
+  );
+}
+
+const SECONDARY = "inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50";
 
 const ACCENT: Record<ItemStatus, string> = {
   filled: "border-l-transparent",
@@ -231,12 +258,20 @@ function SlotRow({ props, part, slot }: { props: ItemCardProps; part: Extract<Ch
         </div>
       )}
       {slot?.note && flagged && <div className="mt-2"><Note status={status}>{slot.note}</Note></div>}
-      <Link
-        to={camera}
-        className={`mt-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${flagged && props.output ? "w-full bg-slate-900 text-white hover:bg-slate-800 sm:w-auto" : "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"}`}
-      >
-        <Icon name="camera" /> {hasPhotos ? (flagged ? "Retake photo" : "Add another photo") : "Take photo"}
-      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Link
+          to={camera}
+          className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition sm:flex-none ${flagged && props.output ? "bg-slate-900 text-white hover:bg-slate-800" : "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"}`}
+        >
+          <Icon name="camera" /> {hasPhotos ? (flagged ? "Retake photo" : "Add another photo") : "Take photo"}
+        </Link>
+        {flagged && props.output && (
+          <button type="button" onClick={() => props.onAsk({ itemId: item.id, partId: part.id, title: part.title })} className={`${SECONDARY} min-h-10`}>
+            <Icon name="send" /> Ask homeowner
+          </button>
+        )}
+        <AskedChip request={props.asked.get(`${item.id}:${part.id}`)} />
+      </div>
     </li>
   );
 }
@@ -376,7 +411,7 @@ export function ItemCard(props: ItemCardProps) {
         control
       )}
       {answer && !isConflict && <EvidenceStrip evidence={answer.evidence} context={context} onOpen={openEvidence} />}
-      {answer && (answer.value !== null || allEvidence.length > 0 || targets.length > 0) && (
+      {answer && (answer.value !== null || allEvidence.length > 0 || flagged) && (
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Confidence out={answer} />
           {isConflict && allEvidence.length > 0 && (
@@ -384,10 +419,19 @@ export function ItemCard(props: ItemCardProps) {
               All evidence ({allEvidence.length})
             </button>
           )}
-          {targets.length > 0 && (
-            <button type="button" onClick={() => props.onFix(item.title, targets)} className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
-              <Icon name="camera" /> Fix with a photo
-            </button>
+          <AskedChip request={props.asked.get(item.id)} />
+          {flagged && props.output && (
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              {targets.length > 0 && (
+                <button type="button" onClick={() => props.onFix(item.title, targets)} className={SECONDARY}>
+                  <Icon name="camera" /> Photo
+                </button>
+              )}
+              <VoiceNoteButton visitId={props.visitId} itemId={item.id} onSent={props.onVoiceNote} onError={props.onError} />
+              <button type="button" onClick={() => props.onAsk({ itemId: item.id, partId: null, title: item.title })} className={SECONDARY}>
+                <Icon name="send" /> Ask homeowner
+              </button>
+            </div>
           )}
         </footer>
       )}
