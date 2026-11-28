@@ -182,13 +182,13 @@ export async function matchPhotosToSlots(ctx: RunContext, input: { slots: PhotoS
   let proposals: Proposal[] = [];
   try {
     const { data } = await ctx.partners.gemini.generateJson({
-      tier: "fast",
+      tier: ctx.config.gemini.photoTier,
       system: slotMatchingSystem,
       prompt: slotMatchingPrompt({ slots: shortSlots, photos: shortPhotos }),
       schema: SlotMatchingReplySchema,
       visitId: ctx.visitId,
       step: "slot_matching",
-      thinkingBudget: MATCHING_THINKING_BUDGET,
+      ...(ctx.config.gemini.photoTier === "fast" ? { thinkingBudget: MATCHING_THINKING_BUDGET } : { thinkingLevel: "low" as const }),
     });
     proposals = proposalsFromReply(data, photoIdByShort, slotIdByShort);
   } catch (error) {

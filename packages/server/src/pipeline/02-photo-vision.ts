@@ -1,5 +1,6 @@
 /**
- * Step 2: look at each photo. One Gemini vision call per photo (fast model), in parallel.
+ * Step 2: look at each photo. One Gemini vision call per photo, in parallel. The model is set by
+ * GEMINI_PHOTO_TIER: the strong model by default, the fast one for a fraction of the cost.
  * The reply has a fixed JSON schema: category, caption, quality, facts from the fixed vocabulary and any
  * readable text. A cheap local check scores sharpness and finds near-duplicates. Results are cached by file
  * hash, so the same photo is never analysed twice. Photos are shrunk to about 1024 px before sending.
@@ -165,10 +166,12 @@ async function askGemini(ctx: RunContext, prepared: PreparedImage): Promise<Cach
     visitId: ctx.visitId,
     step: "photo_vision" as const,
   };
-  let model = ctx.config.gemini.models.fast;
-  let { data } = await ctx.partners.gemini.generateJson({ ...request, tier: "fast", thinkingBudget: 0 });
+  const tier = ctx.config.gemini.photoTier;
+  let model = ctx.config.gemini.models[tier];
+  // One photo is a simple question, so thinking is off on the fast model and at its lowest on the strong one.
+  let { data } = await ctx.partners.gemini.generateJson({ ...request, tier, ...(tier === "fast" ? { thinkingBudget: 0 } : { thinkingLevel: "low" as const }) });
 
-  if (data.categoryConfidence < ESCALATE_BELOW_CONFIDENCE) {
+  if (tier === "fast" && data.categoryConfidence < ESCALATE_BELOW_CONFIDENCE) {
     try {
       ({ data } = await ctx.partners.gemini.generateJson({ ...request, tier: "strong" }));
       model = ctx.config.gemini.models.strong;

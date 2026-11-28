@@ -18,6 +18,7 @@ const EnvSchema = z.object({
   GEMINI_MODEL_FAST: optional,
   GEMINI_MODEL_STRONG: optional,
   GEMINI_MODEL_IMAGE: optional,
+  GEMINI_PHOTO_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
   GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
   GEMINI_CONCURRENCY_TOTAL: numberOr(24),
 
@@ -59,9 +60,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** Model names are only written here. "fast" reads photos and camera frames, "strong" reads the transcript and fills. */
       models: {
         fast: e.GEMINI_MODEL_FAST ?? "gemini-3.8-flash",
-        strong: e.GEMINI_MODEL_STRONG ?? "gemini-3.1-pro-preview",
-        image: e.GEMINI_MODEL_IMAGE ?? "gemini-3.1-flash-image",
+        strong: e.GEMINI_MODEL_STRONG ?? "gemini-4-neon",
+        image: e.GEMINI_MODEL_IMAGE ?? "gemini-3-pro-image",
       },
+      /**
+       * Which model looks at the photos (step 2) and sorts them into slots (step 3). "strong" is the best
+       * quality. "fast" costs a fraction and scored the same on the 48 challenge photos.
+       */
+      photoTier: e.GEMINI_PHOTO_TIER ?? ("strong" as const),
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },

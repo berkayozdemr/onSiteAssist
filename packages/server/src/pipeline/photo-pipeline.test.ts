@@ -48,7 +48,7 @@ function context(gemini: (request: GenerateJsonRequest<unknown>) => unknown, fil
     storage: { get: async (path: string) => ({ mimeType: "image/jpeg", data: files[path] as Uint8Array }) },
     store: { findPhotoByHash: async () => Promise.reject(new Error("not built")), listFacts: async () => [] },
   } as unknown as Partners;
-  const ctx: RunContext = { visitId: "v_1", runId: "r_1", scope: "full", config: loadConfig({}), partners, emit: async (event) => void events.push(event) };
+  const ctx: RunContext = { visitId: "v_1", runId: "r_1", scope: "full", config: loadConfig({ GEMINI_PHOTO_TIER: "fast" }), partners, emit: async (event) => void events.push(event) };
   return { ctx, calls, events };
 }
 
@@ -86,7 +86,7 @@ describe("step 2: photo vision", () => {
     const { ctx, calls } = context((request) => (request.tier === "fast" ? reply({ categoryConfidence: 0.3, category: "other" }) : reply({ category: "wallbox" })), { a: await picture(2) });
     const [result] = await analyzePhotos(ctx, [photo("a")]);
     expect(calls.map((call) => call.tier)).toEqual(["fast", "strong"]);
-    expect(result?.photo).toMatchObject({ category: "wallbox", model: "gemini-3.1-pro-preview" });
+    expect(result?.photo).toMatchObject({ category: "wallbox", model: "gemini-4-neon" });
   });
 
   it("keeps going when one photo fails, and fails when all do", async () => {

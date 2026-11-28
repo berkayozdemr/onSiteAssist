@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createGeminiClient, parseJsonReply, type GeminiTransport, type GeminiUsage } from "./gemini";
 
-const config = { apiKey: "test", models: { fast: "fast-model", strong: "strong-model", image: "image-model" }, concurrencyPerVisit: 2, concurrencyTotal: 3 };
+const config = { apiKey: "test", models: { fast: "fast-model", strong: "strong-model", image: "image-model" }, photoTier: "fast" as const, concurrencyPerVisit: 2, concurrencyTotal: 3 };
 const schema = z.object({ answer: z.string() });
 const ok = (text: string) => ({ text, inputTokens: 10, outputTokens: 5 });
 const request = { tier: "fast" as const, prompt: "hi", schema, visitId: "v_1", step: "photo_vision" as const };

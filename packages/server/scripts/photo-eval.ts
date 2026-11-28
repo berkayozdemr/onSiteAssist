@@ -67,7 +67,9 @@ const slotName = new Map(Object.entries(labels.slots).map(([name, partId]) => [p
 // --- photos from disk
 const files = readdirSync(photoDir).filter((file) => /\.(jpe?g|png|webp)$/i.test(file)).sort();
 const visitId = "v_photo_eval";
-const photos: PhotoRecord[] = files.map((file, index) => {
+/** --only 2,5,13 keeps just those photos of the answer key, for a quick look at a few hard ones. */
+const only = args.includes("--only") ? new Set((args[args.indexOf("--only") + 1] ?? "").split(",").map(Number)) : null;
+const photos: PhotoRecord[] = files.filter((file) => !only || only.has(labels.photos[file]?.n ?? -1)).map((file, index) => {
   const data = readFileSync(join(photoDir, file));
   return {
     photoId: `p_${String(index + 1).padStart(2, "0")}`,
@@ -92,7 +94,8 @@ const photos: PhotoRecord[] = files.map((file, index) => {
 const cachePath = resolve(".data/photo-eval-cache.json");
 type CacheEntry = { photo: PhotoRecord; facts: Fact[] };
 const cache: Record<string, CacheEntry> = useCache && existsSync(cachePath) ? (JSON.parse(readFileSync(cachePath, "utf8")) as Record<string, CacheEntry>) : {};
-const cacheKey = (hash: string) => `${config.gemini.models.fast}:${hash}`;
+const photoModel = config.gemini.models[config.gemini.photoTier];
+const cacheKey = (hash: string) => `${photoModel}:${hash}`;
 
 const usage: GeminiUsage[] = [];
 const notBuilt = async (): Promise<never> => {
@@ -120,7 +123,7 @@ const ctx: RunContext = {
 
 // --- run
 const started = Date.now();
-console.error(`Step 2 on ${photos.length} photos with ${config.gemini.models.fast} ...`);
+console.error(`Step 2 on ${photos.length} photos with ${photoModel} ...`);
 const analyses = await analyzePhotos(ctx, photos);
 const step2Ms = Date.now() - started;
 for (const analysis of analyses) {
@@ -186,7 +189,7 @@ const matchingTokens = tokens("slot_matching");
 
 const lines: string[] = [];
 lines.push(`# Photo pipeline accuracy on ${rows.length} labelled photos`, "");
-lines.push(`Models: ${config.gemini.models.fast} for step 2 and step 3. Folder: ${basename(resolve(photoDir))}.`, "");
+lines.push(`Models: ${photoModel} for step 2 and step 3. Folder: ${basename(resolve(photoDir))}.`, "");
 lines.push("| Measure | Result |", "| --- | --- |");
 lines.push(`| Photos sorted into a correct slot (or correctly left unsorted) | ${count((row) => row.slotOk)} of ${rows.length} (${percent(count((row) => row.slotOk), rows.length)}) |`);
 lines.push(`| Category correct | ${count((row) => row.categoryOk)} of ${rows.length} (${percent(count((row) => row.categoryOk), rows.length)}) |`);

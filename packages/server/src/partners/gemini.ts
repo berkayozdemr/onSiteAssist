@@ -9,7 +9,7 @@
  *   - Reports one usage record per call (visit, step, model, tokens, duration) through `onUsage`.
  *     A failing `onUsage` is logged and never fails the call.
  */
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import type { PipelineStep } from "@onsite/shared";
 import { z } from "zod";
 import type { Config } from "../config";
@@ -45,9 +45,16 @@ export type GenerateJsonRequest<T> = {
    * calls (one photo, one camera frame). Leave undefined for the model's default.
    */
   thinkingBudget?: number;
+  /**
+   * How hard the model should think, for models that take a level and not a token budget (the Pro-class
+   * models refuse a budget of 0). Wins over `thinkingBudget` when both are set.
+   */
+  thinkingLevel?: GeminiThinkingLevel;
   /** Upper limit for the reply. Leave undefined for the model's default. */
   maxOutputTokens?: number;
 };
+
+export type GeminiThinkingLevel = "low" | "medium" | "high";
 
 export interface GeminiClient {
   generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }>;
@@ -82,6 +89,7 @@ export type GeminiTransportRequest = {
   /** JSON schema for the reply. Absent for image generation. */
   jsonSchema?: unknown;
   thinkingBudget?: number;
+  thinkingLevel?: GeminiThinkingLevel;
   maxOutputTokens?: number;
   wantImage?: boolean;
 };
@@ -102,7 +110,8 @@ const MAX_WAIT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 90_000;
 
 function sdkTransport(apiKey: string): GeminiTransport {
-  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: REQUEST_TIMEOUT_MS } });
+  // v1beta is pinned on purpose: preview models such as gemini-3.1-pro-preview answer 404 on v1.
+  const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta", httpOptions: { timeout: REQUEST_TIMEOUT_MS } });
   return async (request) => {
     const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
     for (const image of request.images ?? []) {
@@ -110,14 +119,20 @@ function sdkTransport(apiKey: string): GeminiTransport {
     }
     parts.push({ text: request.prompt });
 
+    // Temperature is left at the model's default on purpose: at 0, a Gemini 3 model looped on a long transcript
+    // until it hit the output limit and returned broken JSON.
     const response = await ai.models.generateContent({
       model: request.model,
       contents: [{ role: "user", parts }],
       config: {
         ...(request.system ? { systemInstruction: request.system } : {}),
-        ...(request.jsonSchema ? { responseMimeType: "application/json", responseJsonSchema: request.jsonSchema, temperature: 0 } : {}),
+        ...(request.jsonSchema ? { responseMimeType: "application/json", responseJsonSchema: request.jsonSchema } : {}),
         ...(request.wantImage ? { responseModalities: ["IMAGE"] } : {}),
-        ...(request.thinkingBudget !== undefined ? { thinkingConfig: { thinkingBudget: request.thinkingBudget } } : {}),
+        ...(request.thinkingLevel !== undefined
+          ? { thinkingConfig: { thinkingLevel: request.thinkingLevel.toUpperCase() as ThinkingLevel } }
+          : request.thinkingBudget !== undefined
+            ? { thinkingConfig: { thinkingBudget: request.thinkingBudget } }
+            : {}),
         ...(request.maxOutputTokens !== undefined ? { maxOutputTokens: request.maxOutputTokens } : {}),
       },
     });
@@ -289,6 +304,7 @@ export function createGeminiClient(
               images: request.images,
               jsonSchema,
               thinkingBudget: request.thinkingBudget,
+              thinkingLevel: request.thinkingLevel,
               maxOutputTokens: request.maxOutputTokens,
             });
             inputTokens += reply.inputTokens;
