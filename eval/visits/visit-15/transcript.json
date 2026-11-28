@@ -1,0 +1,215 @@
+{
+  "meetingName": "Site visit visit-15",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning, Mr Wagner. Nils Becker from Sonnwerk."
+    },
+    {
+      "timeSeconds": 7.74,
+      "speaker": "Speaker 2",
+      "text": "Morning. I'll say it straight away, I don't live here. My daughter rents the house from me, she's at work."
+    },
+    {
+      "timeSeconds": 16.41,
+      "speaker": "Speaker 1",
+      "text": "So you're the owner but you don't live in the house."
+    },
+    {
+      "timeSeconds": 21.23,
+      "speaker": "Speaker 2",
+      "text": "Correct. It's mine, she lives in it."
+    },
+    {
+      "timeSeconds": 24.9,
+      "speaker": "Speaker 1",
+      "text": "And it's a terraced house, in the middle of the row."
+    },
+    {
+      "timeSeconds": 29.71,
+      "speaker": "Speaker 2",
+      "text": "Mid-terrace, yes. Neighbours wall to wall on both sides."
+    },
+    {
+      "timeSeconds": 34.81,
+      "speaker": "Speaker 1",
+      "text": "What are you planning?"
+    },
+    {
+      "timeSeconds": 37.49,
+      "speaker": "Speaker 2",
+      "text": "More PV and a battery. No heat pump, the gas boiler is only six years old. And no wallbox either."
+    },
+    {
+      "timeSeconds": 45.51,
+      "speaker": "Speaker 1",
+      "text": "More PV, so there is a system already?"
+    },
+    {
+      "timeSeconds": 49.33,
+      "speaker": "Speaker 2",
+      "text": "Yes, the one you see on the roof. Two kilowatt peak, from 2008, with a Fronius inverter. It still gets the old feed-in tariff."
+    },
+    {
+      "timeSeconds": 59.43,
+      "speaker": "Speaker 1",
+      "text": "And how much do you want to add?"
+    },
+    {
+      "timeSeconds": 62.81,
+      "speaker": "Speaker 2",
+      "text": "Four kilowatt peak more, on the garden side. Not more than that."
+    },
+    {
+      "timeSeconds": 68.49,
+      "speaker": "Speaker 1",
+      "text": "And the battery?"
+    },
+    {
+      "timeSeconds": 70.73,
+      "speaker": "Speaker 2",
+      "text": "Eight kilowatt hours, in the basement, next to the meter."
+    },
+    {
+      "timeSeconds": 75.9,
+      "speaker": "Speaker 1",
+      "text": "Smart energy management?"
+    },
+    {
+      "timeSeconds": 78.71,
+      "speaker": "Speaker 2",
+      "text": "Yes, please, if it's included."
+    },
+    {
+      "timeSeconds": 81.96,
+      "speaker": "Speaker 1",
+      "text": "When?"
+    },
+    {
+      "timeSeconds": 83.41,
+      "speaker": "Speaker 2",
+      "text": "As soon as possible."
+    },
+    {
+      "timeSeconds": 85.94,
+      "speaker": "Speaker 1",
+      "text": "Any other offers?"
+    },
+    {
+      "timeSeconds": 88.26,
+      "speaker": "Speaker 2",
+      "text": "No."
+    },
+    {
+      "timeSeconds": 89.57,
+      "speaker": "Speaker 1",
+      "text": "The house isn't listed, I assume."
+    },
+    {
+      "timeSeconds": 93.03,
+      "speaker": "Speaker 2",
+      "text": "No, not listed."
+    },
+    {
+      "timeSeconds": 95.2,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding will be difficult here, the front door opens straight onto the pavement."
+    },
+    {
+      "timeSeconds": 102.3,
+      "speaker": "Speaker 2",
+      "text": "You can't put scaffolding up. At the back the neighbour's house is only three metres away and the garden is full. The roofer came with a lift last time."
+    },
+    {
+      "timeSeconds": 114.26,
+      "speaker": "Speaker 1",
+      "text": "So no scaffolding, we work with a lift. I took a photo of the strip at the side anyway."
+    },
+    {
+      "timeSeconds": 121.57,
+      "speaker": "Speaker 1",
+      "text": "Do you know what tiles are on the roof?"
+    },
+    {
+      "timeSeconds": 125.46,
+      "speaker": "Speaker 2",
+      "text": "No idea. Some grey ones. The roofer would know."
+    },
+    {
+      "timeSeconds": 129.91,
+      "speaker": "Speaker 1",
+      "text": "And the roof pitch?"
+    },
+    {
+      "timeSeconds": 132.37,
+      "speaker": "Speaker 2",
+      "text": "I can't tell you that either."
+    },
+    {
+      "timeSeconds": 135.54,
+      "speaker": "Speaker 1",
+      "text": "One meter or two in the house?"
+    },
+    {
+      "timeSeconds": 138.79,
+      "speaker": "Speaker 2",
+      "text": "One meter. Nothing needs merging, if that's the question."
+    },
+    {
+      "timeSeconds": 143.96,
+      "speaker": "Speaker 1",
+      "text": "I'd like to see the meter cabinet."
+    },
+    {
+      "timeSeconds": 147.49,
+      "speaker": "Speaker 2",
+      "text": "That's in my daughter's cellar compartment and it's locked. She has the key, I don't."
+    },
+    {
+      "timeSeconds": 154.66,
+      "speaker": "Speaker 1",
+      "text": "Then I can't photograph the meter cabinet today, and not the feed-in meter either. I'll need those photos from your daughter."
+    },
+    {
+      "timeSeconds": 164.69,
+      "speaker": "Speaker 1",
+      "text": "The house connection box is in the hallway of the cellar at least. Three times thirty-five amps, I've taken a photo."
+    },
+    {
+      "timeSeconds": 174.07,
+      "speaker": "Speaker 2",
+      "text": "While we're down here: the hot water is all electric, instantaneous heaters in the bathroom and the kitchen. There's no tank in the house."
+    },
+    {
+      "timeSeconds": 185.03,
+      "speaker": "Speaker 1",
+      "text": "That only matters if a heat pump comes one day. For PV and a battery it changes nothing."
+    },
+    {
+      "timeSeconds": 192.41,
+      "speaker": "Speaker 1",
+      "text": "For the registration I need the date of birth of the contract holder."
+    },
+    {
+      "timeSeconds": 198.44,
+      "speaker": "Speaker 2",
+      "text": "The electricity contract is in my daughter's name and I'm not giving out her date of birth. Ask her yourself."
+    },
+    {
+      "timeSeconds": 207.33,
+      "speaker": "Speaker 1",
+      "text": "Fair enough. I'll leave that open and call her."
+    },
+    {
+      "timeSeconds": 211.79,
+      "speaker": "Speaker 2",
+      "text": "Do that."
+    },
+    {
+      "timeSeconds": 213.46,
+      "speaker": "Speaker 1",
+      "text": "Then that's all for today. Thank you, Mr Wagner."
+    }
+  ]
+}

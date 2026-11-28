@@ -1,0 +1,130 @@
+{
+  "meetingName": "Site visit visit-09",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Hello Ms Okafor, Sven Maurer, Sonnwerk. Sorry I'm late, and I have to be quick today."
+    },
+    {
+      "timeSeconds": 10.17,
+      "speaker": "Speaker 2",
+      "text": "No problem. What do you need from me?"
+    },
+    {
+      "timeSeconds": 13.91,
+      "speaker": "Speaker 1",
+      "text": "You want PV and a heat pump, that's what I have in my notes?"
+    },
+    {
+      "timeSeconds": 19.3,
+      "speaker": "Speaker 2",
+      "text": "Yes. A PV system and a heat pump. Nothing else, no battery, no wallbox."
+    },
+    {
+      "timeSeconds": 25.47,
+      "speaker": "Speaker 1",
+      "text": "Size of the PV?"
+    },
+    {
+      "timeSeconds": 27.64,
+      "speaker": "Speaker 2",
+      "text": "About six kilowatt peak, the roof isn't that big and the tree is in the way."
+    },
+    {
+      "timeSeconds": 34.17,
+      "speaker": "Speaker 1",
+      "text": "When should it happen?"
+    },
+    {
+      "timeSeconds": 36.84,
+      "speaker": "Speaker 2",
+      "text": "As soon as possible."
+    },
+    {
+      "timeSeconds": 39.37,
+      "speaker": "Speaker 1",
+      "text": "Other offers?"
+    },
+    {
+      "timeSeconds": 41.4,
+      "speaker": "Speaker 2",
+      "text": "No, none."
+    },
+    {
+      "timeSeconds": 43.14,
+      "speaker": "Speaker 1",
+      "text": "You're the owner and you live here? Single-family house?"
+    },
+    {
+      "timeSeconds": 48.24,
+      "speaker": "Speaker 2",
+      "text": "Yes to all of it. I own it and I live here, it's a single-family house."
+    },
+    {
+      "timeSeconds": 54.41,
+      "speaker": "Speaker 1",
+      "text": "Listed building?"
+    },
+    {
+      "timeSeconds": 56.66,
+      "speaker": "Speaker 2",
+      "text": "No."
+    },
+    {
+      "timeSeconds": 57.97,
+      "speaker": "Speaker 1",
+      "text": "Hot water?"
+    },
+    {
+      "timeSeconds": 59.79,
+      "speaker": "Speaker 2",
+      "text": "There's a storage tank under the boiler, that does the hot water."
+    },
+    {
+      "timeSeconds": 65.53,
+      "speaker": "Speaker 1",
+      "text": "Solar thermal or PV on the roof already?"
+    },
+    {
+      "timeSeconds": 69.49,
+      "speaker": "Speaker 2",
+      "text": "Neither. No solar thermal and no PV."
+    },
+    {
+      "timeSeconds": 73.16,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding can go up all round, I saw that. And the roof is beaver tail tiles."
+    },
+    {
+      "timeSeconds": 79.9,
+      "speaker": "Speaker 2",
+      "text": "Yes, scaffolding is no problem."
+    },
+    {
+      "timeSeconds": 83.21,
+      "speaker": "Speaker 1",
+      "text": "The outdoor unit goes on the lawn. To the neighbour's house it's about thirty metres, I paced it."
+    },
+    {
+      "timeSeconds": 91.24,
+      "speaker": "Speaker 1",
+      "text": "Date of birth for the registration?"
+    },
+    {
+      "timeSeconds": 94.84,
+      "speaker": "Speaker 2",
+      "text": "Twenty-first of July, 1990."
+    },
+    {
+      "timeSeconds": 97.87,
+      "speaker": "Speaker 1",
+      "text": "Thanks. I took the photos on the way in, half of them with one hand, I hope they're usable. I have to run."
+    },
+    {
+      "timeSeconds": 106.54,
+      "speaker": "Speaker 2",
+      "text": "Goodbye!"
+    }
+  ]
+}

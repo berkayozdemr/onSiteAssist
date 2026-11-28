@@ -1,0 +1,99 @@
+{
+  "visitId": "visit-08",
+  "title": "Changed minds: seven decisions that are taken back or corrected during the visit",
+  "profile": "A couple who decide while they talk. The PV size goes from ten kWp to as much as possible. The heat pump is wanted, dropped and wanted again. The battery is wanted and then left out. A wallbox is ruled out at the start and added at the very end. The consultant corrects his own door measurement from 82 to 78 cm. The timeline moves from two or three months to autumn. The date of birth is replaced by the partner's, because the contract will be in her name. The last word wins every time, and the show/hide rules must follow the final answers: battery segment hidden, wallbox segment and heat pump blocks shown.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner",
+    "Speaker 3": "partner of the homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "size_changed",
+      "description": "Ten kWp at first, later as much as the roof takes: the later answer wins."
+    },
+    {
+      "id": "heat_pump_flip_flop",
+      "description": "Heat pump wanted, dropped, then wanted again: it is ticked and both heat pump blocks show."
+    },
+    {
+      "id": "battery_retracted",
+      "description": "Battery wanted at first, then left out: not ticked, the battery segment is hidden."
+    },
+    {
+      "id": "wallbox_added_late",
+      "description": "No wallbox at the start, added in the last minutes: ticked, the wallbox segment shows and is filled."
+    },
+    {
+      "id": "measurement_corrected",
+      "description": "Door width read as 82 cm, corrected to 78 cm: 78 is the answer and the tight access flag fires."
+    },
+    {
+      "id": "timeline_retracted",
+      "description": "Two to three months becomes autumn, eight or nine months away."
+    },
+    {
+      "id": "dob_replaced",
+      "description": "His date of birth is given first, then replaced by hers because she will hold the contract."
+    },
+    {
+      "id": "rules_follow_final_answers",
+      "description": "Battery items hidden, existing-PV details, feed-in meter slot and solar thermal photos hidden, cable route shown."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_8003.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg",
+      "shows": "House from the street, tiled roof with skylights",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8006.jpg",
+      "origin": "gemini+local screen",
+      "generatedFile": "generated/carport-wall.jpg",
+      "shows": "Open wooden carport with a free house wall and one outdoor socket",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8009.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "shows": "Wall-hung gas boiler with a separate hot water tank",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8012.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "shows": "Tiled cellar room with pipes: place for the indoor unit",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8015.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8018.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "shows": "Lawn along the house wall, neighbour house in the distance",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_8021.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_ud0zlwud0zlwud0z.jpeg",
+      "shows": "Close-up of concrete pan tiles from the ladder",
+      "quality": "ok"
+    }
+  ]
+}

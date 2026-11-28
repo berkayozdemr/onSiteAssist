@@ -31,7 +31,7 @@ export function oracleOutput(visit: TestVisit, files: string[]): ActualOutput {
       const parts: Record<string, { title: string; status: string; photoIds: string[]; source: string }> = {};
       for (const part of item.parts ?? []) {
         const want = exp?.parts?.[part.id];
-        const photos = want?.photos ?? [];
+        const photos = [...(want?.photos ?? []), ...(want?.anyOf?.length ? [want.anyOf[0]!] : [])];
         photos.forEach((f) => placed.add(f));
         parts[part.id] = {
           title: part.title ?? "",
@@ -75,6 +75,7 @@ export function oracleOutput(visit: TestVisit, files: string[]): ActualOutput {
     ...{ generatedAt: new Date().toISOString() },
     items,
     flags: expected.flags.required.map((f) => ({ ruleId: f.ruleId, level: f.level, text: `Planted: ${f.ruleId}`, evidence: evidence(f.evidence), ...{ evidenceFactIds: [] } })),
+    keyFactConflicts: (expected.keyConflicts?.required ?? []).map((c) => ({ key: c.key, preferredValue: c.preferred?.[0] ?? "", evidence: evidence(c.evidence) })),
     unsortedPhotoIds: files.filter((f) => !placed.has(f)).map(photoId),
     photos: files.map((fileName) => ({ photoId: photoId(fileName), fileName })),
   };

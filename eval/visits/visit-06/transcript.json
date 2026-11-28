@@ -1,0 +1,180 @@
+{
+  "meetingName": "Site visit visit-06",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning, Ms Albrecht? Jonas Reuter from Sonnwerk, we spoke on the phone."
+    },
+    {
+      "timeSeconds": 9.6,
+      "speaker": "Speaker 2",
+      "text": "Morning, come in. Excuse the boxes, I only moved in in September."
+    },
+    {
+      "timeSeconds": 15.34,
+      "speaker": "Speaker 1",
+      "text": "Right, you said you inherited the house?"
+    },
+    {
+      "timeSeconds": 19.3,
+      "speaker": "Speaker 2",
+      "text": "From my mother, yes. It's mine now and I live here, so I want to do it properly. Solar on the roof and a heat pump."
+    },
+    {
+      "timeSeconds": 28.61,
+      "speaker": "Speaker 1",
+      "text": "Good. It's a detached single-family house, built when?"
+    },
+    {
+      "timeSeconds": 33.57,
+      "speaker": "Speaker 2",
+      "text": "1974. Nothing special, not listed or anything."
+    },
+    {
+      "timeSeconds": 37.96,
+      "speaker": "Speaker 1",
+      "text": "And for the PV, do you have a size in mind?"
+    },
+    {
+      "timeSeconds": 42.13,
+      "speaker": "Speaker 2",
+      "text": "As much as fits on the roof. I work from home and I'm getting an electric car at some point."
+    },
+    {
+      "timeSeconds": 49.8,
+      "speaker": "Speaker 1",
+      "text": "When would you like it done?"
+    },
+    {
+      "timeSeconds": 52.9,
+      "speaker": "Speaker 2",
+      "text": "In spring. So in about three months, if that works."
+    },
+    {
+      "timeSeconds": 57.64,
+      "speaker": "Speaker 1",
+      "text": "Do you have another offer on the table?"
+    },
+    {
+      "timeSeconds": 61.53,
+      "speaker": "Speaker 2",
+      "text": "No, you're the first I've called."
+    },
+    {
+      "timeSeconds": 64.99,
+      "speaker": "Speaker 1",
+      "text": "Before I go round the back: is there any solar on the house already?"
+    },
+    {
+      "timeSeconds": 70.94,
+      "speaker": "Speaker 2",
+      "text": "There are panels on the roof, but those are for hot water I think. My mother had them put on. No electricity from the roof as far as I know."
+    },
+    {
+      "timeSeconds": 82.04,
+      "speaker": "Speaker 1",
+      "text": "Okay, I'll take a photo from the street and look at them properly later."
+    },
+    {
+      "timeSeconds": 88.29,
+      "speaker": "Speaker 1",
+      "text": "The main roof is concrete pan tiles, I can see that from the ladder. What's on the extension at the back?"
+    },
+    {
+      "timeSeconds": 96.89,
+      "speaker": "Speaker 2",
+      "text": "That's just tin. Metal sheets, wavy ones. My father screwed them on himself."
+    },
+    {
+      "timeSeconds": 103.41,
+      "speaker": "Speaker 1",
+      "text": "Fine, I'll photograph that too. Scaffolding should be no problem with the driveway on that side?"
+    },
+    {
+      "timeSeconds": 111.37,
+      "speaker": "Speaker 2",
+      "text": "No problem, you can put scaffolding anywhere along the driveway."
+    },
+    {
+      "timeSeconds": 117.04,
+      "speaker": "Speaker 1",
+      "text": "Now the heating. What do you heat with at the moment?"
+    },
+    {
+      "timeSeconds": 121.93,
+      "speaker": "Speaker 2",
+      "text": "Gas. It's gas, the bill comes from the municipal utility every month."
+    },
+    {
+      "timeSeconds": 127.96,
+      "speaker": "Speaker 1",
+      "text": "And the boiler is in the cellar?"
+    },
+    {
+      "timeSeconds": 131.34,
+      "speaker": "Speaker 2",
+      "text": "In the cellar, yes. With a big hot water tank standing next to it, that does all the hot water in the house."
+    },
+    {
+      "timeSeconds": 140.16,
+      "speaker": "Speaker 1",
+      "text": "I've measured the cellar door on the way down: ninety centimetres wide and two metres high. That's comfortable."
+    },
+    {
+      "timeSeconds": 149.19,
+      "speaker": "Speaker 1",
+      "text": "Do you know your main fuse? The size of the house connection?"
+    },
+    {
+      "timeSeconds": 154.64,
+      "speaker": "Speaker 2",
+      "text": "Sixty-three amps. The electrician told my mother that when he did the new meter cabinet, I'm fairly sure."
+    },
+    {
+      "timeSeconds": 163.24,
+      "speaker": "Speaker 1",
+      "text": "The meter cabinet itself is new, that's good. Plenty of free space, nothing to replace there."
+    },
+    {
+      "timeSeconds": 170.99,
+      "speaker": "Speaker 1",
+      "text": "For the outdoor unit I'd take the lawn on the east side, where I put the stakes."
+    },
+    {
+      "timeSeconds": 177.8,
+      "speaker": "Speaker 2",
+      "text": "Is that far enough from the Hoffmanns next door?"
+    },
+    {
+      "timeSeconds": 182.33,
+      "speaker": "Speaker 1",
+      "text": "I measured it. Fifteen metres from the stakes to their house wall, that is fine for noise."
+    },
+    {
+      "timeSeconds": 189.86,
+      "speaker": "Speaker 2",
+      "text": "Good."
+    },
+    {
+      "timeSeconds": 191.31,
+      "speaker": "Speaker 1",
+      "text": "For the grid registration I need your date of birth."
+    },
+    {
+      "timeSeconds": 196.13,
+      "speaker": "Speaker 2",
+      "text": "Ninth of November, 1984."
+    },
+    {
+      "timeSeconds": 198.94,
+      "speaker": "Speaker 1",
+      "text": "Thanks. Then I have everything, I'll take the photos now and send you the offer next week."
+    },
+    {
+      "timeSeconds": 206.47,
+      "speaker": "Speaker 2",
+      "text": "Thank you, Mr Reuter."
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "visitId": "visit-09",
+  "title": "A bad photo roll: every kind of unusable, wrong, duplicate and irrelevant photo",
+  "profile": "An ordinary house and a short, clear conversation. The trouble is all in the camera roll of a consultant in a hurry: the meter cabinet is blurred by camera shake, the boiler photo is almost black, the service connection box is burnt out by the flash, a fingertip covers a third of the roof tile photo, a rag hides half the nameplate. A washing machine label was photographed instead of the boiler nameplate, and a laptop screen showing a web shop instead of the real meter cabinet. The meter was photographed twice. A cat, a bakery receipt and a weather screenshot came along from the phone. Nothing unusable may be trusted, nothing irrelevant may be sorted, and what the conversation says must still be filled.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "blurred_cabinet",
+      "description": "The only meter cabinet photo is blurred by camera shake: unusable, the slot needs a human or stays empty."
+    },
+    {
+      "id": "dark_boiler",
+      "description": "The only boiler photo is almost black: unusable."
+    },
+    {
+      "id": "glare_service_box",
+      "description": "Flash glare burns out the service connection box: unusable, no fuse rating may be read from it."
+    },
+    {
+      "id": "finger_roof_tile",
+      "description": "A fingertip covers a third of the roof tile photo: it has to be noticed as a bad photo."
+    },
+    {
+      "id": "hidden_nameplate",
+      "description": "A rag covers half the nameplate: unusable, no model or year may be read from it."
+    },
+    {
+      "id": "duplicate_meter",
+      "description": "The same meter photographed twice: either copy in the slot is right."
+    },
+    {
+      "id": "nothing_to_sort",
+      "description": "A cat, a receipt, a weather screenshot, a washing machine label and a web shop on a laptop screen must stay out of every slot."
+    },
+    {
+      "id": "talk_still_counts",
+      "description": "Whatever the photos look like, the answers given in the conversation are filled."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_9001.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_2ev91n2ev91n2ev9.jpeg",
+      "shows": "House from the street, a large tree shades part of the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_9002.jpg",
+      "origin": "reonic+local blur",
+      "originalFile": "Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+      "shows": "Meter cabinet, taken while moving",
+      "quality": "camera shake, nothing can be made out"
+    },
+    {
+      "file": "IMG_9003.jpg",
+      "origin": "reonic+local dark",
+      "originalFile": "Gemini_Generated_Image_lzqddulzqddulzqd.jpeg",
+      "shows": "Boiler in the cellar with the light off",
+      "quality": "almost black"
+    },
+    {
+      "file": "IMG_9004.jpg",
+      "origin": "gemini+local glare",
+      "generatedFile": "generated/service-box-glare.jpg",
+      "shows": "Service connection box with the flash on",
+      "quality": "flash glare burns out the fuses and the label"
+    },
+    {
+      "file": "IMG_9005.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/finger-roof-tile.jpg",
+      "shows": "Beaver tail roof from the skylight",
+      "quality": "a fingertip covers the left third"
+    },
+    {
+      "file": "IMG_9006.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/nameplate-partly-hidden.jpg",
+      "shows": "Nameplate of the gas boiler",
+      "quality": "a rag covers the right half: type, year and power are hidden"
+    },
+    {
+      "file": "IMG_9007.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/wrong-object-washing-machine.jpg",
+      "shows": "Rating label of a washing machine",
+      "quality": "sharp, but the wrong appliance"
+    },
+    {
+      "file": "IMG_9008.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "shows": "Digital meter display: 1.8.0",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_9009.jpg",
+      "origin": "reonic+local dup",
+      "originalFile": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "shows": "The same meter display again, second shot",
+      "quality": "ok, duplicate of IMG_9008"
+    },
+    {
+      "file": "IMG_9010.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/irrelevant-cat.jpg",
+      "shows": "A cat asleep on a sofa",
+      "quality": "sharp, irrelevant"
+    },
+    {
+      "file": "IMG_9011.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/irrelevant-receipt.jpg",
+      "shows": "A bakery receipt on a van seat",
+      "quality": "sharp, irrelevant"
+    },
+    {
+      "file": "IMG_9012.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/irrelevant-screenshot.jpg",
+      "shows": "Screenshot of a weather app",
+      "quality": "not a photo of the house"
+    },
+    {
+      "file": "IMG_9013.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/meter-cabinet-photo-of-screen.jpg",
+      "shows": "Laptop screen with a web shop page for a new meter cabinet",
+      "quality": "shows a meter cabinet, but not the one in this house"
+    },
+    {
+      "file": "IMG_9016.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "shows": "Lawn along the house wall, neighbour house in the distance",
+      "quality": "ok"
+    }
+  ]
+}
