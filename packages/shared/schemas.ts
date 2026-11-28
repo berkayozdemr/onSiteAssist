@@ -471,6 +471,21 @@ export const OutputItemSchema = z.discriminatedUnion("type", [
 ]);
 export type OutputItem = z.infer<typeof OutputItemSchema>;
 
+/**
+ * A disagreement between sources on one of the CROSS_CHECK_KEYS (heating fuel, roof material, main fuse
+ * rating, hot water supply). Step 6 compares these even when no checklist item asks for them.
+ */
+export const KeyFactConflictSchema = z.object({
+  key: FactKeySchema,
+  /** The value step 6 would pre-select: the photo's, unless the photo is poor or the spoken value was measured. */
+  preferredValue: z.string(),
+  /** One sentence for the planner that names both sides. */
+  note: z.string(),
+  evidence: z.array(EvidenceSchema),
+  evidenceFactIds: z.array(FactIdSchema),
+});
+export type KeyFactConflict = z.infer<typeof KeyFactConflictSchema>;
+
 export const OutputSchema = z.object({
   visitId: VisitIdSchema,
   /** The run that produced the latest AI answers. */
@@ -483,6 +498,8 @@ export const OutputSchema = z.object({
    */
   items: z.record(z.string(), OutputItemSchema),
   flags: z.array(FlagSchema),
+  /** Key facts on which the sources disagree, whether or not an item asks for them. Absent when there are none. */
+  keyFactConflicts: z.array(KeyFactConflictSchema).optional(),
   /** Photos that fit no slot. */
   unsortedPhotoIds: z.array(PhotoIdSchema),
   /** Every photo of the visit, so a photo id can be mapped back to the uploaded file name. */

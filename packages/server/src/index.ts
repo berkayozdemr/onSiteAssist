@@ -14,10 +14,12 @@ import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
+import { pipelineRoutes } from "./pipeline/routes";
 
 const config = loadConfig();
 const partners = createPartners(config);
 const partnerRoutes = createPartnerRoutes({ config, partners });
+const pipeline = pipelineRoutes({ config, partners });
 
 export const app = new Hono();
 app.use(logger());
@@ -47,9 +49,9 @@ app.post("/api/visits/:id/voice-notes", partnerRoutes.voiceNote);
 app.get("/api/photos/:photoId", todo("photo pipeline"));
 
 // --- pipeline
-app.post("/api/visits/:id/run", todo("fill, cross-check, flags"));
+app.post("/api/visits/:id/run", pipeline.run);
 app.get("/api/visits/:id/events", todo("checklist app"));
-app.get("/api/visits/:id/export", todo("fill, cross-check, flags"));
+app.get("/api/visits/:id/export", pipeline.exportOutput);
 
 // --- fixing
 app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));

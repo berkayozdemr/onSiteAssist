@@ -1,10 +1,15 @@
 import { HomeownerRequestViewSchema, NameplateCheckSchema, OutreachReplySchema, VoiceNoteReplySchema, type Fact } from "@onsite/shared";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartnerRoutes } from "./partnerRoutes";
+import { startRun } from "./pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "./testing/fakes";
 import { clearSpeechCache } from "./voice/speech";
 import { clearRuleSourceMemory } from "./weblookup/ruleSources";
+
+// The pipeline has its own tests. Here it is enough to see which fix run each piece of evidence asks for.
+vi.mock("./pipeline/run", () => ({ startRun: vi.fn((_deps: unknown, request: { visitId: string }) => ({ visitId: request.visitId, runId: "r_test" })) }));
+const runRequests = () => vi.mocked(startRun).mock.calls.map(([, request]) => request);
 
 type Options = Parameters<typeof fakeDeps>[0];
 
@@ -33,6 +38,7 @@ const vonageAccepts = (call: FetchCall) =>
 const smsText = (calls: FetchCall[]) => (calls.find((call) => call.url.includes("rest.nexmo.com"))?.init.body as URLSearchParams).get("text") ?? "";
 
 beforeEach(() => {
+  vi.mocked(startRun).mockClear();
   clearSpeechCache();
   clearRuleSourceMemory();
 });
@@ -140,6 +146,9 @@ describe("homeowner loop", () => {
     const [photo] = await t.store.listPhotos(VISIT_ID);
     expect(photo).toMatchObject({ origin: "homeowner", mimeType: "image/jpeg", fileName: "box.jpg", category: null });
     expect((await t.partners.storage.get(photo!.filePath)).data).toEqual(new Uint8Array([255, 216, 255, 224]));
+    expect(runRequests()).toEqual([
+      { scope: "partial", visitId: VISIT_ID, trigger: { type: "new_photo", photoId: photo!.photoId, itemId: imageItem.id, partId: slot.id } },
+    ]);
     expect((await t.store.findOutreach({ requestId: request.requestId }))[0]?.status).toBe("answered");
     expect((await t.app.request(`/api/h/${request.token}/photo`, { method: "POST", body: form })).status).toBe(410);
   });
@@ -218,10 +227,11 @@ describe("voice", () => {
     const reply = VoiceNoteReplySchema.parse(await response.json());
 
     expect(reply.text).toBe("Door is 71 wide, beam at 1.85.");
-    // The badly written number is dropped. The pipeline is not built yet, so no run starts.
+    // The badly written number is dropped. The fix run is asked to read the new segment.
     expect(reply.facts.map((fact: Fact) => `${fact.key}=${fact.value}`)).toEqual(["narrowest_passage_width_cm=71"]);
     expect(reply.facts[0]?.source).toMatchObject({ type: "transcript", speakerRole: "consultant", certainty: "measured", origin: "voice_note" });
-    expect(reply.runStarted).toBe(false);
+    expect(reply.runStarted).toBe(true);
+    expect(runRequests()).toEqual([{ scope: "partial", visitId: VISIT_ID, trigger: { type: "new_text", segmentIndexes: [0] } }]);
     expect((await t.store.listSegments(VISIT_ID))[0]).toMatchObject({ speakerRole: "consultant", origin: "voice_note" });
     expect(t.gemini.requests[0]?.prompt).toContain(freetextItem.title);
   });
@@ -232,6 +242,18 @@ describe("voice", () => {
     expect((await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note("audio/webm"))).status).toBe(415);
     expect((await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note())).status).toBe(422);
     expect(await t.store.listSegments(VISIT_ID)).toEqual([]);
+    expect(runRequests()).toEqual([]);
+  });
+
+  it("keeps the note when a run for the visit is already going", async () => {
+    vi.mocked(startRun).mockImplementationOnce(() => {
+      throw new Error("A run for this visit is in progress.");
+    });
+    const t = setup({ fetch: speech("Door is 71 wide.") });
+    await seedVisit(t.store);
+    const reply = VoiceNoteReplySchema.parse(await (await t.app.request(`/api/visits/${VISIT_ID}/voice-notes`, note())).json());
+    expect(reply.runStarted).toBe(false);
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(1);
   });
 
   it("speaks a camera hint as WAV and asks Gradium only once per sentence", async () => {
