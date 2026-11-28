@@ -8,8 +8,10 @@
  *                is closed, the fix loop runs, the bot says thank you. Not good: the bot says exactly what to
  *                do differently and offers the guided camera link again. After MAX_PHOTO_ATTEMPTS the next
  *                photo is passed on as it is and the consultant takes over.
- *   a text       one Gemini call decides what it is. An answer to a written question is stored exactly like
- *                an SMS reply. A question about the request gets help. "Later" and "I can't" are accepted.
+ *   a text       one Gemini call decides what it is. A question is asked and answered right in the chat, with
+ *                no link: the answer is read from the homeowner's words and stored exactly like an SMS reply,
+ *                and the bot says back what it noted. When the question has fixed options and the words name
+ *                none of them, the bot lists the options and asks once more. A question about the request gets help. "Later" and "I can't" are accepted.
  *                "Stop" closes the request. Anything else gets a short friendly reply that leads back to the
  *                one thing that is still needed.
  *   other        (voice message, video, sticker): the bot says it can only read text and photos.
@@ -29,6 +31,8 @@ import type { Deps } from "./textFacts";
 
 /** The most messages the bot sends for one request after the first. Then it stays quiet and the link still works. */
 export const MAX_BOT_TURNS = 12;
+/** How often the bot asks again when an answer names none of the question's options. Then the words are passed on as they are. */
+export const MAX_CLARIFICATIONS = 2;
 
 export type ChatAction =
   | "duplicate"
@@ -40,6 +44,7 @@ export type ChatAction =
   | "photo_unreadable"
   | "photo_not_wanted"
   | "answer_recorded"
+  | "answer_unclear"
   | "unsupported_type"
   | HomeownerChatIntent;
 
@@ -206,8 +211,21 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   const reply = understood?.reply ?? fallbackReply(intent, request, target);
 
   if (intent === "answer") {
-    await recordReply(deps, request, text, "WhatsApp");
-    await say(fallbackReply("answer", request, target));
+    // The answer is read from the homeowner's own words. When the question has fixed options and the words
+    // name none of them, the bot asks once more instead of guessing, at most MAX_CLARIFICATIONS times.
+    const tries = request.chat?.photoAttempts ?? 0;
+    const result = await recordReply(deps, request, text, "WhatsApp", { keepOpenIfUnclear: tries < MAX_CLARIFICATIONS });
+    if (result.unclear && tries < MAX_CLARIFICATIONS) {
+      const chat: OutreachChat = request.chat ?? { photoAttempts: 0, botTurns: 0, lastProblem: null };
+      await store.insert("outreach", [{ ...request, chat: { ...chat, photoAttempts: tries + 1 } }]);
+      await say(`Thank you. To be sure I note it correctly, which of these fits best?\n${target.options.map((option) => `- ${option}`).join("\n")}`);
+      return done("answer_unclear");
+    }
+    await say(
+      result.applied
+        ? `Thank you, I have noted: ${result.applied.slice(0, 300)}. That is all we needed, and I have passed it on to your consultant.`
+        : fallbackReply("answer", request, target),
+    );
     return done("answer_recorded");
   }
   if (intent === "stop") {

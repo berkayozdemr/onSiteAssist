@@ -85,10 +85,14 @@ export function AskHomeowner({ visitId, target, phone, onSent }: { visitId: stri
             onChange={(event) => setMessage(event.target.value)}
             className="block w-full rounded-xl border border-zinc-300 px-3 py-2 text-base leading-snug outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
-          <p className="flex items-start gap-1.5 text-xs text-zinc-500">
-            <Icon name="link" className="mt-0.5 size-3.5" />
-            <span className="break-all">The message ends with a personal link to the guided camera or the answer form: {uploadUrl}</span>
-          </p>
+          {target.partId ? (
+            <p className="flex items-start gap-1.5 text-xs text-zinc-500">
+              <Icon name="link" className="mt-0.5 size-3.5" />
+              <span className="break-all">The message ends with a personal link to the guided camera: {uploadUrl}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-500">No link is sent for a question. The homeowner answers in the chat and the assistant reads the answer from their reply.</p>
+          )}
         </>
       )}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}

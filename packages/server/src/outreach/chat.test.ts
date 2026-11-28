@@ -1,4 +1,5 @@
 import { HomeownerRequestViewSchema, OutreachReplySchema } from "@onsite/shared";
+import { exampleChecklist } from "@onsite/shared/fixtures";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartnerRoutes, webhookWorkDone } from "../partnerRoutes";
@@ -271,7 +272,8 @@ describe("the conversation about a written question", () => {
     const t = setup({ gemini: gemini({ chat: () => ({ intent: "answer", reply: "Thank you!" }) }) });
     const { freetextItem } = await seedVisit(t.store);
     const { request } = await t.send({ itemId: freetextItem.id });
-    expect(t.whatsAppTexts()[0]).toContain("Simply reply here in this chat");
+    // A question goes out as it is, with no link. Only a photo request carries the camera link.
+    expect(t.whatsAppTexts()[0]).not.toContain("http");
 
     await t.says({ text: "12 March 1962" });
     const segments = await t.store.listSegments(VISIT_ID);
@@ -279,6 +281,45 @@ describe("the conversation about a written question", () => {
     expect(segments[0]).toMatchObject({ text: "12 March 1962", origin: "sms" });
     expect((await t.current(request.requestId)).status).toBe("answered");
     expect(t.whatsAppTexts()[1]).toContain("passed it on to your consultant");
+  });
+
+  it("reads the option from the homeowner's words, says back what it noted, and asks again when no option fits", async () => {
+    const radio = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((item) => item.type === "Radio" && item.parts.length >= 2);
+    if (radio?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+    let picked: number[] = [];
+    const t = setup({
+      gemini: (request) =>
+        request.prompt.includes("Heard:") ? { answered: picked.length > 0, options: picked, text: "" } : gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) })(request),
+    });
+    await seedVisit(t.store);
+    const { request } = await t.send({ itemId: radio.id });
+
+    await t.says({ text: "hmm, the usual one I think" });
+    expect(t.whatsAppTexts()[1]).toContain("which of these fits best");
+    for (const part of radio.parts) expect(t.whatsAppTexts()[1]).toContain(`- ${part.text}`);
+    expect(await t.current(request.requestId)).toMatchObject({ status: "sent", chat: { photoAttempts: 1 } });
+
+    picked = [2];
+    await t.says({ text: "the second one" });
+    expect(t.whatsAppTexts()[2]).toContain(`I have noted: ${radio.parts[1]!.text}`);
+    expect((await t.current(request.requestId)).status).toBe("answered");
+    const answer = (await t.store.latestAnswers(VISIT_ID)).find((candidate) => candidate.itemId === radio.id);
+    expect(answer).toMatchObject({ type: "Radio", value: { partId: radio.parts[1]!.id }, source: "human", note: 'Answered by the homeowner by WhatsApp: "the second one"' });
+  });
+
+  it("stops asking after two unclear answers and passes the words on", async () => {
+    const radio = exampleChecklist.blocks.flatMap((block) => block.segments).flatMap((segment) => segment.items).find((item) => item.type === "Radio" && item.parts.length >= 2);
+    if (radio?.type !== "Radio") throw new Error("The example checklist has no Radio item.");
+    const t = setup({ gemini: (request) => (request.prompt.includes("Heard:") ? { answered: false, options: [], text: "" } : gemini({ chat: () => ({ intent: "answer", reply: "Thanks" }) })(request)) });
+    await seedVisit(t.store);
+    const { request } = await t.send({ itemId: radio.id });
+    await t.says({ text: "not sure" });
+    await t.says({ text: "really not sure" });
+    expect((await t.current(request.requestId)).status).toBe("sent");
+    await t.says({ text: "something in between" });
+    expect((await t.current(request.requestId)).status).toBe("answered");
+    expect(t.whatsAppTexts().at(-1)).toContain("passed it on to your consultant");
+    expect(await t.store.listSegments(VISIT_ID)).toHaveLength(3);
   });
 
   it("asks for words when a photo comes, and keeps the question open after small talk", async () => {
