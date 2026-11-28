@@ -1,0 +1,31 @@
+import { type Config } from "../config";
+import { createClickHouseStore, type ClickHouseStore } from "./clickhouse";
+import { createGeminiClient, type GeminiClient } from "./gemini";
+import { createGradiumClient, type GradiumClient } from "./gradium";
+import { createPhotoStorage, type PhotoStorage } from "./storage";
+import { createTavilyClient, type TavilyClient } from "./tavily";
+import { createVonageClient, type VonageClient } from "./vonage";
+
+/** Everything outside our own code. Passed into the pipeline and the routes, so tests can pass fakes. */
+export type Partners = {
+  gemini: GeminiClient;
+  store: ClickHouseStore;
+  storage: PhotoStorage;
+  gradium: GradiumClient;
+  vonage: VonageClient;
+  tavily: TavilyClient;
+};
+
+export function createPartners(config: Config): Partners {
+  const store = createClickHouseStore(config.clickhouse);
+  return {
+    store,
+    gemini: createGeminiClient(config.gemini, (usage) => store.insert("llm_calls", [{ ...usage, runId: null }])),
+    storage: createPhotoStorage(config.storage),
+    gradium: createGradiumClient(config.gradium),
+    vonage: createVonageClient(config.vonage),
+    tavily: createTavilyClient(config.tavily),
+  };
+}
+
+export type { ClickHouseStore, GeminiClient, GradiumClient, PhotoStorage, TavilyClient, VonageClient };

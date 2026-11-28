@@ -1,0 +1,553 @@
+[
+  {
+    "factId": "f_p01",
+    "visitId": "v_sample",
+    "key": "meter_cabinet_wooden_board",
+    "value": "yes",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_01"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p02",
+    "visitId": "v_sample",
+    "key": "screw_fuses_present",
+    "value": "yes",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_01"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p03",
+    "visitId": "v_sample",
+    "key": "meter_cabinet_free_space",
+    "value": "no",
+    "confidence": 0.8,
+    "source": {
+      "type": "photo",
+      "photoId": "p_01"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p04",
+    "visitId": "v_sample",
+    "key": "meter_number",
+    "value": "1ESY1161234567",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_02"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p05",
+    "visitId": "v_sample",
+    "key": "meter_register",
+    "value": "1.8.0",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_02"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p06",
+    "visitId": "v_sample",
+    "key": "meter_reading_kwh",
+    "value": "48213",
+    "confidence": 0.85,
+    "source": {
+      "type": "photo",
+      "photoId": "p_02"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p07",
+    "visitId": "v_sample",
+    "key": "roof_material",
+    "value": "concrete_tile",
+    "confidence": 0.8,
+    "source": {
+      "type": "photo",
+      "photoId": "p_03"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p08",
+    "visitId": "v_sample",
+    "key": "tile_type",
+    "value": "frankfurt_pan",
+    "confidence": 0.85,
+    "source": {
+      "type": "photo",
+      "photoId": "p_04"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p09",
+    "visitId": "v_sample",
+    "key": "heating_fuel",
+    "value": "gas",
+    "confidence": 0.8,
+    "source": {
+      "type": "photo",
+      "photoId": "p_05"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p10",
+    "visitId": "v_sample",
+    "key": "hot_water_tank_visible",
+    "value": "yes",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_05"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_p11",
+    "visitId": "v_sample",
+    "key": "service_box_cover",
+    "value": "closed",
+    "confidence": 0.9,
+    "source": {
+      "type": "photo",
+      "photoId": "p_06"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t01",
+    "visitId": "v_sample",
+    "key": "project_timing_months",
+    "value": "0",
+    "confidence": 0.85,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 12,
+      "quote": "as soon as possible",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t02",
+    "visitId": "v_sample",
+    "key": "project_timing_months",
+    "value": "5",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 294,
+      "quote": "four, five, six months from now",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": "f_t01",
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t03",
+    "visitId": "v_sample",
+    "key": "competing_offer_received",
+    "value": "yes",
+    "confidence": 0.85,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 290,
+      "quote": "I'm getting more offers",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t04",
+    "visitId": "v_sample",
+    "key": "pv_desired_size_kwp",
+    "value": "10.8",
+    "confidence": 0.85,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 222,
+      "quote": "ten point eight kilowatt peak",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t05",
+    "visitId": "v_sample",
+    "key": "heating_fuel",
+    "value": "gas",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 75,
+      "quote": "the gas boiler doesn't manage to get the house properly warm",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t06",
+    "visitId": "v_sample",
+    "key": "heating_brand",
+    "value": "Vaillant",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 112,
+      "quote": "Vaillant, two thousand four, twenty-four kilowatts",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t07",
+    "visitId": "v_sample",
+    "key": "heating_year",
+    "value": "2004",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 112,
+      "quote": "Vaillant, two thousand four, twenty-four kilowatts",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t08",
+    "visitId": "v_sample",
+    "key": "heating_output_kw",
+    "value": "24",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 112,
+      "quote": "Vaillant, two thousand four, twenty-four kilowatts",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t09",
+    "visitId": "v_sample",
+    "key": "hot_water_supply",
+    "value": "storage_tank",
+    "confidence": 0.85,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 114,
+      "quote": "Yes, the boiler heats it.",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t10",
+    "visitId": "v_sample",
+    "key": "hot_water_supply",
+    "value": "instantaneous_heater",
+    "confidence": 0.85,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 116,
+      "quote": "Instantaneous heater.",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t11",
+    "visitId": "v_sample",
+    "key": "narrowest_passage_width_cm",
+    "value": "72",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 100,
+      "quote": "Seventy-two wide",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t12",
+    "visitId": "v_sample",
+    "key": "lowest_passage_height_cm",
+    "value": "192",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 100,
+      "quote": "one ninety-two high at the frame",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t13",
+    "visitId": "v_sample",
+    "key": "tile_type",
+    "value": "beaver_tail",
+    "confidence": 0.4,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 211,
+      "quote": "They're beaver tails, I think.",
+      "speakerRole": "homeowner",
+      "certainty": "guessed",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t14",
+    "visitId": "v_sample",
+    "key": "tile_type",
+    "value": "frankfurt_pan",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 212,
+      "quote": "These are concrete, Frankfurt pan tiles.",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t15",
+    "visitId": "v_sample",
+    "key": "roof_pitch_deg",
+    "value": "28",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 210,
+      "quote": "The drone says twenty-eight degrees.",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t16",
+    "visitId": "v_sample",
+    "key": "meter_cabinet_replacement_needed",
+    "value": "yes",
+    "confidence": 0.95,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 156,
+      "quote": "this whole cabinet has to go",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t17",
+    "visitId": "v_sample",
+    "key": "meters_need_merging",
+    "value": "yes",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 150,
+      "quote": "Then we'd merge those into one.",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t18",
+    "visitId": "v_sample",
+    "key": "active_meter_count",
+    "value": "2",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 150,
+      "quote": "so two active meters",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t19",
+    "visitId": "v_sample",
+    "key": "grid_fee_module",
+    "value": "module_1",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 166,
+      "quote": "Then module one.",
+      "speakerRole": "homeowner",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t20",
+    "visitId": "v_sample",
+    "key": "smart_energy_management_wanted",
+    "value": "yes",
+    "confidence": 0.55,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 236,
+      "quote": "the energy manager is included",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t21",
+    "visitId": "v_sample",
+    "key": "scaffolding_clearance_cm",
+    "value": "150",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 189,
+      "quote": "Between wall and hedge, one fifty.",
+      "speakerRole": "consultant",
+      "certainty": "measured",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t22",
+    "visitId": "v_sample",
+    "key": "heat_pump_planned",
+    "value": "yes",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 254,
+      "quote": "Heat pump, nineteen kilowatts, turnkey",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t23",
+    "visitId": "v_sample",
+    "key": "separate_heat_pump_meter_wanted",
+    "value": "no",
+    "confidence": 0.9,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 167,
+      "quote": "Then no separate meter for the heat pump.",
+      "speakerRole": "consultant",
+      "certainty": "stated",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "factId": "f_t24",
+    "visitId": "v_sample",
+    "key": "hot_water_note",
+    "value": "Storage tank holds about 160 litres.",
+    "confidence": 0.6,
+    "source": {
+      "type": "transcript",
+      "segmentIndex": 114,
+      "quote": "That's a hundred and sixty litres, I think.",
+      "speakerRole": "homeowner",
+      "certainty": "guessed",
+      "origin": "meeting"
+    },
+    "supersedes": null,
+    "createdAt": "2026-11-28T16:00:00.000Z"
+  }
+]

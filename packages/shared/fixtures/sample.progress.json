@@ -1,0 +1,187 @@
+[
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 1,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "run_started",
+    "scope": "full"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 2,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "flatten"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 3,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "flatten",
+    "durationMs": 4
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 4,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "photo_vision",
+    "total": 8
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 5,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_progress",
+    "step": "photo_vision",
+    "done": 4,
+    "total": 8,
+    "message": "Photo 4 of 8"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 6,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_progress",
+    "step": "photo_vision",
+    "done": 8,
+    "total": 8,
+    "message": "Photo 8 of 8"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 7,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "photo_vision",
+    "durationMs": 9200
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 8,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "transcript"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 9,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "transcript",
+    "durationMs": 14100
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 10,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "slot_matching"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 11,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "slot_matching",
+    "durationMs": 2300
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 12,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "fill_items",
+    "total": 9
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 13,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "item_updated",
+    "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+    "status": "conflict"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 14,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "fill_items",
+    "durationMs": 21000
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 15,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "cross_check"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 16,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "cross_check",
+    "durationMs": 800
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 17,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "risk_flags"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 18,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "risk_flags",
+    "durationMs": 3
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 19,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_started",
+    "step": "output"
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 20,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "step_completed",
+    "step": "output",
+    "durationMs": 120
+  },
+  {
+    "visitId": "v_sample",
+    "runId": "r_sample",
+    "seq": 21,
+    "at": "2026-11-28T16:00:00.000Z",
+    "type": "run_completed",
+    "durationMs": 47530
+  }
+]

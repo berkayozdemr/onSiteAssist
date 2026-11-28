@@ -1,0 +1,204 @@
+[
+  {
+    "photoId": "p_01",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_01.jpg",
+    "fileHash": "1111111111111111111111111111111111111111111111111111111111111111",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0101.jpg",
+    "category": "meter_cabinet",
+    "caption": "Open meter cabinet: meters on a wooden board with screw-in fuses, all three meter spaces taken.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_02",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_02.jpg",
+    "fileHash": "2222222222222222222222222222222222222222222222222222222222222222",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0102.jpg",
+    "category": "meter",
+    "caption": "Close-up of an electricity meter display showing register 1.8.0.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.85
+    },
+    "readableText": [
+      {
+        "kind": "meter_number",
+        "text": "1ESY1161234567"
+      },
+      {
+        "kind": "meter_reading",
+        "text": "48213"
+      }
+    ],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_03",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_03.jpg",
+    "fileHash": "3333333333333333333333333333333333333333333333333333333333333333",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0103.jpg",
+    "category": "roof_surface",
+    "caption": "East roof surface with concrete tiles, one dormer.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_04",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_04.jpg",
+    "fileHash": "4444444444444444444444444444444444444444444444444444444444444444",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0104.jpg",
+    "category": "roof_tile",
+    "caption": "Close-up of a single concrete Frankfurt pan tile.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_05",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_05.jpg",
+    "fileHash": "5555555555555555555555555555555555555555555555555555555555555555",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0105.jpg",
+    "category": "heating_system",
+    "caption": "Wall-mounted gas boiler next to a hot water storage tank in the boiler room.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_06",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_06.jpg",
+    "fileHash": "6666666666666666666666666666666666666666666666666666666666666666",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0106.jpg",
+    "category": "service_connection_box",
+    "caption": "Grey service connection box, cover closed, in a dark corner.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": true,
+      "obstruction": false,
+      "usable": false,
+      "score": 0.3,
+      "note": "Too dark and the cover is closed, so the fuse rating cannot be read."
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_07",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_07.jpg",
+    "fileHash": "7777777777777777777777777777777777777777777777777777777777777777",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0107.jpg",
+    "category": "scaffolding_area",
+    "caption": "Side of the house between the wall and a hedge.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  },
+  {
+    "photoId": "p_08",
+    "visitId": "v_sample",
+    "filePath": "gs://site-visit-copilot-photos/visits/v_sample/p_08.jpg",
+    "fileHash": "8888888888888888888888888888888888888888888888888888888888888888",
+    "mimeType": "image/jpeg",
+    "origin": "upload",
+    "uploadedAt": "2026-11-28T16:00:00.000Z",
+    "fileName": "IMG_0108.jpg",
+    "category": "other",
+    "caption": "A coffee cup on a kitchen table.",
+    "quality": {
+      "blur": false,
+      "glare": false,
+      "dark": false,
+      "obstruction": false,
+      "usable": true,
+      "score": 0.9
+    },
+    "readableText": [],
+    "duplicateOfPhotoId": null,
+    "model": "gemini-2.5-flash",
+    "analyzedAt": "2026-11-28T16:00:00.000Z"
+  }
+]
