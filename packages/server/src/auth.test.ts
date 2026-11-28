@@ -498,3 +498,38 @@ describe("Vonage Verify client", () => {
     await expect(refused).rejects.not.toThrow(/491701234567/);
   });
 });
+
+describe("no sign-in configured", () => {
+  const appWith = (failClosed: boolean) => {
+    const auth = createAuth({ secureCookie: true, failClosed });
+    const app = new Hono();
+    app.use("/api/*", auth.guard);
+    app.post("/api/auth/login", auth.login);
+    app.get("/api/auth/session", auth.session);
+    app.get("/api/health", (c) => c.text("ok"));
+    app.get("/api/visits", (c) => c.json([]));
+    app.get("/api/h/:token", (c) => c.json({ ok: true }));
+    return { app, auth };
+  };
+
+  it("stays open in development", async () => {
+    const { app, auth } = appWith(false);
+    expect(auth.locked).toBe(false);
+    expect((await app.request("/api/visits")).status).toBe(200);
+  });
+
+  it("is closed in production: nobody gets in, with or without a code or a cookie", async () => {
+    const { app, auth } = appWith(true);
+    expect(auth.locked).toBe(true);
+    const refused = await app.request("/api/visits");
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({ error: "sign_in_not_configured" });
+    expect((await app.request("/api/visits", { headers: { "x-access-code": "" } })).status).toBe(503);
+    expect((await app.request("/api/visits", { headers: { cookie: "svc_session=1.2.3" } })).status).toBe(503);
+    expect((await app.request("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "" }) })).status).toBe(401);
+    expect(await (await app.request("/api/auth/session")).json()).toMatchObject({ required: true, signedIn: false });
+    // The uptime check and the homeowner's link keep working.
+    expect((await app.request("/api/health")).status).toBe(200);
+    expect((await app.request("/api/h/sometoken")).status).toBe(200);
+  });
+});

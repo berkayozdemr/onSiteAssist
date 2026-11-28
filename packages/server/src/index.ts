@@ -58,7 +58,13 @@ const auth = createAuth({
   sms: { verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
   users,
   secureCookie: config.isProduction,
+  // In production a missing sign-in closes the API instead of opening it to everybody.
+  failClosed: config.isProduction && !config.allowOpenAccess,
 });
+if (auth.locked) log.critical("No sign-in is configured, so the API is closed. Set ACCESS_CODE (or ALLOW_OPEN_ACCESS=true to run open on purpose).", { event: "sign_in_not_configured" });
+if (config.isProduction && config.vonage.apiKey && !config.vonage.signatureSecret) {
+  log.warn("VONAGE_SIGNATURE_SECRET is not set: inbound Vonage webhooks are accepted without a signature check.", { event: "webhook_unsigned" });
+}
 const userRoutes = createUserRoutes({ users, identify: auth.identify });
 const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify, users });
 app.use("/api/*", auth.guard);
