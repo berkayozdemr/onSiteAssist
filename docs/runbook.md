@@ -6,7 +6,8 @@ What to look at when something is wrong, and what each alert means. The service 
 
 | What | Where |
 | --- | --- |
-| Runs, failures, step timings, tokens and cost per visit | `/ops` in the app |
+| Runs, failures, step timings, tokens and cost per visit | `/ops` in the app (admins only) |
+| Who may sign in, and the homeowner contact line | `/admin` in the app (admins only). An admin who is locked out adds their number to `ADMIN_PHONES` and deploys |
 | Requests, latency, Gemini failures, memory, latest errors | Cloud Monitoring, dashboard "Site Visit Copilot" |
 | Every log line | Cloud Logging, `resource.labels.service_name="site-visit-copilot"` |
 | Is it up | `/api/health`, and the uptime check "Site Visit Copilot health" |
