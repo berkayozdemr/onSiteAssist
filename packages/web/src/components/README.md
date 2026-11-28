@@ -12,6 +12,7 @@ The consultant-facing pages: `pages/VisitList.tsx` and `pages/Checklist.tsx`. Th
 | `EvidenceList` | The evidence drawer's content: photos with caption and quality note, quotes with timestamp and the lines around them, web links. |
 | `AskHomeowner` | Drafts the SMS for one open item, lets the consultant edit it, and sends it on a tap. |
 | `VoiceNoteButton` | Records a spoken fix for one item and sends it. |
+| `OfflineBar` | The strip under the header that says whether work is kept on the phone, on its way, or was not accepted. See `../offline/README.md`. |
 | `Sheet`, `Lightbox`, `Thumb`, `StatusBadge`, `Icon` | Building blocks. `StatusBadge.tsx` is the one place for status labels and colours. |
 
 ## Fixing an item

@@ -9,9 +9,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      // No offline cache. The app needs the network anyway, and a cached copy of an old build showed a blank
-      // page after a redeploy. This ships a service worker that removes any earlier one and its caches.
-      selfDestroying: true,
+      // The app is kept on the phone so it opens in a basement without signal. A new build replaces the old
+      // copy as a whole (page and scripts together), takes over at once and reloads the page, so a phone
+      // never runs an old page against new scripts. The blank page after a redeploy came from exactly that mix.
       includeAssets: ["icon.svg"],
       manifest: {
         name: "Site Visit Copilot",
@@ -23,8 +23,20 @@ export default defineConfig({
         start_url: "/",
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
       },
-      // API calls and photos always go to the network.
-      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//] },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        cleanupOutdatedCaches: true,
+        // API calls always go to the network. What was done offline waits in the outbox (src/offline).
+        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//],
+        runtimeCaching: [
+          {
+            // A photo never changes once it has an id, so one that was seen is kept for the evidence view offline.
+            urlPattern: ({ url, request }) => request.method === "GET" && url.pathname.startsWith("/api/photos/"),
+            handler: "CacheFirst",
+            options: { cacheName: "photos", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 400, maxAgeSeconds: 14 * 24 * 60 * 60, purgeOnQuotaError: true } },
+          },
+        ],
+      },
     }),
   ],
   server: {

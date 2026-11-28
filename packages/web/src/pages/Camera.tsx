@@ -10,6 +10,7 @@ import { GuidedCamera, type GuidedCameraProps } from "../camera/GuidedCamera";
 import { requestHint } from "../camera/hintClient";
 import type { CameraResult } from "../camera/link";
 import { overlayShapeFrom } from "../camera/shape";
+import { enqueue, isOffline, storeFile } from "../offline/outbox";
 
 function numberParam(params: URLSearchParams, name: string): number | undefined {
   const raw = params.get(name);
@@ -36,7 +37,16 @@ export function Camera() {
   const hint = useCallback<GuidedCameraProps["requestHint"]>((frame, options) => requestHint(target, frame, options), [target]);
   const save = useCallback<GuidedCameraProps["save"]>(
     async (photo) => {
-      const result = await uploadSlotPhoto(target, photo);
+      let result: Awaited<ReturnType<typeof uploadSlotPhoto>>;
+      try {
+        result = await uploadSlotPhoto(target, photo, AbortSignal.timeout(45_000));
+      } catch (error) {
+        if (!isOffline(error)) throw error;
+        // No connection (a basement, usually). The photo stays on the phone and is uploaded and checked later.
+        await enqueue({ kind: "slotPhoto", visitId: target.visitId, itemId: target.itemId, partId: target.partId, file: await storeFile(photo, `camera-${Date.now()}.jpg`) });
+        const state: CameraResult = { camera: { itemId: target.itemId, partId: target.partId, photoId: "", runId: null } };
+        return { status: "saved", message: "Saved on this phone. It uploads when you are back online.", closeAfterMs: 1600, done: () => navigate(back, { state }) };
+      }
       const state: CameraResult = { camera: { itemId: target.itemId, partId: target.partId, photoId: result.photo.photoId, runId: result.runId } };
       return {
         status: "saved",

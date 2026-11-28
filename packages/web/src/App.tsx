@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { AccessGate, SignOutButton } from "./components/AccessGate";
+import { OfflineBar } from "./components/OfflineBar";
 import { Camera } from "./pages/Camera";
 import { Checklist } from "./pages/Checklist";
 import { EvalDashboard } from "./pages/EvalDashboard";
@@ -29,6 +30,7 @@ export function App() {
           </nav>
         </div>
       </header>
+      <OfflineBar />
       <main className="mx-auto max-w-3xl px-4 pt-3">
         <Routes>
           {/* The homeowner's link is its own key, so this page never asks for the access code. */}
