@@ -486,7 +486,14 @@ export const OutputSchema = z.object({
   /** Photos that fit no slot. */
   unsortedPhotoIds: z.array(PhotoIdSchema),
   /** Every photo of the visit, so a photo id can be mapped back to the uploaded file name. */
-  photos: z.array(z.object({ photoId: PhotoIdSchema, fileName: z.string() })),
+  photos: z.array(
+    z.object({
+      photoId: PhotoIdSchema,
+      fileName: z.string(),
+      /** Copy of PhotoRecord.quality.usable. Absent while the photo has not been analysed. */
+      usable: z.boolean().optional(),
+    }),
+  ),
 });
 export type Output = z.infer<typeof OutputSchema>;
 
