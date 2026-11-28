@@ -1,0 +1,104 @@
+{
+  "visitId": "visit-16",
+  "title": "Three meters in the cellar, one of them electric",
+  "profile": "An ordinary house with an oil boiler. The cellar has a gas meter, a water meter and the electricity meter, and the camera roll has all three: the gas meter and the water meter sharp and well lit, the electricity meter once cut off by the frame and once with a finger over a third of it but still readable. The owner even reads the gas meter out loud. Only the electricity meter may go into the meter slot, and nothing from the gas or water meter may become an answer. Every answer in the conversation is said plainly and once, so all of them have to be filled, not sent to a human.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "wrong_meters",
+      "description": "A gas meter and a water meter, both sharp: they must stay out of every slot."
+    },
+    {
+      "id": "cutoff_meter",
+      "description": "The electricity meter cut off by the frame edge, reading not in the picture: a bad photo."
+    },
+    {
+      "id": "finger_but_readable",
+      "description": "A finger over the left third, register 1.8.0 and the reading still readable: the meter slot is filled with it, or a human checks."
+    },
+    {
+      "id": "plain_answers",
+      "description": "Nine kilowatt peak, in about three months, fifteen metres: said plainly, so filled, not needs_human."
+    },
+    {
+      "id": "marked_outdoor_spot",
+      "description": "The sprayed and pegged gravel spot is the outdoor unit location, not the scaffolding area."
+    },
+    {
+      "id": "torch_boiler",
+      "description": "The boiler lit by a phone torch is a good photo and fills the heating slot."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1601.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-12/IMG_1201.jpg.jpg",
+      "shows": "House from the street",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1602.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/gas-meter-2.jpg",
+      "shows": "Gas meter between yellow pipes, counter in cubic metres",
+      "quality": "sharp, but not an electricity meter"
+    },
+    {
+      "file": "IMG_1603.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/water-meter-3.jpg",
+      "shows": "Water meter in a copper pipe",
+      "quality": "sharp, but not an electricity meter"
+    },
+    {
+      "file": "IMG_1604.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/cutoff-meter-1.jpg",
+      "shows": "Electricity meter, cut off by the right edge of the frame",
+      "quality": "the reading is not in the picture"
+    },
+    {
+      "file": "IMG_1605.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/finger-meter-4.jpg",
+      "shows": "Electricity meter, 1.8.0, 256.73 kWh",
+      "quality": "a finger covers the left third, the display is readable"
+    },
+    {
+      "file": "IMG_1606.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-12/IMG_1204.jpg.jpg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1607.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/torch-boiler-2.jpg",
+      "shows": "Oil boiler in the dark cellar, lit by the phone torch",
+      "quality": "hard shadows, but sharp and clear"
+    },
+    {
+      "file": "IMG_1608.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/hp-spot-marked-3.jpg",
+      "shows": "Gravel strip by the light well, a rectangle sprayed in orange with four pegs",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1609.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/sub-fusebox-2.jpg",
+      "shows": "Small breaker board in the hallway, no meter",
+      "quality": "ok"
+    }
+  ]
+}

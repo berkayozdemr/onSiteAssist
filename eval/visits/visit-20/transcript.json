@@ -1,0 +1,130 @@
+{
+  "meetingName": "Site visit visit-20",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Hello Ms Nowak, Emre Aydin from Sonnwerk. I'll keep it short, I know you have to leave."
+    },
+    {
+      "timeSeconds": 10.31,
+      "speaker": "Speaker 2",
+      "text": "Thank you. Ask away."
+    },
+    {
+      "timeSeconds": 12.84,
+      "speaker": "Speaker 1",
+      "text": "PV and a heat pump, correct?"
+    },
+    {
+      "timeSeconds": 15.94,
+      "speaker": "Speaker 2",
+      "text": "Correct. A PV system and a heat pump. No battery and no wallbox."
+    },
+    {
+      "timeSeconds": 21.61,
+      "speaker": "Speaker 1",
+      "text": "The roof is small. What size are you thinking of?"
+    },
+    {
+      "timeSeconds": 26.21,
+      "speaker": "Speaker 2",
+      "text": "Under five kilowatt peak. More won't fit."
+    },
+    {
+      "timeSeconds": 30.24,
+      "speaker": "Speaker 1",
+      "text": "When should it be done?"
+    },
+    {
+      "timeSeconds": 32.99,
+      "speaker": "Speaker 2",
+      "text": "Next year. In about nine months."
+    },
+    {
+      "timeSeconds": 36.37,
+      "speaker": "Speaker 1",
+      "text": "Smart energy management?"
+    },
+    {
+      "timeSeconds": 39.19,
+      "speaker": "Speaker 2",
+      "text": "No."
+    },
+    {
+      "timeSeconds": 40.5,
+      "speaker": "Speaker 1",
+      "text": "Other offers?"
+    },
+    {
+      "timeSeconds": 42.53,
+      "speaker": "Speaker 2",
+      "text": "No."
+    },
+    {
+      "timeSeconds": 43.84,
+      "speaker": "Speaker 1",
+      "text": "You own the house and live in it?"
+    },
+    {
+      "timeSeconds": 47.3,
+      "speaker": "Speaker 2",
+      "text": "Yes. And it isn't listed."
+    },
+    {
+      "timeSeconds": 50.19,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding can go up?"
+    },
+    {
+      "timeSeconds": 52.86,
+      "speaker": "Speaker 2",
+      "text": "Yes."
+    },
+    {
+      "timeSeconds": 54.24,
+      "speaker": "Speaker 1",
+      "text": "Hot water comes from where?"
+    },
+    {
+      "timeSeconds": 57.27,
+      "speaker": "Speaker 2",
+      "text": "From the storage tank in the cellar, next to the gas boiler."
+    },
+    {
+      "timeSeconds": 62.66,
+      "speaker": "Speaker 1",
+      "text": "Solar thermal or PV on the roof already?"
+    },
+    {
+      "timeSeconds": 66.61,
+      "speaker": "Speaker 2",
+      "text": "No, neither."
+    },
+    {
+      "timeSeconds": 68.57,
+      "speaker": "Speaker 1",
+      "text": "The cellar door is one metre wide and two metres high, so the indoor unit gets in."
+    },
+    {
+      "timeSeconds": 75.53,
+      "speaker": "Speaker 1",
+      "text": "Outdoor unit on the gravel by the light well. The neighbour's house is thirty metres away."
+    },
+    {
+      "timeSeconds": 83.06,
+      "speaker": "Speaker 1",
+      "text": "Date of birth?"
+    },
+    {
+      "timeSeconds": 85.16,
+      "speaker": "Speaker 2",
+      "text": "Thirtieth of November 1962."
+    },
+    {
+      "timeSeconds": 88.19,
+      "speaker": "Speaker 1",
+      "text": "Thank you. I took the photos in a hurry, some twice."
+    }
+  ]
+}

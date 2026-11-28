@@ -1,0 +1,108 @@
+{
+  "visitId": "visit-18",
+  "title": "The German labels know better than the owner",
+  "profile": "The owner is sure of three things and wrong about all of them. He calls the boiler a gas boiler, the nameplate reads \"Oel-Niedertemperaturkessel, Baujahr 1998, Heizoel EL\". He remembers a 35 A main fuse, the label in the service connection box reads \"3 x 63 A\". He calls the garage roof plastic sheets, the photo shows mossy corrugated fibre cement. The house also has balcony solar and a meter with the sticker \"Zweirichtungszaehler\" showing 2.8.0. And the only picture of the meter cabinet is a photo of a laptop screen.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "label_vs_owner_fuel",
+      "description": "\"A gas boiler\" against a German nameplate that says oil: a conflict on the heating fuel, oil pre-selected."
+    },
+    {
+      "id": "label_vs_owner_fuse",
+      "description": "\"Thirty-five amps\" against a label reading 3 x 63 A: a conflict on the main fuse, 63 pre-selected."
+    },
+    {
+      "id": "asbestos_from_photo",
+      "description": "Nobody says Eternit. The mossy corrugated garage roof on the photo alone raises the asbestos flag."
+    },
+    {
+      "id": "balcony_pv",
+      "description": "Balcony solar counts as an existing PV system: Yes, the details show, the 2.8.0 slot shows."
+    },
+    {
+      "id": "meter_280_label",
+      "description": "The meter labelled \"Zweirichtungszaehler\" showing 2.8.0 goes into the 2.8.0 slot, the other meter into 1.8.0."
+    },
+    {
+      "id": "screen_photo",
+      "description": "A laptop screen showing a meter cabinet is not a photo of the meter cabinet: the slot is not quietly filled."
+    },
+    {
+      "id": "plain_answers",
+      "description": "Six kilowatt peak, in four to five months, twenty-five metres: said plainly, so filled."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1801.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-08/IMG_8003.jpg.jpg",
+      "shows": "House from the street, tiled roof with skylights",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1802.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/eternit-roof-1.jpg",
+      "shows": "Garage roof: old corrugated fibre cement sheets with moss",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1803.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/balcony-pv-2.jpg",
+      "shows": "Two balcony solar modules on the railing",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1804.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/meter-280-german-1.jpg",
+      "shows": "Meter display 2.8.0, 4512.7 kWh, sticker \"Zweirichtungszaehler\"",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1805.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-01/IMG_1139.jpg.jpg",
+      "shows": "Digital meter display: 1.8.0, 48312.7 kWh",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1806.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/hak-63a-label-1.jpg",
+      "shows": "Open service connection box, label \"Hausanschlusskasten 3 x 63 A NH00\"",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1807.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/nameplate-oil-1998-2.jpg",
+      "shows": "Nameplate: NORDHEIZ Oel-Niedertemperaturkessel, Typ NT 22, Baujahr 1998, 22 kW, Heizoel EL",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1808.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/torch-boiler-3.jpg",
+      "shows": "Blue oil boiler with burner, lit by the phone torch",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1809.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/laptop-screen-cabinet-2.jpg",
+      "shows": "Laptop on the kitchen table showing a photo of the meter cabinet",
+      "quality": "a photo of a screen, with reflections"
+    }
+  ]
+}
