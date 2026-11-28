@@ -36,7 +36,10 @@ const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", pn
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function call(base: string, path: string, init?: RequestInit): Promise<{ status: number; body: any }> {
-  const res = await fetch(new URL(path, base), init);
+  // A deployed server asks for the shared access code. ACCESS_CODE comes from the same .env the server uses.
+  const code = process.env.ACCESS_CODE;
+  const headers = { ...(init?.headers as Record<string, string> | undefined), ...(code ? { "X-Access-Code": code } : {}) };
+  const res = await fetch(new URL(path, base), { ...init, headers });
   const text = await res.text();
   let body: unknown = text;
   try {
