@@ -10,9 +10,12 @@
  *   GET   /api/visits/:id/events           Server-Sent Events, one ProgressEvent per message, id = seq
  *   PATCH /api/visits/:id/items/:itemId    HumanEdit in, ItemUpdate out
  *   DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId    ItemUpdate out
+ *   POST  /api/visits/:id/finish           FinishVisitBody in, VisitClosure out, 409 FinishRefused while must-haves are open
+ *   POST  /api/visits/:id/reopen           VisitClosure out
  */
 import { z } from "zod";
 import { FeasibilitySchema } from "./feasibility";
+import { VisitClosureSchema } from "./leaveGate";
 import {
   ItemStatusSchema,
   OutputItemSchema,
@@ -63,6 +66,8 @@ export const VisitSummarySchema = z.object({
   counts: StatusCountsSchema.nullable(),
   flagCounts: z.object({ high: z.number().int(), medium: z.number().int(), info: z.number().int() }),
   run: RunStateSchema.nullable(),
+  /** Set once the visit was marked done on the final check (see leaveGate.ts). Null or absent while it is open. */
+  closure: VisitClosureSchema.nullable().optional(),
 });
 export type VisitSummary = z.infer<typeof VisitSummarySchema>;
 

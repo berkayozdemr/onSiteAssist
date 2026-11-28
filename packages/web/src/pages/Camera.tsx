@@ -31,7 +31,7 @@ export function Camera() {
   const maxMotion = numberParam(params, "maxMotion");
   const thresholds = useMemo(() => ({ minBrightness, minSharpness, maxMotion }), [minBrightness, minSharpness, maxMotion]);
   const target = useMemo(() => ({ visitId, itemId, partId, title, description, problem }), [visitId, itemId, partId, title, description, problem]);
-  const back = `/visits/${encodeURIComponent(visitId)}`;
+  const back = `/visits/${encodeURIComponent(visitId)}${params.get("back") === "leave" ? "/leave" : ""}`;
 
   const hint = useCallback<GuidedCameraProps["requestHint"]>((frame, options) => requestHint(target, frame, options), [target]);
   const save = useCallback<GuidedCameraProps["save"]>(
