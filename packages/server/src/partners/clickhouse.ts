@@ -11,7 +11,7 @@
  * app runs locally and in tests without a database. Its data is gone when the process stops.
  */
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
-import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, TranscriptSegment } from "@onsite/shared";
+import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, Role, TranscriptSegment } from "@onsite/shared";
 import type { Config } from "../config";
 import { fromRow, toRow, type Row } from "./clickhouseRows";
 import type { GeminiUsage } from "./gemini";
@@ -32,6 +32,9 @@ export type SlotAssignmentRow = { visitId: string; runId: string; itemId: string
 /** One cached web lookup. cacheKey is "rule:<topic>" or "nameplate:<brand> <model>". */
 export type WebLookupRow = { cacheKey: string; query: string; resultsJson: string };
 
+/** One change to a person who may sign in. The newest row of a phone number counts. `phone` is digits only, with country code. */
+export type UserRow = { phone: string; name: string | null; role: Role; removed: boolean; updatedBy: string | null; updatedAt: string };
+
 /** Table name to the row type written to it. */
 export type Tables = {
   visits: VisitRow;
@@ -45,6 +48,7 @@ export type Tables = {
   outreach: OutreachRequest;
   llm_calls: GeminiUsage & { runId: string | null };
   web_lookups: WebLookupRow;
+  users: UserRow;
 };
 
 /** How to find homeowner requests. Exactly one field is used, the first that is set. */
@@ -58,7 +62,7 @@ export interface ClickHouseStore {
    * into the SQL. Rows come back as ClickHouse returns them, in snake_case. Not available in the in-memory store.
    */
   query<Row>(sql: string, params?: Record<string, unknown>): Promise<Row[]>;
-  /** Adds columns that are newer than the tables. Safe on every start. Does nothing in the in-memory store. */
+  /** Adds columns and tables that are newer than the first setup. Safe on every start. Does nothing in the in-memory store. */
   ensureColumns(): Promise<void>;
 
   // --- reads the API and the pipeline need. Each returns shared types, already converted from rows.
@@ -85,6 +89,8 @@ export interface ClickHouseStore {
   findOutreach(by: OutreachLookup): Promise<OutreachRequest[]>;
   /** The newest cached web lookup for a key. */
   getWebLookup(cacheKey: string): Promise<(WebLookupRow & { at: string }) | null>;
+  /** The newest row of every phone number, removed ones included. See users.ts. */
+  listUsers(): Promise<UserRow[]>;
 }
 
 export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseStore {
@@ -115,10 +121,16 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
   );
 }
 
-/** Exported for tests, which pass a fake client. */
-/** Columns added after the tables were first created. The same statements are in db/schema.sql. */
-const NEWER_COLUMNS = ["ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)", "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)"];
+/** Columns and tables added after the first setup. The same statements are in db/schema.sql. */
+const NEWER_COLUMNS = [
+  "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
+  "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
+  `CREATE TABLE IF NOT EXISTS users
+   (phone String, name Nullable(String), role LowCardinality(String), removed Bool DEFAULT false, updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
+   ENGINE = MergeTree ORDER BY (phone, updated_at)`,
+];
 
+/** Exported for tests, which pass a fake client. */
 export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert" | "query"> & Partial<Pick<ClickHouseClient, "command">>): ClickHouseStore {
   const query = async <R>(sql: string, params?: Record<string, unknown>): Promise<R[]> => {
     const result = await client.query({ query: sql, query_params: params, format: "JSONEachRow" });
@@ -241,5 +253,7 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
       const found = await rows("SELECT * FROM web_lookups WHERE cache_key = {cacheKey:String} ORDER BY at DESC LIMIT 1", { cacheKey });
       return found[0] ? fromRow.webLookup(found[0]) : null;
     },
+
+    listUsers: async () => (await rows("SELECT * FROM users ORDER BY updated_at DESC LIMIT 1 BY phone")).map(fromRow.user),
   };
 }

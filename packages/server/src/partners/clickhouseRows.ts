@@ -9,6 +9,7 @@ import {
   OutreachRequestSchema,
   PhotoRecordSchema,
   ProgressEventSchema,
+  RoleSchema,
   TranscriptSegmentSchema,
   type Answer,
   type Fact,
@@ -18,7 +19,7 @@ import {
   type ProgressEvent,
   type TranscriptSegment,
 } from "@onsite/shared";
-import type { Tables, VisitRow, WebLookupRow } from "./clickhouse";
+import type { Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
 
 export type Row = Record<string, unknown>;
 
@@ -143,6 +144,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     duration_ms: Math.round(c.durationMs),
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
+  users: (u) => ({ phone: u.phone, name: u.name, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
 };
 
 export const fromRow = {
@@ -243,5 +245,14 @@ export const fromRow = {
     query: str(r.query),
     resultsJson: str(r.results_json),
     at: isoTime(r.at),
+  }),
+  /** A role this version does not know reads as an installer, the role with the fewest rights. */
+  user: (r: Row): UserRow => ({
+    phone: str(r.phone),
+    name: strOrNull(r.name),
+    role: RoleSchema.catch("installer").parse(r.role),
+    removed: r.removed === true || r.removed === 1 || r.removed === "true",
+    updatedBy: strOrNull(r.updated_by),
+    updatedAt: isoTime(r.updated_at),
   }),
 };
