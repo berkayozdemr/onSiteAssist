@@ -19,6 +19,7 @@
  */
 import { answerKey, newId, type Answer, type Checklist, type Fact, type Flag, type FlatChecklist, type Output, type PhotoRecord, type PipelineStep, type TranscriptSegment } from "@onsite/shared";
 import type { Config } from "../config";
+import { publishVisitEvent } from "../integrations/events";
 import { log, withLogContext } from "../log";
 import type { Partners } from "../partners";
 import { checkNameplate } from "../weblookup/nameplate";
@@ -235,6 +236,8 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
       answers: answers.length,
       flags: flags.length,
     });
+    // A CRM that listens hears which items this run changed (integrations/webhooks.ts).
+    if (newRows.length > 0) publishVisitEvent(deps, { type: "items_changed", visitId, since: newRows.reduce((first, row) => (row.createdAt < first ? row.createdAt : first), newRows[0]!.createdAt) });
     // After a full run the messages for what is still missing are written ahead, so asking the homeowner is
     // instant. It is an extra on the side: the run is done, and a failure here only means drafting on demand.
     // Loaded here and not at the top, because the outreach code itself starts runs.

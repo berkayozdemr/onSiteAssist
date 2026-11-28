@@ -2,6 +2,7 @@ import type { AdminSettings, Role, User } from "@onsite/shared";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { getAdminSettings, listUsers, removeUser, saveAdminSettings, saveUser } from "../api";
 import { Spinner } from "../components/Icon";
+import { IntegrationsPanel } from "../components/IntegrationsPanel";
 
 const ROLES: { role: Role; label: string; note: string }[] = [
   { role: "installer", label: "Installer", note: "Visits" },
@@ -33,6 +34,7 @@ export function Admin() {
       </div>
       <Users />
       <ContactSetting />
+      <IntegrationsPanel />
     </section>
   );
 }

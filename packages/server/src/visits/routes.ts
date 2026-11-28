@@ -22,6 +22,8 @@ import { exampleChecklist } from "@onsite/shared/fixtures";
 import type { Context, Handler } from "hono";
 import { streamSSE } from "hono/streaming";
 import type { Config } from "../config";
+import { publishVisitEvent } from "../integrations/events";
+import type { Identity } from "../users";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
@@ -34,6 +36,8 @@ import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
 
 type Deps = { config: Config; partners: Partners };
+/** `identify` says who asks, so the list can mark the visits assigned to that person. */
+type RouteDeps = Deps & { identify?: (c: Context) => Promise<Identity | null> };
 
 const PROGRESS_POLL_MS = 400;
 const MAX_VISITS = 50;
@@ -87,6 +91,9 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     flagCounts,
     run,
     closure: closure?.status === "done" ? closure : null,
+    appointmentAt: visit.appointmentAt ?? null,
+    assignee: visit.assignee ? { ...visit.assignee, phone: `+${visit.assignee.phone}` } : null,
+    fromCrm: Boolean(visit.integrationId),
     checklist,
     output,
     photos: photos.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.photoId.localeCompare(b.photoId)),
@@ -102,8 +109,14 @@ function summaryOf(detail: VisitDetail): VisitSummary {
   return summary;
 }
 
-export function createVisitRoutes(deps: Deps) {
+export function createVisitRoutes(deps: RouteDeps) {
   const { store } = deps.partners;
+  /** Marks the visits assigned to the person who asks. The phone number of a session is digits only. */
+  const forViewer = async <T extends VisitSummary>(c: Context, visits: T[]): Promise<T[]> => {
+    if (!visits.some((visit) => visit.assignee)) return visits;
+    const me = (await deps.identify?.(c))?.subject;
+    return visits.map((visit) => (visit.assignee ? { ...visit, assignedToMe: visit.assignee.phone === `+${me}` } : visit));
+  };
 
   const create: Handler = async (c) => {
     const body = CreateVisitBodySchema.safeParse(await c.req.json().catch(() => ({})));
@@ -131,7 +144,7 @@ export function createVisitRoutes(deps: Deps) {
   const list: Handler = async (c) => {
     const visits = (await store.listVisits()).slice(0, MAX_VISITS);
     const summaries = await Promise.all(visits.map(async (visit) => summaryOf(await loadVisit(deps, visit))));
-    return c.json(summaries satisfies VisitSummary[]);
+    return c.json((await forViewer(c, summaries)) satisfies VisitSummary[]);
   };
 
   const get: Handler = async (c) => {
@@ -145,7 +158,7 @@ export function createVisitRoutes(deps: Deps) {
         console.error("Could not work out the feasibility verdict:", error);
         return null;
       });
-    return c.json({ ...detail, feasibility } satisfies VisitDetail);
+    return c.json({ ...(await forViewer(c, [detail]))[0]!, feasibility } satisfies VisitDetail);
   };
 
   /** Starts a full pipeline run and returns at once. The pipeline itself is behind pipeline/run.ts. */
@@ -245,6 +258,7 @@ export function createVisitRoutes(deps: Deps) {
       throw error;
     }
     await store.insert("answers", [next]);
+    publishVisitEvent(deps, { type: "items_changed", visitId, since: next.createdAt });
     const update = (await itemUpdate(visitId, checklist, itemId))!;
     return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };
@@ -261,6 +275,7 @@ export function createVisitRoutes(deps: Deps) {
     if (previous?.type !== "Image" || !previous.value.photoIds.includes(photoId)) return notFound(c, "Photo in this slot");
 
     const photoIds = previous.value.photoIds.filter((id) => id !== photoId);
+    const createdAt = new Date().toISOString();
     await store.insert("answers", [
       {
         ...previous,
@@ -271,9 +286,10 @@ export function createVisitRoutes(deps: Deps) {
         source: "human",
         note: photoIds.length ? previous.note : null,
         runId: null,
-        createdAt: new Date().toISOString(),
+        createdAt,
       },
     ]);
+    publishVisitEvent(deps, { type: "items_changed", visitId, since: createdAt });
     const update = (await itemUpdate(visitId, JSON.parse(visit.checklistJson) as Checklist, itemId))!;
     return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };

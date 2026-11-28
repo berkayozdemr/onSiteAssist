@@ -2,7 +2,10 @@
 import {
   AddressSearchReplySchema,
   AdminSettingsSchema,
+  IntegrationCreatedSchema,
+  IntegrationsReplySchema,
   ItemUpdateSchema,
+  WebhookDeliverySchema,
   MeasureProposalSchema,
   RoofLookupResultSchema,
   SaveMeasurementResultSchema,
@@ -23,6 +26,7 @@ import {
   type RoofLookupBody,
   type SaveMeasurementBody,
   type OutreachBody,
+  type SaveIntegrationBody,
   type SaveUserBody,
   type PrevisitBody,
 } from "@onsite/shared";
@@ -153,3 +157,14 @@ export const removeUser = (phone: string) => api(`/api/admin/users/${encodeURICo
 /** The admin page: settings that can be changed without a deploy. */
 export const getAdminSettings = () => api("/api/admin/settings", AdminSettingsSchema);
 export const saveAdminSettings = (settings: { homeownerContact: string }) => api("/api/admin/settings", AdminSettingsSchema, json("PUT", settings));
+
+/** The admin page: CRM integrations, their API keys and webhooks. Every call but the test answers with the new list. */
+export const listIntegrations = () => api("/api/admin/integrations", IntegrationsReplySchema);
+/** The reply holds the API key. It cannot be read again later. */
+export const createIntegration = (body: SaveIntegrationBody) => api("/api/admin/integrations", IntegrationCreatedSchema, json("POST", body));
+export const saveIntegration = (integrationId: string, body: SaveIntegrationBody) => api(`/api/admin/integrations/${encodeURIComponent(integrationId)}`, IntegrationsReplySchema, json("PUT", body));
+export const rotateIntegrationKey = (integrationId: string) => api(`/api/admin/integrations/${encodeURIComponent(integrationId)}/rotate-key`, IntegrationCreatedSchema, { method: "POST" });
+export const removeIntegration = (integrationId: string) => api(`/api/admin/integrations/${encodeURIComponent(integrationId)}`, IntegrationsReplySchema, { method: "DELETE" });
+/** Sends a test webhook now. Waits for the receiver, so it gets a longer timeout than other calls. */
+export const testIntegrationWebhook = (integrationId: string) =>
+  api(`/api/admin/integrations/${encodeURIComponent(integrationId)}/test-webhook`, WebhookDeliverySchema, { method: "POST", signal: AbortSignal.timeout(20_000) });

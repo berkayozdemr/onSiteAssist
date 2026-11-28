@@ -19,6 +19,7 @@ import { VisitAddressSchema } from "./address";
 import { MeasurementSchema } from "./measure";
 import { FeasibilitySchema } from "./feasibility";
 import { VisitClosureSchema } from "./leaveGate";
+import { VisitAssigneeSchema } from "./usersApi";
 import {
   ItemStatusSchema,
   OutputItemSchema,
@@ -75,6 +76,14 @@ export const VisitSummarySchema = z.object({
   run: RunStateSchema.nullable(),
   /** Set once the visit was marked done on the final check (see leaveGate.ts). Null or absent while it is open. */
   closure: VisitClosureSchema.nullable().optional(),
+  /** When the installer is expected at the house. Set for a visit that came from the CRM (integrationApi.ts). */
+  appointmentAt: TimestampSchema.nullable().optional(),
+  /** The user the CRM assigned the visit to. */
+  assignee: VisitAssigneeSchema.nullable().optional(),
+  /** True when the person who asked is the assignee. */
+  assignedToMe: z.boolean().optional(),
+  /** True for a visit a CRM pushed in. Its address, customer and appointment are kept up to date from there. */
+  fromCrm: z.boolean().optional(),
 });
 export type VisitSummary = z.infer<typeof VisitSummarySchema>;
 

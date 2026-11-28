@@ -23,6 +23,8 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     users: [],
     settings: [],
     visit_closures: [],
+    integrations: [],
+    webhook_deliveries: [],
   };
   const webLookupTimes = new WeakMap<object, string>();
 
@@ -104,5 +106,14 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     },
     listUsers: async () => latestBy(tables.users, (u) => u.phone),
     listSettings: async () => latestBy(tables.settings, (s) => s.key),
+    listIntegrations: async () => latestBy(tables.integrations, (i) => i.integrationId),
+    listWebhookDeliveries: async (perIntegration) => {
+      const taken = new Map<string, number>();
+      return [...tables.webhook_deliveries].reverse().filter((d) => {
+        const count = (taken.get(d.integrationId) ?? 0) + 1;
+        taken.set(d.integrationId, count);
+        return count <= perIntegration;
+      });
+    },
   };
 }

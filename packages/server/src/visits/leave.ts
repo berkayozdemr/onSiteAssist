@@ -7,6 +7,7 @@
 import { FinishVisitBodySchema, leaveGaps, type Checklist, type LeaveGap, type VisitClosure } from "@onsite/shared";
 import type { Handler } from "hono";
 import type { Config } from "../config";
+import { publishVisitEvent } from "../integrations/events";
 import type { Partners } from "../partners";
 import { latestRun } from "./repo";
 import { loadVisit } from "./routes";
@@ -42,6 +43,7 @@ export function createLeaveRoutes(deps: Deps) {
     const closure: VisitClosure = { status: "done", at: new Date().toISOString(), overrideReason: gaps.length > 0 ? reason : null, openGaps: gaps };
     await store.insert("visit_closures", [{ visitId, ...closure }]);
     if (gaps.length > 0) console.warn(`Visit ${visitId} was marked done with ${gaps.length} must-have items open.`);
+    publishVisitEvent(deps, { type: "completed", visitId, closure });
     return c.json(closure);
   };
 
@@ -50,6 +52,7 @@ export function createLeaveRoutes(deps: Deps) {
     if (!(await store.getVisit(visitId))) return c.json({ error: "not_found", message: "Visit not found." }, 404);
     const closure: VisitClosure = { status: "open", at: new Date().toISOString(), overrideReason: null, openGaps: [] };
     await store.insert("visit_closures", [{ visitId, ...closure }]);
+    publishVisitEvent(deps, { type: "reopened", visitId });
     return c.json(closure);
   };
 

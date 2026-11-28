@@ -25,7 +25,9 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
             </p>
           )}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-zinc-500">
-            <span>{formatDate(visit.createdAt)}</span>
+            {/* A visit from the CRM has an appointment, which says more than the time the record was made. */}
+            <span>{visit.appointmentAt ? `Appointment ${formatDate(visit.appointmentAt)}` : formatDate(visit.createdAt)}</span>
+            {visit.assignee && <span className={visit.assignedToMe ? "font-medium text-ink" : undefined}>{visit.assignedToMe ? "Assigned to you" : (visit.assignee.name ?? visit.assignee.phone)}</span>}
             <span className="inline-flex items-center gap-1">
               <Icon name="image" className="size-3.5" /> {visit.photoCount}
             </span>

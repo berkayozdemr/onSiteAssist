@@ -9,6 +9,7 @@
  *   - /api/health                 the uptime check
  *   - /api/auth/*                 signing in and out
  *   - /api/h/*                    the homeowner's page, which is protected by its own link token
+ *   - /api/integration/v1/*       the API for a CRM, which is protected by an API key per integration (integrations/routes.ts)
  *   - /webhooks/*                 Vonage, which is checked by its signature
  * With neither the app is open and everybody is an admin, as in local development.
  *
@@ -41,7 +42,7 @@ import { createUserDirectory, type Identity, type UserDirectory } from "./users"
 
 const COOKIE = "svc_session";
 const SESSION_DAYS = 7;
-const OPEN_PATHS = [/^\/api\/health$/, /^\/api\/auth\//, /^\/api\/h\//];
+const OPEN_PATHS = [/^\/api\/health$/, /^\/api\/auth\//, /^\/api\/h\//, /^\/api\/integration\/v1\//];
 
 const sameText = (a: string, b: string): boolean => {
   // Hashing first gives both sides the same length, which timingSafeEqual needs.

@@ -7,7 +7,9 @@
  *
  *   startPrevisit   picks the questions from the visit's checklist (one Gemini call, a fixed list of topics when
  *                   Gemini is not available), stores them as drafts that carry their place in the row (`prep`),
- *                   and sends the first one with a greeting. Called from the consultant's tap, never by itself.
+ *                   and sends the first one with a greeting. Called from the consultant's tap, or for an
+ *                   appointment from the CRM when its integration has that switched on (integrations/routes.ts).
+ *                   `language` is the customer's language when the CRM knows it; the greeting goes out in it.
  *   continuePrep    called whenever a prep question was closed (answered, a photo accepted, skipped). Sends the
  *                   next draft, with the thank-you for the last one in the same message, or says goodbye
  *                   after the last. Only one prep question is open at a time.
@@ -144,7 +146,7 @@ export function prepGreeting(total: number, visitDate?: string, place?: string):
  * Starts the prep for a visit: picks the questions, stores them, sends the first. Calling it again while the
  * prep is running changes nothing; calling it again after the first message failed sends that message again.
  */
-export async function startPrevisit(deps: Deps, visitId: string, input: { visitDate?: string } = {}): Promise<{ requests: OutreachRequest[]; started: boolean }> {
+export async function startPrevisit(deps: Deps, visitId: string, input: { visitDate?: string; language?: string | null } = {}): Promise<{ requests: OutreachRequest[]; started: boolean }> {
   const { store } = deps.partners;
   const visit = await store.getVisit(visitId);
   if (!visit) throw new HttpError(404, "Visit not found.");
@@ -173,7 +175,7 @@ export async function startPrevisit(deps: Deps, visitId: string, input: { visitD
   }
 
   const first = queue[0]!;
-  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined));
+  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined), input.language ?? null);
   return { requests: [sent, ...queue.slice(1)], started: true };
 }
 

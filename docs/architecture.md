@@ -596,6 +596,12 @@ The API has five groups: visits, the pipeline, fixing, the homeowner loop and ev
 | `POST /api/h/:token/photo` | Homeowner photo upload, feeds the fix loop. |
 | `POST /webhooks/vonage/inbound` | Vonage calls this when the homeowner replies by SMS. |
 | `POST /webhooks/vonage/status` | Vonage calls this with delivery status. |
+| **CRM integration** (docs/integration-api.md) |  |
+| `PUT /api/integration/v1/visits/:externalId` | A CRM creates or changes a visit under its own id, with an API key. Safe to repeat. |
+| `GET /api/integration/v1/visits/:externalId` | The visit as the CRM sees it: status, progress, installer. |
+| `GET /api/integration/v1/visits/:externalId/export` | The filled checklist for the CRM. |
+| `GET /api/integration/v1/openapi.json`, `/docs` | The OpenAPI file and a short page for developers. No key needed. |
+| `GET, POST /api/admin/integrations`, `PUT, DELETE /api/admin/integrations/:id` | Admins manage integrations, their keys and webhooks. Also `rotate-key` and `test-webhook`. |
 | **Evals** |  |
 | `POST /api/eval/runs` | Run the pipeline on all test visits and score it. |
 | `GET /api/eval/runs` | Past runs with accuracy per run. |

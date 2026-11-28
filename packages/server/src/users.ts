@@ -17,7 +17,7 @@ import { log } from "./log";
 import type { ClickHouseStore, UserRow } from "./partners/clickhouse";
 import { normalizePhone } from "./partners/vonage";
 
-export type KnownUser = { phone: string; name: string | null; role: Role; pinned: boolean };
+export type KnownUser = { phone: string; name: string | null; email: string | null; role: Role; pinned: boolean };
 /** Who is behind a request. `subject` is the phone number in digits, or the way in for people without one. */
 export type Identity = { role: Role; subject: string; name: string | null };
 
@@ -47,9 +47,10 @@ export function createUserDirectory(options: { store?: Pick<ClickHouseStore, "li
   };
 
   const resolve = (phone: string, row: UserRow | undefined): KnownUser | null => {
-    if (admins.has(phone)) return { phone, name: row?.name ?? null, role: "admin", pinned: true };
-    if (row) return row.removed ? null : { phone, name: row.name, role: row.role, pinned: false };
-    return installers.has(phone) ? { phone, name: null, role: "installer", pinned: false } : null;
+    const email = row && !row.removed ? (row.email ?? null) : null;
+    if (admins.has(phone)) return { phone, name: row?.name ?? null, email, role: "admin", pinned: true };
+    if (row) return row.removed ? null : { phone, name: row.name, email, role: row.role, pinned: false };
+    return installers.has(phone) ? { phone, name: null, email: null, role: "installer", pinned: false } : null;
   };
 
   const write = async (row: UserRow) => {
@@ -66,6 +67,18 @@ export function createUserDirectory(options: { store?: Pick<ClickHouseStore, "li
       const digits = normalizePhone(phone);
       return validPhone(digits) ? resolve(digits, (await stored()).get(digits)) : null;
     },
+    /** The user with this email address, for a CRM that names people that way. Upper and lower case count as the same. */
+    findByEmail: async (email: string): Promise<KnownUser | null> => {
+      const wanted = email.trim().toLowerCase();
+      if (!wanted) return null;
+      const rows = await stored();
+      for (const [phone, row] of rows) {
+        if (row.email?.toLowerCase() !== wanted) continue;
+        const user = resolve(phone, row);
+        if (user) return user;
+      }
+      return null;
+    },
     /** Admins first, then by name, then the ones without a name by number. */
     list: async (): Promise<KnownUser[]> => {
       const rows = await stored();
@@ -74,8 +87,8 @@ export function createUserDirectory(options: { store?: Pick<ClickHouseStore, "li
         .filter((user): user is KnownUser => user !== null)
         .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin") || Number(a.name === null) - Number(b.name === null) || (a.name ?? "").localeCompare(b.name ?? "") || a.phone.localeCompare(b.phone));
     },
-    save: (user: { phone: string; name: string | null; role: Role }, by: string) =>
-      write({ phone: user.phone, name: user.name, role: user.role, removed: false, updatedBy: by, updatedAt: new Date(now()).toISOString() }),
+    save: (user: { phone: string; name: string | null; email?: string | null; role: Role }, by: string) =>
+      write({ phone: user.phone, name: user.name, email: user.email?.trim() || null, role: user.role, removed: false, updatedBy: by, updatedAt: new Date(now()).toISOString() }),
     remove: (user: KnownUser, by: string) => write({ phone: user.phone, name: user.name, role: user.role, removed: true, updatedBy: by, updatedAt: new Date(now()).toISOString() }),
   };
 }
@@ -107,7 +120,9 @@ export function createUserRoutes(deps: { users: UserDirectory; identify: (c: Par
     const current = await users.find(phone);
     if (me?.subject === phone && current && current.role !== body.data.role) return refuse(c, "own_account", OWN);
     if (current?.pinned && body.data.role !== "admin") return refuse(c, "pinned", PINNED);
-    await users.save({ phone, name: body.data.name?.trim() || null, role: body.data.role }, me?.subject ?? "unknown");
+    // An older page does not send the email address at all. It is then kept as it is.
+    const email = body.data.email === undefined ? (current?.email ?? null) : body.data.email || null;
+    await users.save({ phone, name: body.data.name?.trim() || null, email, role: body.data.role }, me?.subject ?? "unknown");
     log.info(current ? "User changed" : "User added", { event: "user_saved", role: body.data.role, isNew: !current });
     return reply(c, current ? 200 : 201);
   };

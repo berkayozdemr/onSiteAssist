@@ -135,6 +135,16 @@ The "new visit" form has an address field. The installer types, picks one of the
 - "Measure by location" looks the roof up at the stored position as soon as it opens, with no address to type and no geocoding. The phone's position is still there as the other way.
 - The first message of the pre-visit prep names the street and town, so the homeowner knows which appointment it is about.
 
+## Visits from the CRM
+
+Reonic's CRM already has the customer, the address and the appointment when it sends an installer, so it can push the appointment in and the visit is ready when the installer opens the app. The address field above is the fallback for a visit the CRM does not know. The full story is in [docs/integration-api.md](docs/integration-api.md).
+
+- An admin makes an integration on the Admin page and gets its API key once. Only a hash of the key is stored.
+- `PUT /api/integration/v1/visits/{externalId}` creates or changes a visit: customer, address with position, appointment time, installer (by phone or email, matched to a user) and checklist template. The external id is the CRM's own, and repeating a call never makes a second visit.
+- Webhooks tell the CRM when a visit is completed, when answers change, and send the filled checklist. Each is signed.
+- The pre-visit questions can go out by themselves, timed by the appointment date: at once, or a set number of days before. Never at night, once per visit.
+- The OpenAPI file is at `/api/integration/v1/openapi.json` and a short page for developers at `/api/integration/v1/docs`.
+
 ## The guide
 
 Every visit has a guide at the bottom of the checklist (`packages/web/src/components/GuideDock.tsx`). It shows how many items are still open, the three that matter most with what to do for each, and the button to the final check. The order is required before optional, then a conflict, a missing answer, an unsure answer, then checklist order (`packages/web/src/lib/coach.ts`). A photo row opens the guided camera; any other row jumps to the item.

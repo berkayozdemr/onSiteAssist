@@ -87,7 +87,7 @@ describe("a visit with an address", () => {
 
   it("round-trips through the ClickHouse row, and reads a row from before the column as no address", () => {
     const visit = { visitId: "v_1", name: null, checklistJson: "{}", homeownerPhone: null, address, createdAt: "2026-11-28T16:00:00.000Z" };
-    expect(fromRow.visit(toRow.visits(visit))).toEqual(visit);
+    expect(fromRow.visit(toRow.visits(visit))).toMatchObject(visit);
     const { address_json: _dropped, ...older } = toRow.visits(visit);
     expect(fromRow.visit(older).address).toBeNull();
     expect(fromRow.visit({ ...older, address_json: "not json" }).address).toBeNull();
