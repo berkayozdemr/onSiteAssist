@@ -9,6 +9,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      // No offline cache. The app needs the network anyway, and a cached copy of an old build showed a blank
+      // page after a redeploy. This ships a service worker that removes any earlier one and its caches.
+      selfDestroying: true,
       includeAssets: ["icon.svg"],
       manifest: {
         name: "Site Visit Copilot",
