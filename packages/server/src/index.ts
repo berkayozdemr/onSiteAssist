@@ -9,6 +9,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
 import { createAuth } from "./auth";
+import { createVerifyClient } from "./partners/vonageVerify";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
@@ -40,10 +41,16 @@ app.use(requestLogging());
 app.use("/api/*", rateLimit(), bodySizeLimit());
 app.use("/webhooks/*", rateLimit(), bodySizeLimit());
 
-// --- the shared access code. Behind the rate limit, so guessing the code is slowed down.
-const auth = createAuth({ accessCode: config.accessCode, secureCookie: config.isProduction });
+// --- signing in: a code by SMS, or the shared access code. Behind the rate limit, so guessing is slowed down.
+const auth = createAuth({
+  accessCode: config.accessCode,
+  sms: { phones: config.loginPhones, verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
+  secureCookie: config.isProduction,
+});
 app.use("/api/*", auth.guard);
 app.post("/api/auth/login", auth.login);
+app.post("/api/auth/sms/request", auth.requestCode);
+app.post("/api/auth/sms/check", auth.checkCode);
 app.get("/api/auth/session", auth.session);
 app.post("/api/auth/logout", auth.logout);
 app.onError(errorHandler);
@@ -116,7 +123,7 @@ if (existsSync(webDist)) {
 }
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
-  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, accessCode: auth.enabled ? "on" : "off", partners: configuredPartners(config) });
+  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, signIn: auth.enabled ? (auth.smsLogin ? "sms" : "code") : "off", partners: configuredPartners(config) });
 });
 
 // A promise nobody caught is a bug, but not a reason to drop the runs that are in progress.

@@ -44,9 +44,16 @@ export async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestI
 }
 
 export const SIGN_IN_REQUIRED_EVENT = "svc:sign-in-required";
-const SessionSchema = z.object({ required: z.boolean(), signedIn: z.boolean() });
+const SessionSchema = z.object({ required: z.boolean(), signedIn: z.boolean(), smsLogin: z.boolean().default(false), codeLogin: z.boolean().default(true) });
+export type Session = z.infer<typeof SessionSchema>;
+const ChallengeSchema = z.object({ challenge: z.string(), expiresInSeconds: z.number() });
 export const getSession = () => api("/api/auth/session", SessionSchema);
 export const signIn = (code: string) => api("/api/auth/login", SessionSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+/** Sends a sign-in code by SMS. The reply is the same for a number that is not on the list. */
+export const requestSmsCode = (phone: string) =>
+  api("/api/auth/sms/request", ChallengeSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
+export const checkSmsCode = (challenge: string, code: string) =>
+  api("/api/auth/sms/check", SessionSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ challenge, code }) });
 
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const visitPath = (visitId: string) => `/api/visits/${encodeURIComponent(visitId)}`;
