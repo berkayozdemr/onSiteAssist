@@ -1,16 +1,23 @@
 /** Small fetch helper for the backend. All paths start with /api. In development Vite proxies them to :8787. */
 import {
+  AdminSettingsSchema,
   ItemUpdateSchema,
   OpsSummarySchema,
   OutreachReplySchema,
+  PrevisitReplySchema,
   StartRunResultSchema,
   UploadPhotosResultSchema,
   UploadTranscriptResultSchema,
+  UsersReplySchema,
+  RoleSchema,
+  VisitClosureSchema,
   VisitDetailSchema,
   VisitSummarySchema,
   type CreateVisitBody,
   type HumanEdit,
   type OutreachBody,
+  type SaveUserBody,
+  type PrevisitBody,
 } from "@onsite/shared";
 import { z } from "zod";
 import { reportNetwork } from "./offline/network";
@@ -52,14 +59,20 @@ export async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestI
 }
 
 export const SIGN_IN_REQUIRED_EVENT = "svc:sign-in-required";
-const SessionSchema = z.object({ required: z.boolean(), signedIn: z.boolean(), smsLogin: z.boolean().default(false), codeLogin: z.boolean().default(true) });
+const SessionSchema = z.object({
+  required: z.boolean(),
+  signedIn: z.boolean(),
+  smsLogin: z.boolean().default(false),
+  codeLogin: z.boolean().default(true),
+  /** What the signed-in person may see. Only an admin gets the ops page, the test visits and the admin page. */
+  role: RoleSchema.nullable().default(null),
+  name: z.string().nullable().default(null),
+});
 export type Session = z.infer<typeof SessionSchema>;
 const ChallengeSchema = z.object({ challenge: z.string(), expiresInSeconds: z.number() });
 export const getSession = () => api("/api/auth/session", SessionSchema);
 export const signIn = (code: string) => api("/api/auth/login", SessionSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
 export const signOut = () => api("/api/auth/logout", SessionSchema, { method: "POST" });
-/** AccessGate sends this when the sign-in state changes. `detail` is true when there is a session to sign out of. */
-export const SESSION_CHANGED_EVENT = "svc:session-changed";
 /** Sends a sign-in code by SMS. The reply is the same for a number that is not on the list. */
 export const requestSmsCode = (phone: string) =>
   api("/api/auth/sms/request", ChallengeSchema, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
@@ -79,6 +92,10 @@ export const removeSlotPhoto = (visitId: string, itemId: string, partId: string,
   api(`${visitPath(visitId)}/items/${encodeURIComponent(itemId)}/parts/${encodeURIComponent(partId)}/photos/${encodeURIComponent(photoId)}`, ItemUpdateSchema, {
     method: "DELETE",
   });
+
+/** Marks the visit done. Without a reason the server answers 409 while a must-have photo or answer is open. */
+export const finishVisit = (visitId: string, overrideReason?: string) => api(`${visitPath(visitId)}/finish`, VisitClosureSchema, json("POST", overrideReason ? { overrideReason } : {}));
+export const reopenVisit = (visitId: string) => api(`${visitPath(visitId)}/reopen`, VisitClosureSchema, { method: "POST" });
 
 /** Bulk upload. When every file of a batch is turned down the server answers 400 with the reasons, which is still a result. */
 export async function uploadPhotos(visitId: string, files: File[], timeoutMs = 90_000) {
@@ -107,5 +124,16 @@ export const eventsUrl = (visitId: string, runId: string) => `${visitPath(visitI
 /** Drafts or sends the SMS to the homeowner. See OutreachBodySchema for the three ways to call it. */
 export const outreach = (visitId: string, body: OutreachBody) => api(`${visitPath(visitId)}/outreach`, OutreachReplySchema, json("POST", body));
 
+/** Starts the pre-visit prep: the assistant asks the homeowner a few questions before the visit. */
+export const startPrevisit = (visitId: string, body: PrevisitBody) => api(`${visitPath(visitId)}/previsit`, PrevisitReplySchema, json("POST", body));
+
 /** The ops page: runs, failures, step timings, tokens and cost over the last `hours`. */
 export const getOpsSummary = (hours: number) => api(`/api/ops/summary?hours=${hours}`, OpsSummarySchema);
+
+/** The admin page: who may sign in, and with which role. Every call answers with the new list. */
+export const listUsers = () => api("/api/admin/users", UsersReplySchema);
+export const saveUser = (user: SaveUserBody) => api("/api/admin/users", UsersReplySchema, json("PUT", user));
+export const removeUser = (phone: string) => api(`/api/admin/users/${encodeURIComponent(phone)}`, UsersReplySchema, { method: "DELETE" });
+/** The admin page: settings that can be changed without a deploy. */
+export const getAdminSettings = () => api("/api/admin/settings", AdminSettingsSchema);
+export const saveAdminSettings = (settings: { homeownerContact: string }) => api("/api/admin/settings", AdminSettingsSchema, json("PUT", settings));

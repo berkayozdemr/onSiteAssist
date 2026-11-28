@@ -13,7 +13,7 @@
  * It sends by itself when the connection is back, when the app comes to the front, and every few seconds
  * while something is waiting. Pages read it with `useOutbox()`.
  */
-import { ApiError, editItem, removeSlotPhoto, SESSION_CHANGED_EVENT, startRun, uploadPhotos, uploadTranscript } from "../api";
+import { ApiError, editItem, removeSlotPhoto, startRun, uploadPhotos, uploadTranscript } from "../api";
 import { uploadSlotPhoto } from "../camera/capture";
 import { sendVoiceNote } from "../voice/recordWav";
 import { dbAll, dbDelete, dbPut, JOBS } from "./db";
@@ -108,8 +108,6 @@ export function startOutbox() {
   void outbox.load().then(kick);
   onNetworkChange(() => isOnline() && kick());
   document.addEventListener("visibilitychange", () => !document.hidden && kick());
-  // Signed in again after the session ran out: what was held back can go now.
-  window.addEventListener(SESSION_CHANGED_EVENT, (event) => (event as CustomEvent<boolean>).detail === true && kick());
   // Covers what the events miss: a server that was busy, or a signal that came back without an "online" event.
   window.setInterval(() => {
     if (!document.hidden && outbox.getState().jobs.some((entry) => entry.error === undefined)) kick();
