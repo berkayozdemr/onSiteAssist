@@ -7,6 +7,7 @@ import { ATTENTION, fixTargets, sourceLabel, type FixTarget, type SegmentView } 
 import { formatTime, percent, plainText } from "../lib/format";
 import type { EvidenceContext } from "./EvidenceList";
 import { Icon, Spinner } from "./Icon";
+import { ProgressRing } from "./Ring";
 import { STATUS, StatusBadge } from "./StatusBadge";
 import { Thumb } from "./Thumb";
 import { VoiceNoteButton } from "./VoiceNoteButton";
@@ -117,13 +118,11 @@ function Confidence({ out }: { out: AnswerItem }) {
     );
   }
   if (out.value === null) return null;
-  const tone = out.confidence >= 0.7 ? "bg-emerald-500" : out.confidence >= 0.5 ? "bg-amber-400" : "bg-rose-500";
+  const tone = out.confidence >= 0.7 ? "stroke-emerald-500" : out.confidence >= 0.5 ? "stroke-amber-400" : "stroke-rose-500";
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600" title="How sure the AI is">
       <Icon name="sparkle" className="size-3.5 text-zinc-400" />
-      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-zinc-200">
-        <span className={`block h-full rounded-full ${tone}`} style={{ width: percent(out.confidence) }} />
-      </span>
+      <ProgressRing value={out.confidence} tone={tone} className="size-4" thickness={7} />
       <span className="tabular-nums">{percent(out.confidence)} sure</span>
     </span>
   );

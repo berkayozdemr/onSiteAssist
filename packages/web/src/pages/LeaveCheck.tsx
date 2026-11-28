@@ -19,6 +19,7 @@ import { cameraLink } from "../camera/link";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
 import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { Icon, Spinner } from "../components/Icon";
+import { ProgressRing } from "../components/Ring";
 import { Lightbox } from "../components/Lightbox";
 import { Sheet } from "../components/Sheet";
 import { VoiceNoteButton } from "../components/VoiceNoteButton";
@@ -297,9 +298,17 @@ export function LeaveCheck() {
       {/* Where things stand. */}
       <section className={`mt-3 rounded-2xl p-4 ${closure ? (closure.openGaps.length ? "bg-amber-50 ring-1 ring-inset ring-amber-600/20" : "bg-emerald-50 ring-1 ring-inset ring-emerald-600/20") : clear ? "bg-emerald-50 ring-1 ring-inset ring-emerald-600/20" : "bg-white shadow-sm ring-1 ring-inset ring-zinc-200"}`}>
         <div className="flex items-center gap-3">
-          <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${clear || closure ? "bg-emerald-600 text-white" : "bg-rose-100 text-rose-700"}`}>
-            <Icon name={clear || closure ? "check" : "alert"} className="size-6" />
-          </span>
+          {total > 0 && !clear && !closure ? (
+            <ProgressRing value={inCount / total} tone="stroke-ink" className="size-14" thickness={4} label={`${inCount} of ${total} must-have items are in`}>
+              <span className="text-xs font-semibold tabular-nums text-ink">
+                {inCount}/{total}
+              </span>
+            </ProgressRing>
+          ) : (
+            <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${clear || closure ? "bg-emerald-600 text-white" : "bg-rose-100 text-rose-700"}`}>
+              <Icon name={clear || closure ? "check" : "alert"} className="size-6" />
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold leading-tight text-ink">
               {closure
@@ -319,16 +328,6 @@ export function LeaveCheck() {
             </p>
           </div>
         </div>
-        {total > 0 && (
-          <div className="mt-3 flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={inCount}>
-              <div className={`h-full rounded-full transition-all ${clear ? "bg-emerald-500" : "bg-ink"}`} style={{ width: `${(inCount / total) * 100}%` }} />
-            </div>
-            <span className="text-sm font-medium tabular-nums text-zinc-700">
-              {inCount} of {total}
-            </span>
-          </div>
-        )}
         {closure?.overrideReason && (
           <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-sm text-zinc-800">
             <span className="font-semibold">Reason for leaving: </span>

@@ -6,7 +6,8 @@ import { useOnline } from "../offline/useOutbox";
 import { loadVisits, prefetchVisits } from "../offline/visitCache";
 import { AddressPicker } from "../components/AddressPicker";
 import { Icon, Spinner } from "../components/Icon";
-import { STATUS, StatusBar } from "../components/StatusBadge";
+import { StatusRing } from "../components/Ring";
+import { STATUS } from "../components/StatusBadge";
 import { ATTENTION } from "../lib/checklist";
 import { formatDate } from "../lib/format";
 
@@ -54,8 +55,11 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
         </p>
       ) : counts ? (
         <div className="mt-3">
-          <StatusBar counts={counts} className="h-2" />
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <div className="flex items-center gap-3">
+            <StatusRing counts={counts} className="size-11">
+              <span className="text-[11px] font-semibold tabular-nums text-ink">{Math.round((counts.filled / Math.max(1, counts.filled + attention)) * 100)}%</span>
+            </StatusRing>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span className="font-medium text-ink">
               {counts.filled} of {counts.filled + attention} filled
             </span>
@@ -66,6 +70,7 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
                   <span className={`size-2 rounded-full ${STATUS[status].dot}`} /> {counts[status]} {STATUS[status].label.toLowerCase()}
                 </span>
               ))}
+          </div>
           </div>
           {visit.flagCounts.high + visit.flagCounts.medium > 0 && (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-inset ring-rose-600/20">

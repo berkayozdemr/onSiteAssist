@@ -1,6 +1,7 @@
 import { PIPELINE_STEPS, type PipelineStep } from "@onsite/shared";
 import type { RunProgress as Progress } from "../hooks/useRun";
 import { Icon, Spinner } from "./Icon";
+import { ProgressRing } from "./Ring";
 
 const LABEL: Record<PipelineStep, string> = {
   flatten: "Reading the checklist",
@@ -26,13 +27,17 @@ export function RunProgress({ progress }: { progress: Progress }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-live="polite">
       <div className="px-4 pt-4">
-        <div className="flex items-center gap-2">
-          {failed ? <Icon name="alert" className="size-5 text-rose-600" /> : progress.status === "completed" ? <Icon name="check" className="size-5 text-emerald-600" /> : <Spinner className="size-5 text-brand-500" />}
+        <div className="flex items-center gap-3">
+          <ProgressRing value={fraction} tone={failed ? "stroke-rose-500" : progress.status === "completed" ? "stroke-emerald-500" : "stroke-brand-500"} track="stroke-zinc-100" className="size-12" thickness={4.5} label="Progress of the run">
+            {failed ? (
+              <Icon name="alert" className="size-5 text-rose-600" />
+            ) : progress.status === "completed" ? (
+              <Icon name="check" className="size-5 text-emerald-600" />
+            ) : (
+              <span className="text-xs font-semibold tabular-nums text-ink">{Math.round(fraction * 100)}%</span>
+            )}
+          </ProgressRing>
           <h2 className="font-semibold text-ink">{failed ? "The run stopped" : progress.status === "completed" ? "Checklist filled" : "Filling the checklist"}</h2>
-          <span className="ml-auto text-sm tabular-nums text-zinc-500">{Math.round(fraction * 100)}%</span>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-100">
-          <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${failed ? "bg-rose-500" : "bg-brand-gradient"}`} style={{ width: `${Math.max(3, fraction * 100)}%` }} />
         </div>
         {failed && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{progress.error ?? "Something went wrong."} You can start the run again.</p>}
       </div>

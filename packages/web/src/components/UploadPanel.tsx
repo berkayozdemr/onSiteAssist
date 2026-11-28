@@ -4,6 +4,7 @@ import { ApiError, uploadPhotos, uploadTranscript } from "../api";
 import { enqueue, isOffline, storeFile } from "../offline/outbox";
 import { shrinkPhoto } from "../lib/resizeImage";
 import { Icon, Spinner } from "./Icon";
+import { ProgressRing } from "./Ring";
 import { Thumb } from "./Thumb";
 
 const BATCH = 6;
@@ -156,12 +157,9 @@ export function UploadPanel({
         >
           {upload ? (
             <>
-              <Spinner className="size-6 text-brand-500" />
+              <ProgressRing value={upload.done / upload.total} className="size-9" label="Upload progress" />
               <span className="text-sm font-medium text-zinc-800">
                 Uploading {Math.min(upload.done + BATCH, upload.total)} of {upload.total}
-              </span>
-              <span className="h-1.5 w-40 overflow-hidden rounded-full bg-zinc-200">
-                <span className="block h-full rounded-full bg-brand-gradient transition-[width]" style={{ width: `${(upload.done / upload.total) * 100}%` }} />
               </span>
             </>
           ) : (
