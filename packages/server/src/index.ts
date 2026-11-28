@@ -15,6 +15,7 @@ import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
+import { postTranscript } from "./transcript/route";
 
 const config = loadConfig();
 const partners = createPartners(config);
@@ -43,7 +44,7 @@ app.post("/api/visits", todo("checklist app"));
 app.get("/api/visits", todo("checklist app"));
 app.get("/api/visits/:id", todo("checklist app"));
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
-app.post("/api/visits/:id/transcript", todo("transcript pipeline"));
+app.post("/api/visits/:id/transcript", postTranscript({ partners }));
 app.post("/api/visits/:id/voice-notes", todo("partners"));
 app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
