@@ -1,6 +1,6 @@
 /**
- * The live coach's ranking: which open items matter most right now. Pure code over the checklist template
- * and the current output, so the list follows every checklist update without asking the server.
+ * The guide's ranking: which open items matter most right now. Pure code over the checklist template and
+ * the current output, so the list follows every checklist update without asking the server.
  *
  * Order, most important first:
  *   1. required before optional, because a missing required item is what forces a second visit;
@@ -56,7 +56,7 @@ export function openItems(checklist: Checklist, output: Output | null): CoachIte
   return all.sort((a, b) => score(b) - score(a));
 }
 
-/** The keys in `before` that are filled now. The coach shows them for a moment as "got it". */
+/** The keys in `before` that are filled now. The guide shows them for a moment as "got it". */
 export function justFilled(before: CoachItem[], output: Output | null): CoachItem[] {
   if (!output) return [];
   return before.filter((entry) => {
