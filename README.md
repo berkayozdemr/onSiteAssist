@@ -199,7 +199,7 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 
 | Gap | Why it matters | Effort |
 | --- | --- | --- |
-| Every user sees every visit | There are users and roles now, but a visit does not belong to anyone: every installer sees all of them, and the shared access code is still one code for everybody without a listed number. Real customer data needs visits scoped to a user or a company. | days |
+| Visits belong to a person, not to a company | An installer or consultant sees the visits assigned to them by a CRM and the ones they made; admins see all (`packages/server/src/visits/access.ts`). Still open: visits from before this rule (no creator stored) are seen by everybody signed in, everybody on the shared access code counts as one person, an admin cannot hand a visit to somebody else in the app, and there are no companies yet. | days |
 | Vonage webhook signatures are off | The check is built (`partners/vonage.ts`) and switches on when `VONAGE_SIGNATURE_SECRET` is set. Until then anyone can post a fake SMS reply. | 10 minutes, needs the secret from the Vonage dashboard |
 | "Run in progress" and the rate limit live in server memory | Both hold per server copy. Cloud Run may start up to five copies, so two runs for one visit can overlap and the rate limit is looser than written. Needs a row in the store, or one copy. | 2 hours |
 | A run dies with its server copy | A run continues after its request has returned, inside the process. A deploy or a crash stops it; it shows as stalled and has to be started again by hand. Needs a job queue (Cloud Tasks) with automatic retry. | 1 day |
@@ -208,7 +208,7 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 
 ## Known limitations
 
-- Users have a role, but visits are not scoped to a user: every signed-in user sees every visit. The shared access code is one code for everybody without a listed number. Without `ACCESS_CODE`, `ADMIN_ACCESS_CODE` and a listed phone number anyone with the address can open the app, as an admin.
+- A visit is seen by the person it is assigned to, the person who made it, and the admins. Visits made before the creator was stored are still seen by every signed-in user, and the shared access code is one code (and one person) for everybody without a listed number. Without `ACCESS_CODE`, `ADMIN_ACCESS_CODE` and a listed phone number anyone with the address can open the app, as an admin.
 - SMS sign-in is not tried against the real Vonage account yet. A Vonage trial account only sends to its own test numbers.
 - English only, one consultant per visit.
 - The live address stops working when the hackathon Google account is deleted.

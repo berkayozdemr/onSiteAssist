@@ -80,6 +80,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     appointment_at: v.appointmentAt ?? null,
     assignee_json: v.assignee ? JSON.stringify(v.assignee) : null,
     updated_at: v.updatedAt ?? null,
+    created_by: v.createdBy ?? null,
   }),
   photos: (p) => ({
     visit_id: p.visitId,
@@ -223,6 +224,7 @@ export const fromRow = {
     appointmentAt: isoOrNull(r.appointment_at),
     assignee: VisitAssigneeSchema.nullable().catch(null).parse(safeJson(r.assignee_json)),
     updatedAt: isoOrNull(r.updated_at),
+    createdBy: strOrNull(r.created_by),
   }),
   photo: (r: Row): PhotoRecord =>
     PhotoRecordSchema.parse({

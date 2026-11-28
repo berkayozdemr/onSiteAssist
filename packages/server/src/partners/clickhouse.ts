@@ -28,6 +28,11 @@ export type VisitRow = {
   /** The house the visit is at. Optional so older rows still read. */
   address?: VisitAddress | null;
   createdAt: string;
+  /**
+   * Who made the visit in the app: the session's subject (a phone number in digits, or the name of the access
+   * code that was used). Empty for a visit from a CRM and for visits from before this was stored. See visits/access.ts.
+   */
+  createdBy?: string | null;
   // --- set for a visit a CRM pushed in (integrations/). A changed appointment is a new row with a later updatedAt.
   /** The CRM's own id of the appointment. */
   externalId?: string | null;
@@ -188,6 +193,8 @@ const NEWER_COLUMNS = [
   "ALTER TABLE visits ADD COLUMN IF NOT EXISTS appointment_at Nullable(DateTime64(3, 'UTC'))",
   "ALTER TABLE visits ADD COLUMN IF NOT EXISTS assignee_json Nullable(String)",
   "ALTER TABLE visits ADD COLUMN IF NOT EXISTS updated_at Nullable(DateTime64(3, 'UTC'))",
+  // Who made a visit in the app, so that only that person and the admins see it (visits/access.ts).
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS created_by Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)",
