@@ -103,6 +103,13 @@ def parse_transcript(text):
 
 
 def source_image(src):
+    if src.startswith("hard/"):
+        # one of the 80 generated hard photos (eval/hard-photos, made with an image model on 28 Nov 2026)
+        return Image.open(os.path.join(EVAL, "hard-photos", "photos", src[5:] + ".jpg")).convert("RGB"), "generated-hard", None
+    if src.startswith("visit/"):
+        # a photo that is already in another visit folder, so the 48 originals are not needed to build
+        visit, name = src[6:].split("/")
+        return Image.open(os.path.join(EVAL, "visits", visit, "photos", name)).convert("RGB"), "reused", None
     if src.startswith("generated/"):
         return Image.open(os.path.join(EVAL, src + ".jpg")).convert("RGB"), "gemini", None
     matches = glob.glob(os.path.join(REONIC, f"Gemini_Generated_Image_{src}*.jpeg")) if REONIC else []

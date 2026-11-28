@@ -1,0 +1,175 @@
+{
+  "meetingName": "Site visit visit-17",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Hello Ms Demir, Tobias Brandl, Sonnwerk. Good that you could come over."
+    },
+    {
+      "timeSeconds": 9.17,
+      "speaker": "Speaker 2",
+      "text": "I had to anyway, the tenants are away this week. So, where do we start?"
+    },
+    {
+      "timeSeconds": 15.34,
+      "speaker": "Speaker 1",
+      "text": "With what you want. On the phone you said PV, a battery and a heat pump."
+    },
+    {
+      "timeSeconds": 21.59,
+      "speaker": "Speaker 2",
+      "text": "Exactly those three. A PV system, a battery and a heat pump. No wallbox."
+    },
+    {
+      "timeSeconds": 27.83,
+      "speaker": "Speaker 1",
+      "text": "How large should the PV be?"
+    },
+    {
+      "timeSeconds": 30.86,
+      "speaker": "Speaker 2",
+      "text": "As much as fits on the roof. The tenants pay for electricity like mad with those heaters."
+    },
+    {
+      "timeSeconds": 38.31,
+      "speaker": "Speaker 1",
+      "text": "And the battery?"
+    },
+    {
+      "timeSeconds": 40.56,
+      "speaker": "Speaker 2",
+      "text": "Ten kilowatt hours, in the utility room next to the washing machine."
+    },
+    {
+      "timeSeconds": 46.51,
+      "speaker": "Speaker 1",
+      "text": "When do you want it done?"
+    },
+    {
+      "timeSeconds": 49.4,
+      "speaker": "Speaker 2",
+      "text": "As soon as possible."
+    },
+    {
+      "timeSeconds": 51.93,
+      "speaker": "Speaker 1",
+      "text": "With smart energy management?"
+    },
+    {
+      "timeSeconds": 55.1,
+      "speaker": "Speaker 2",
+      "text": "Yes, please."
+    },
+    {
+      "timeSeconds": 57.06,
+      "speaker": "Speaker 1",
+      "text": "Any other offers on the table?"
+    },
+    {
+      "timeSeconds": 60.3,
+      "speaker": "Speaker 2",
+      "text": "No, you're the first."
+    },
+    {
+      "timeSeconds": 62.9,
+      "speaker": "Speaker 1",
+      "text": "The house belongs to you, but you don't live here?"
+    },
+    {
+      "timeSeconds": 67.57,
+      "speaker": "Speaker 2",
+      "text": "It's mine, yes, but I rent it out. I live in Cologne. And no, it's not a listed building."
+    },
+    {
+      "timeSeconds": 75.03,
+      "speaker": "Speaker 1",
+      "text": "How is it heated today?"
+    },
+    {
+      "timeSeconds": 77.77,
+      "speaker": "Speaker 2",
+      "text": "Night storage heaters, in every room. Electric, from the seventies. That's what has to go."
+    },
+    {
+      "timeSeconds": 85.3,
+      "speaker": "Speaker 1",
+      "text": "And hot water?"
+    },
+    {
+      "timeSeconds": 87.4,
+      "speaker": "Speaker 2",
+      "text": "Electric as well, those instantaneous heaters. One in the bathroom, a small one in the kitchen. There is no tank anywhere."
+    },
+    {
+      "timeSeconds": 97.21,
+      "speaker": "Speaker 2",
+      "text": "Funny thing, the tenants already have a heat pump, it says so on their tumble dryer."
+    },
+    {
+      "timeSeconds": 104.31,
+      "speaker": "Speaker 1",
+      "text": "Yes, I saw the sticker. That one doesn't count."
+    },
+    {
+      "timeSeconds": 108.77,
+      "speaker": "Speaker 1",
+      "text": "Nothing on the roof so far, no PV and no solar thermal?"
+    },
+    {
+      "timeSeconds": 113.8,
+      "speaker": "Speaker 2",
+      "text": "Nothing at all."
+    },
+    {
+      "timeSeconds": 115.97,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding can stand on the paved strip at the side and in the garden, so that's a yes."
+    },
+    {
+      "timeSeconds": 123.36,
+      "speaker": "Speaker 1",
+      "text": "The indoor unit would go into the utility room. I measured the door: seventy-five centimetres wide, one ninety-eight high."
+    },
+    {
+      "timeSeconds": 133.17,
+      "speaker": "Speaker 2",
+      "text": "Is that enough?"
+    },
+    {
+      "timeSeconds": 135.34,
+      "speaker": "Speaker 1",
+      "text": "It's tight. We'll see which unit fits."
+    },
+    {
+      "timeSeconds": 139.16,
+      "speaker": "Speaker 1",
+      "text": "Outside I've marked a spot on the gravel by the light well. The apartment block next door is four metres from it."
+    },
+    {
+      "timeSeconds": 148.33,
+      "speaker": "Speaker 2",
+      "text": "That box up on their wall is their air conditioner, by the way, not ours."
+    },
+    {
+      "timeSeconds": 154.64,
+      "speaker": "Speaker 1",
+      "text": "Understood. The service connection box says three times sixty-three amps, that's plenty."
+    },
+    {
+      "timeSeconds": 162.03,
+      "speaker": "Speaker 1",
+      "text": "Last thing, your date of birth for the registration."
+    },
+    {
+      "timeSeconds": 166.84,
+      "speaker": "Speaker 2",
+      "text": "Twelfth of September 1969."
+    },
+    {
+      "timeSeconds": 169.8,
+      "speaker": "Speaker 1",
+      "text": "Thank you. I'll send the offer this week."
+    }
+  ]
+}

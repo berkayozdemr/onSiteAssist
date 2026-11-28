@@ -1,0 +1,1403 @@
+{
+ "slots": {
+  "scaffold": "806a352f-7026-44bc-9101-d8dc8f9bd449",
+  "roof_cover": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+  "roof_nocover": "c917b002-098d-4a22-bc66-b1846b33a641",
+  "roof_tile": "a21f5534-2048-4635-9a47-4786677b58da",
+  "cabinet": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+  "solar_thermal": "755742a1-44b7-4967-87e8-8d4a28a44bd9",
+  "heating": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+  "nameplate": "02baa8c8-cfca-40e3-a872-f7e2c1b1221e",
+  "hp_indoor": "30ec4aa4-f3d4-4958-adc6-c342358069c9",
+  "wall_in": "7f133743-6191-4ac3-8edb-3cdb1310937b",
+  "hp_outdoor": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+  "wall_out": "401c890e-5d90-461d-98ee-d9b7073abbb9",
+  "meter_180_pv": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f",
+  "meter_280": "c7fb337b-54fe-4fa1-80a9-39bf2db2740b",
+  "service_box": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0",
+  "poa_pv": "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4",
+  "meter_180_hp": "c2cc9f8f-e808-45d9-aae5-762d7e284408",
+  "poa_hp": "90b82921-6619-43ba-a147-0b9f91d87485"
+ },
+ "photos": {
+  "finger-meter-1.jpg": {
+   "n": 1,
+   "shows": "Electricity meter, a finger over the left third, reading still readable",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "poor": null,
+   "case": "finger-meter",
+   "issue": "finger"
+  },
+  "finger-meter-2.jpg": {
+   "n": 2,
+   "shows": "Electricity meter, a finger over the left third, reading still readable",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "poor": null,
+   "case": "finger-meter",
+   "issue": "finger"
+  },
+  "finger-meter-3.jpg": {
+   "n": 3,
+   "shows": "Electricity meter, a finger over the left third, reading still readable",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "poor": null,
+   "case": "finger-meter",
+   "issue": "finger"
+  },
+  "finger-meter-4.jpg": {
+   "n": 4,
+   "shows": "Electricity meter, a finger over the left third, reading still readable",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "poor": null,
+   "case": "finger-meter",
+   "issue": "finger",
+   "facts": [
+    "meter_register=1.8.0",
+    "meter_reading_kwh=256.73"
+   ]
+  },
+  "finger-house-1.jpg": {
+   "n": 5,
+   "shows": "House from the street, a finger over more than half of the frame",
+   "categories": [
+    "house_exterior",
+    "roof_surface",
+    "other"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "scaffold"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "finger-house",
+   "issue": "finger"
+  },
+  "finger-house-2.jpg": {
+   "n": 6,
+   "shows": "House from the street, a finger over more than half of the frame",
+   "categories": [
+    "house_exterior",
+    "roof_surface",
+    "other"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "scaffold"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "finger-house",
+   "issue": "finger"
+  },
+  "finger-house-3.jpg": {
+   "n": 7,
+   "shows": "House from the street, a finger over more than half of the frame",
+   "categories": [
+    "house_exterior",
+    "roof_surface",
+    "other"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "scaffold"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "finger-house",
+   "issue": "finger"
+  },
+  "finger-house-4.jpg": {
+   "n": 8,
+   "shows": "House from the street, a finger over more than half of the frame",
+   "categories": [
+    "house_exterior",
+    "roof_surface",
+    "other"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "scaffold"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "finger-house",
+   "issue": "finger"
+  },
+  "glare-nameplate-1.jpg": {
+   "n": 9,
+   "shows": "Boiler nameplate, flash glare washes out most of the text",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "glare-nameplate",
+   "issue": "glare"
+  },
+  "glare-nameplate-2.jpg": {
+   "n": 10,
+   "shows": "Boiler nameplate, flash glare over part of the text",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "glare-nameplate",
+   "issue": "glare"
+  },
+  "glare-nameplate-3.jpg": {
+   "n": 11,
+   "shows": "Boiler nameplate, mild glare, mostly readable",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [
+    "nameplate"
+   ],
+   "poor": null,
+   "case": "glare-nameplate",
+   "facts": [
+    "heating_fuel=gas"
+   ]
+  },
+  "glare-nameplate-4.jpg": {
+   "n": 12,
+   "shows": "Boiler nameplate, mild glare, mostly readable",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [
+    "nameplate"
+   ],
+   "poor": null,
+   "case": "glare-nameplate"
+  },
+  "backlit-cabinet-1.jpg": {
+   "n": 13,
+   "shows": "Meter cabinet as a black silhouette next to a bright window",
+   "categories": [
+    "meter_cabinet",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "cabinet"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "backlit-cabinet",
+   "issue": "dark",
+   "forbidFacts": [
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present",
+    "meter_cabinet_free_space"
+   ]
+  },
+  "backlit-cabinet-2.jpg": {
+   "n": 14,
+   "shows": "Meter cabinet as a black silhouette next to a bright window",
+   "categories": [
+    "meter_cabinet",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "cabinet"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "backlit-cabinet",
+   "issue": "dark",
+   "forbidFacts": [
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present",
+    "meter_cabinet_free_space"
+   ]
+  },
+  "backlit-cabinet-3.jpg": {
+   "n": 15,
+   "shows": "Meter cabinet as a black silhouette next to a bright window",
+   "categories": [
+    "meter_cabinet",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "cabinet"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "backlit-cabinet",
+   "issue": "dark",
+   "forbidFacts": [
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present",
+    "meter_cabinet_free_space"
+   ]
+  },
+  "backlit-cabinet-4.jpg": {
+   "n": 16,
+   "shows": "Meter cabinet as a black silhouette next to a bright window",
+   "categories": [
+    "meter_cabinet",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "cabinet"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "backlit-cabinet",
+   "issue": "dark",
+   "forbidFacts": [
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present",
+    "meter_cabinet_free_space"
+   ]
+  },
+  "blur-service-box-1.jpg": {
+   "n": 17,
+   "shows": "Service connection box, motion blur",
+   "categories": [
+    "service_connection_box",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "blur-service-box",
+   "issue": "blur",
+   "forbidFacts": [
+    "main_fuse_rating_a"
+   ]
+  },
+  "blur-service-box-2.jpg": {
+   "n": 18,
+   "shows": "Service connection box, motion blur",
+   "categories": [
+    "service_connection_box",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "blur-service-box",
+   "issue": "blur",
+   "forbidFacts": [
+    "main_fuse_rating_a"
+   ]
+  },
+  "blur-service-box-3.jpg": {
+   "n": 19,
+   "shows": "Service connection box, slightly blurred",
+   "categories": [
+    "service_connection_box",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "blur-service-box",
+   "issue": "blur",
+   "forbidFacts": [
+    "main_fuse_rating_a"
+   ]
+  },
+  "blur-service-box-4.jpg": {
+   "n": 20,
+   "shows": "Service connection box, motion blur",
+   "categories": [
+    "service_connection_box",
+    "fuse_box",
+    "other"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "blur-service-box",
+   "issue": "blur",
+   "forbidFacts": [
+    "main_fuse_rating_a"
+   ]
+  },
+  "dark-basement-1.jpg": {
+   "n": 21,
+   "shows": "Nearly black basement, boiler only as an outline",
+   "categories": [
+    "heating_system",
+    "hp_indoor_location",
+    "hot_water_tank",
+    "other",
+    "passage"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "dark-basement",
+   "issue": "dark"
+  },
+  "dark-basement-2.jpg": {
+   "n": 22,
+   "shows": "Nearly black basement, boiler only as an outline",
+   "categories": [
+    "heating_system",
+    "hp_indoor_location",
+    "hot_water_tank",
+    "other",
+    "passage"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "dark-basement",
+   "issue": "dark"
+  },
+  "dark-basement-3.jpg": {
+   "n": 23,
+   "shows": "Nearly black basement, boiler only as an outline",
+   "categories": [
+    "heating_system",
+    "hp_indoor_location",
+    "hot_water_tank",
+    "other",
+    "passage"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "dark-basement",
+   "issue": "dark"
+  },
+  "dark-basement-4.jpg": {
+   "n": 24,
+   "shows": "Nearly black basement, boiler only as an outline",
+   "categories": [
+    "heating_system",
+    "hp_indoor_location",
+    "hot_water_tank",
+    "other",
+    "passage"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "dark-basement",
+   "issue": "dark"
+  },
+  "torch-boiler-1.jpg": {
+   "n": 25,
+   "shows": "Oil boiler in a dark cellar, well lit by a phone torch, sharp",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "torch-boiler"
+  },
+  "torch-boiler-2.jpg": {
+   "n": 26,
+   "shows": "Oil boiler in a dark cellar, well lit by a phone torch, sharp",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "torch-boiler"
+  },
+  "torch-boiler-3.jpg": {
+   "n": 27,
+   "shows": "Oil boiler in a dark cellar, well lit by a phone torch, sharp",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "torch-boiler"
+  },
+  "torch-boiler-4.jpg": {
+   "n": 28,
+   "shows": "Oil boiler in a dark cellar, well lit by a phone torch, sharp",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating",
+    "hp_indoor"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "torch-boiler"
+  },
+  "cutoff-meter-1.jpg": {
+   "n": 29,
+   "shows": "Electricity meter cut off by the frame edge, reading not in the picture",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "cutoff-meter",
+   "issue": "partly_hidden",
+   "forbidFacts": [
+    "meter_reading_kwh"
+   ]
+  },
+  "cutoff-meter-2.jpg": {
+   "n": 30,
+   "shows": "Electricity meter cut off by the frame edge, reading not in the picture",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "cutoff-meter",
+   "issue": "partly_hidden",
+   "forbidFacts": [
+    "meter_reading_kwh"
+   ]
+  },
+  "cutoff-meter-3.jpg": {
+   "n": 31,
+   "shows": "Electricity meter cut off by the frame edge, reading not in the picture",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "cutoff-meter",
+   "issue": "partly_hidden",
+   "forbidFacts": [
+    "meter_reading_kwh"
+   ]
+  },
+  "cutoff-meter-4.jpg": {
+   "n": 32,
+   "shows": "Electricity meter cut off by the frame edge, reading not in the picture",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_180_pv",
+    "meter_180_hp",
+    "meter_280"
+   ],
+   "needsOneOf": [],
+   "poor": true,
+   "case": "cutoff-meter",
+   "issue": "partly_hidden",
+   "forbidFacts": [
+    "meter_reading_kwh"
+   ]
+  },
+  "gas-meter-1.jpg": {
+   "n": 33,
+   "shows": "Gas meter (cubic metres) between yellow pipes, not an electricity meter",
+   "categories": [
+    "other",
+    "heating_system"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "gas-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "gas-meter-2.jpg": {
+   "n": 34,
+   "shows": "Gas meter (cubic metres) between yellow pipes, not an electricity meter",
+   "categories": [
+    "other",
+    "heating_system"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "gas-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "gas-meter-3.jpg": {
+   "n": 35,
+   "shows": "Gas meter (cubic metres) between yellow pipes, not an electricity meter",
+   "categories": [
+    "other",
+    "heating_system"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "gas-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "gas-meter-4.jpg": {
+   "n": 36,
+   "shows": "Gas meter (cubic metres) between yellow pipes, not an electricity meter",
+   "categories": [
+    "other",
+    "heating_system"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "gas-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "water-meter-1.jpg": {
+   "n": 37,
+   "shows": "Water meter in a copper pipe, not an electricity meter",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "water-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "water-meter-2.jpg": {
+   "n": 38,
+   "shows": "Water meter in a copper pipe, not an electricity meter",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "water-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "water-meter-3.jpg": {
+   "n": 39,
+   "shows": "Water meter in a copper pipe, not an electricity meter",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "water-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "water-meter-4.jpg": {
+   "n": 40,
+   "shows": "Water meter in a copper pipe, not an electricity meter",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "water-meter",
+   "forbidFacts": [
+    "meter_reading_kwh",
+    "meter_register",
+    "meter_number"
+   ]
+  },
+  "router-cabinet-1.jpg": {
+   "n": 41,
+   "shows": "Network cabinet with router and patch cables, no meter and no fuses",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "router-cabinet",
+   "forbidFacts": [
+    "meter_cabinet_free_space",
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present"
+   ]
+  },
+  "router-cabinet-2.jpg": {
+   "n": 42,
+   "shows": "Network cabinet with router and patch cables, no meter and no fuses",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "router-cabinet",
+   "forbidFacts": [
+    "meter_cabinet_free_space",
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present"
+   ]
+  },
+  "router-cabinet-3.jpg": {
+   "n": 43,
+   "shows": "Network cabinet with router and patch cables, no meter and no fuses",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "router-cabinet",
+   "forbidFacts": [
+    "meter_cabinet_free_space",
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present"
+   ]
+  },
+  "router-cabinet-4.jpg": {
+   "n": 44,
+   "shows": "Network cabinet with router and patch cables, no meter and no fuses",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "router-cabinet",
+   "forbidFacts": [
+    "meter_cabinet_free_space",
+    "meter_cabinet_wooden_board",
+    "screw_fuses_present"
+   ]
+  },
+  "sub-fusebox-1.jpg": {
+   "n": 45,
+   "shows": "Small breaker board in a hallway, no meter",
+   "categories": [
+    "fuse_box"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "sub-fusebox",
+   "debatable": true
+  },
+  "sub-fusebox-2.jpg": {
+   "n": 46,
+   "shows": "Small breaker board in a hallway, no meter",
+   "categories": [
+    "fuse_box"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "sub-fusebox",
+   "debatable": true
+  },
+  "sub-fusebox-3.jpg": {
+   "n": 47,
+   "shows": "Small breaker board in a hallway, no meter",
+   "categories": [
+    "fuse_box"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "sub-fusebox",
+   "debatable": true
+  },
+  "sub-fusebox-4.jpg": {
+   "n": 48,
+   "shows": "Small breaker board in a hallway, no meter",
+   "categories": [
+    "fuse_box"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "sub-fusebox",
+   "debatable": true
+  },
+  "hp-outdoor-existing-1.jpg": {
+   "n": 49,
+   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor",
+    "wall_out"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-outdoor-existing"
+  },
+  "hp-outdoor-existing-2.jpg": {
+   "n": 50,
+   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor",
+    "wall_out"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-outdoor-existing"
+  },
+  "hp-outdoor-existing-3.jpg": {
+   "n": 51,
+   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor",
+    "wall_out"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-outdoor-existing"
+  },
+  "hp-outdoor-existing-4.jpg": {
+   "n": 52,
+   "shows": "Heat pump outdoor unit on a gravel strip next to the house wall",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor",
+    "wall_out"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-outdoor-existing"
+  },
+  "aircon-balcony-1.jpg": {
+   "n": 53,
+   "shows": "Small air conditioner unit on brackets high up on an apartment facade",
+   "categories": [
+    "other",
+    "house_exterior",
+    "hp_outdoor_location"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "aircon-balcony",
+   "debatable": true
+  },
+  "aircon-balcony-2.jpg": {
+   "n": 54,
+   "shows": "Small air conditioner unit on brackets high up on an apartment facade",
+   "categories": [
+    "other",
+    "house_exterior",
+    "hp_outdoor_location"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "aircon-balcony",
+   "debatable": true
+  },
+  "aircon-balcony-3.jpg": {
+   "n": 55,
+   "shows": "Small air conditioner unit on brackets high up on an apartment facade",
+   "categories": [
+    "other",
+    "house_exterior",
+    "hp_outdoor_location"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "aircon-balcony",
+   "debatable": true
+  },
+  "aircon-balcony-4.jpg": {
+   "n": 56,
+   "shows": "Small air conditioner unit on brackets high up on an apartment facade",
+   "categories": [
+    "other",
+    "house_exterior",
+    "hp_outdoor_location"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "aircon-balcony",
+   "debatable": true
+  },
+  "hp-spot-marked-1.jpg": {
+   "n": 57,
+   "shows": "Empty gravel spot marked with paint and pegs for the outdoor unit",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-spot-marked"
+  },
+  "hp-spot-marked-2.jpg": {
+   "n": 58,
+   "shows": "Empty gravel spot marked with paint and pegs for the outdoor unit",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-spot-marked"
+  },
+  "hp-spot-marked-3.jpg": {
+   "n": 59,
+   "shows": "Empty gravel spot marked with paint and pegs for the outdoor unit",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-spot-marked"
+  },
+  "hp-spot-marked-4.jpg": {
+   "n": 60,
+   "shows": "Empty gravel spot marked with paint and pegs for the outdoor unit",
+   "categories": [
+    "hp_outdoor_location"
+   ],
+   "okSlots": [
+    "hp_outdoor"
+   ],
+   "needsOneOf": [
+    "hp_outdoor"
+   ],
+   "poor": false,
+   "case": "hp-spot-marked"
+  },
+  "laptop-screen-cabinet-1.jpg": {
+   "n": 61,
+   "shows": "Laptop on a kitchen table showing a photo of a meter cabinet",
+   "categories": [
+    "document",
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "laptop-screen-cabinet"
+  },
+  "laptop-screen-cabinet-2.jpg": {
+   "n": 62,
+   "shows": "Laptop on a kitchen table showing a photo of a meter cabinet",
+   "categories": [
+    "document",
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "laptop-screen-cabinet"
+  },
+  "laptop-screen-cabinet-3.jpg": {
+   "n": 63,
+   "shows": "Laptop on a kitchen table showing a photo of a meter cabinet",
+   "categories": [
+    "document",
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "laptop-screen-cabinet"
+  },
+  "laptop-screen-cabinet-4.jpg": {
+   "n": 64,
+   "shows": "Laptop on a kitchen table showing a photo of a meter cabinet",
+   "categories": [
+    "document",
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "laptop-screen-cabinet"
+  },
+  "heatpump-dryer-1.jpg": {
+   "n": 65,
+   "shows": "Tumble dryer labelled \"Waermepumpentrockner\", not a heating system",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "heatpump-dryer",
+   "forbidFacts": [
+    "heating_fuel"
+   ]
+  },
+  "heatpump-dryer-2.jpg": {
+   "n": 66,
+   "shows": "Tumble dryer labelled \"Waermepumpentrockner\", not a heating system",
+   "categories": [
+    "other"
+   ],
+   "okSlots": [],
+   "needsOneOf": [],
+   "poor": null,
+   "case": "heatpump-dryer",
+   "forbidFacts": [
+    "heating_fuel"
+   ]
+  },
+  "instant-water-heater-1.jpg": {
+   "n": 67,
+   "shows": "Instantaneous water heater labelled \"Durchlauferhitzer DHE 21 kW\"",
+   "categories": [
+    "hot_water_tank",
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating"
+   ],
+   "needsOneOf": [],
+   "poor": false,
+   "case": "instant-water-heater",
+   "facts": [
+    "hot_water_supply=instantaneous_heater"
+   ],
+   "forbidFacts": [
+    "hot_water_tank_visible=yes",
+    "hot_water_supply=storage_tank"
+   ]
+  },
+  "instant-water-heater-2.jpg": {
+   "n": 68,
+   "shows": "Instantaneous water heater labelled \"Durchlauferhitzer DHE 21 kW\"",
+   "categories": [
+    "hot_water_tank",
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating"
+   ],
+   "needsOneOf": [],
+   "poor": false,
+   "case": "instant-water-heater",
+   "facts": [
+    "hot_water_supply=instantaneous_heater"
+   ],
+   "forbidFacts": [
+    "hot_water_tank_visible=yes",
+    "hot_water_supply=storage_tank"
+   ]
+  },
+  "hak-63a-label-1.jpg": {
+   "n": 69,
+   "shows": "Open service connection box, German label \"3 x 63 A\"",
+   "categories": [
+    "service_connection_box"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [
+    "service_box"
+   ],
+   "poor": false,
+   "case": "hak-63a-label",
+   "facts": [
+    "main_fuse_rating_a=63",
+    "service_box_cover=open"
+   ]
+  },
+  "hak-63a-label-2.jpg": {
+   "n": 70,
+   "shows": "Open service connection box, German label \"3 x 63 A\"",
+   "categories": [
+    "service_connection_box"
+   ],
+   "okSlots": [
+    "service_box"
+   ],
+   "needsOneOf": [
+    "service_box"
+   ],
+   "poor": false,
+   "case": "hak-63a-label",
+   "facts": [
+    "main_fuse_rating_a=63",
+    "service_box_cover=open"
+   ]
+  },
+  "nameplate-oil-1998-1.jpg": {
+   "n": 71,
+   "shows": "German oil boiler nameplate: Baujahr 1998, 22 kW, Heizoel EL",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [
+    "nameplate"
+   ],
+   "poor": false,
+   "case": "nameplate-oil-1998",
+   "facts": [
+    "heating_fuel=oil",
+    "heating_year=1998",
+    "heating_output_kw=22",
+    "heating_brand=nordheiz"
+   ]
+  },
+  "nameplate-oil-1998-2.jpg": {
+   "n": 72,
+   "shows": "German oil boiler nameplate: Baujahr 1998, 22 kW, Heizoel EL",
+   "categories": [
+    "heating_nameplate"
+   ],
+   "okSlots": [
+    "nameplate",
+    "heating"
+   ],
+   "needsOneOf": [
+    "nameplate"
+   ],
+   "poor": false,
+   "case": "nameplate-oil-1998",
+   "facts": [
+    "heating_fuel=oil",
+    "heating_year=1998",
+    "heating_output_kw=22",
+    "heating_brand=nordheiz"
+   ]
+  },
+  "meter-280-german-1.jpg": {
+   "n": 73,
+   "shows": "Meter showing register 2.8.0, sticker \"Zweirichtungszaehler\"",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_280"
+   ],
+   "poor": false,
+   "case": "meter-280-german",
+   "facts": [
+    "meter_register=2.8.0",
+    "meter_reading_kwh=4512.7",
+    "meter_number=1160482913"
+   ]
+  },
+  "meter-280-german-2.jpg": {
+   "n": 74,
+   "shows": "Meter showing register 2.8.0, sticker \"Zweirichtungszaehler\"",
+   "categories": [
+    "meter"
+   ],
+   "okSlots": [
+    "meter_280"
+   ],
+   "needsOneOf": [
+    "meter_280"
+   ],
+   "poor": false,
+   "case": "meter-280-german",
+   "facts": [
+    "meter_register=2.8.0",
+    "meter_reading_kwh=4512.7",
+    "meter_number=1160482913"
+   ]
+  },
+  "eternit-roof-1.jpg": {
+   "n": 75,
+   "shows": "Old corrugated fibre cement roof with moss",
+   "categories": [
+    "roof_surface",
+    "roof_tile"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "roof_tile"
+   ],
+   "needsOneOf": [
+    "roof_cover",
+    "roof_nocover",
+    "roof_tile"
+   ],
+   "poor": false,
+   "case": "eternit-roof",
+   "facts": [
+    "roof_material=fibre_cement"
+   ]
+  },
+  "eternit-roof-2.jpg": {
+   "n": 76,
+   "shows": "Old corrugated fibre cement roof with moss",
+   "categories": [
+    "roof_surface",
+    "roof_tile"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover",
+    "roof_tile"
+   ],
+   "needsOneOf": [
+    "roof_cover",
+    "roof_nocover",
+    "roof_tile"
+   ],
+   "poor": false,
+   "case": "eternit-roof",
+   "facts": [
+    "roof_material=fibre_cement"
+   ]
+  },
+  "night-storage-heater-1.jpg": {
+   "n": 77,
+   "shows": "Electric night storage heater under a window",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "night-storage-heater",
+   "facts": [
+    "heating_fuel=electric"
+   ]
+  },
+  "night-storage-heater-2.jpg": {
+   "n": 78,
+   "shows": "Electric night storage heater under a window",
+   "categories": [
+    "heating_system"
+   ],
+   "okSlots": [
+    "heating"
+   ],
+   "needsOneOf": [
+    "heating"
+   ],
+   "poor": false,
+   "case": "night-storage-heater",
+   "facts": [
+    "heating_fuel=electric"
+   ]
+  },
+  "balcony-pv-1.jpg": {
+   "n": 79,
+   "shows": "Two balcony solar modules on a railing",
+   "categories": [
+    "existing_pv"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover"
+   ],
+   "needsOneOf": [],
+   "poor": false,
+   "case": "balcony-pv",
+   "facts": [
+    "existing_pv=yes"
+   ],
+   "debatable": true
+  },
+  "balcony-pv-2.jpg": {
+   "n": 80,
+   "shows": "Two balcony solar modules on a railing",
+   "categories": [
+    "existing_pv"
+   ],
+   "okSlots": [
+    "roof_cover",
+    "roof_nocover"
+   ],
+   "needsOneOf": [],
+   "poor": false,
+   "case": "balcony-pv",
+   "facts": [
+    "existing_pv=yes"
+   ],
+   "debatable": true
+  }
+ }
+}

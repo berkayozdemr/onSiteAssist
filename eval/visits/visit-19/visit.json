@@ -1,0 +1,82 @@
+{
+  "visitId": "visit-19",
+  "title": "A dictated voice memo instead of a conversation",
+  "profile": "There is no conversation. The consultant dictates one voice memo in the car, and the speech to text writes it down without punctuation, with every um, every restart and one corrected number. PV and a wallbox only, so everything about the heat pump is hidden, and the two boiler photos he took by mistake must not be sorted anywhere. The little white cabinet with the router is not the meter cabinet. One house photo has a finger over most of it.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant, dictating alone"
+  },
+  "plantedCases": [
+    {
+      "id": "voice_memo",
+      "description": "Unpunctuated dictation with fillers: every plainly dictated answer is still filled."
+    },
+    {
+      "id": "self_correction",
+      "description": "\"ten no sorry twelve kilowatt peak\": the 10-15 kWp option."
+    },
+    {
+      "id": "hidden_boiler_photos",
+      "description": "No heat pump planned: the boiler photos belong to hidden slots and stay unsorted."
+    },
+    {
+      "id": "router_cabinet",
+      "description": "A network cabinet with a router is not the meter cabinet."
+    },
+    {
+      "id": "finger_house",
+      "description": "A finger over more than half of the house photo: a bad photo, the good one fills the slot."
+    },
+    {
+      "id": "power_is_there",
+      "description": "A socket at the wallbox location: power supply Yes, so the cable route item is hidden."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1901.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/finger-house-2.jpg",
+      "shows": "House from the street",
+      "quality": "a finger covers more than half of the frame"
+    },
+    {
+      "file": "IMG_1902.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-03/IMG_3321.jpg.jpg",
+      "shows": "House from the garden: red tile roof, dormer, satellite dish",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1903.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-04/IMG_4435.jpg.jpg",
+      "shows": "Modern meter cabinet, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1904.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/router-cabinet-1.jpg",
+      "shows": "Small white wall cabinet with the router and network cables",
+      "quality": "sharp, but not the meter cabinet"
+    },
+    {
+      "file": "IMG_1905.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/torch-boiler-1.jpg",
+      "shows": "Oil boiler lit by the phone torch, taken by mistake",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1906.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/dark-basement-2.jpg",
+      "shows": "The same cellar with the light off, taken by mistake",
+      "quality": "almost black"
+    }
+  ]
+}
