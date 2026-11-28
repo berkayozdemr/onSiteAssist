@@ -37,6 +37,7 @@ describe("rate limit", () => {
     expect(rateRuleFor("POST", "/api/camera/hint")?.name).toBe("camera");
     expect(rateRuleFor("GET", "/api/h/sometoken")?.name).toBe("homeowner");
     expect(rateRuleFor("GET", "/api/photos/p_1")?.name).toBe("read");
+    expect(rateRuleFor("GET", "/api/address/search")?.name).toBe("address");
     expect(rateRuleFor("PATCH", "/api/visits/v_1/items/i_1")?.name).toBe("write");
     expect(rateRuleFor("GET", "/api/health")).toBeNull();
   });

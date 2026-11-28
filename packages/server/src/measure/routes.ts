@@ -58,11 +58,18 @@ export function createMeasureRoutes(deps: Deps): { propose: Handler; save: Handl
   const roofData: Handler = async (c) => {
     try {
       const visitId = c.req.param("id")!;
-      if (!(await store.getVisit(visitId))) throw new HttpError(404, "Visit not found.");
+      const visit = await store.getVisit(visitId);
+      if (!visit) throw new HttpError(404, "Visit not found.");
       const body = RoofLookupBodySchema.safeParse(await c.req.json().catch(() => null));
       if (!body.success) throw new HttpError(400, "Send a position or an address.");
-      const { latitude, longitude, address } = body.data;
-      const position = latitude !== undefined && longitude !== undefined ? { latitude, longitude } : address ? await roofClient.geocode(address) : null;
+      const { latitude, longitude, address, visitAddress } = body.data;
+      if (visitAddress && !visit.address && (latitude === undefined || longitude === undefined)) throw new HttpError(400, "This visit has no address. Use the phone's position, or type the address.");
+      // The position stored with the visit's address needs no geocoding: it was picked from the address search.
+      const position =
+        latitude !== undefined && longitude !== undefined ? { latitude, longitude }
+        : visitAddress && visit.address ? { latitude: visit.address.latitude, longitude: visit.address.longitude }
+        : address ? await roofClient.geocode(address)
+        : null;
       if (!position) throw new HttpError(400, "Send a position or an address.");
       const roof = await roofClient.lookup(position);
       const saved = body.data.save ? await saveMeasurements(deps, visitId, draftsFromRoof(roof)) : null;
