@@ -253,6 +253,7 @@ describe("the sample visit on Reonic's example checklist", () => {
     expect(statusOf("Does the customer want smart energy management?").status).toBe("needs_human");
     expect(statusOf("Ownership").status).toBe("missing");
     expect(Object.values(output.items).filter((item) => item.type === "Signature").map((item) => (item as { status: string }).status)).toEqual(Array(7).fill("needs_human"));
-    expect(output.flags.map((flag) => flag.ruleId)).toEqual(["old_meter_cabinet", "weak_main_fuse"]);
+    // The measured 72 cm passage is below the provisional 80 cm default.
+    expect(output.flags.map((flag) => flag.ruleId)).toEqual(["old_meter_cabinet", "weak_main_fuse", "tight_access"]);
   });
 });
