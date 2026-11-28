@@ -84,10 +84,13 @@ export type DraftAnswer = {
   evidenceFactIds: string[];
   confidence: number;
 } & (
-  | { type: "Radio"; value: RadioValue | null }
-  | { type: "Checkbox"; value: CheckboxValue | null }
-  | { type: "Freetext"; value: FreetextValue | null }
+  | { type: "Radio"; value: RadioValue | null; alternatives?: DraftAlternative<RadioValue>[] }
+  | { type: "Checkbox"; value: CheckboxValue | null; alternatives?: DraftAlternative<CheckboxValue>[] }
+  | { type: "Freetext"; value: FreetextValue | null; alternatives?: DraftAlternative<FreetextValue>[] }
 );
+
+/** A second value the facts also support. Step 6 uses it to show the other side of a conflict. */
+export type DraftAlternative<V> = { value: V; evidenceFactIds: string[] };
 
 // --- step 6
 export type CrossCheckResult = {

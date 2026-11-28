@@ -9,13 +9,16 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
 import { logger } from "hono/logger";
+import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
+import { pipelineRoutes } from "./pipeline/routes";
 
 const config = loadConfig();
 const partners = createPartners(config);
+const pipeline = pipelineRoutes({ config, partners });
 
 export const app = new Hono();
 app.use(logger());
@@ -29,8 +32,8 @@ app.onError((error, c) => {
 const todo = (owner: string): Handler => (c) =>
   c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
 
-// --- health. Cloud Run and the deploy check call this.
-app.get("/healthz", (c) => c.text("ok"));
+// --- health. The deploy check calls /api/health. Not /healthz: Cloud Run reserves that path and answers 404 itself.
+app.get("/health", (c) => c.text("ok"));
 app.get("/api/health", async (c) =>
   c.json({ ok: true, partners: configuredPartners(config), clickhouseReachable: await partners.store.ping().catch(() => false) }),
 );
@@ -45,15 +48,15 @@ app.post("/api/visits/:id/voice-notes", todo("partners"));
 app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
-app.post("/api/visits/:id/run", todo("fill, cross-check, flags"));
+app.post("/api/visits/:id/run", pipeline.run);
 app.get("/api/visits/:id/events", todo("checklist app"));
-app.get("/api/visits/:id/export", todo("fill, cross-check, flags"));
+app.get("/api/visits/:id/export", pipeline.exportOutput);
 
 // --- fixing
 app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
-app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", todo("guided camera"));
+app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
-app.post("/api/camera/hint", todo("guided camera"));
+app.post("/api/camera/hint", cameraHintRoute({ partners }));
 
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", todo("partners"));

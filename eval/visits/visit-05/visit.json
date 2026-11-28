@@ -1,0 +1,130 @@
+{
+  "visitId": "visit-05",
+  "title": "Same house as visit 1 on the checklist with show/hide rules: heat pump blocks must show",
+  "profile": "Identical photos and transcript to visit-01, filled into the conditional checklist. The customer wants PV and a heat pump, no battery, no wallbox, has no existing PV and one meter. So the heat pump blocks and the solar thermal photo slot show, while the battery segment, the wallbox segment, the existing-PV details, the feed-in meter slot and the merged-meter numbers are hidden.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "../visit-01/photos",
+  "transcript": "../visit-01/transcript.json",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "solar_thermal_existing",
+      "description": "Solar thermal collectors are on the roof and confirmed in the talk: info flag expected."
+    },
+    {
+      "id": "photo_in_two_slots",
+      "description": "The meter 1.8.0 photo and the power of attorney belong in two blocks at once."
+    },
+    {
+      "id": "heat_pump_kept",
+      "description": "Counterpart to visit-04: the heat pump is wanted, so both heat pump blocks are visible and filled."
+    },
+    {
+      "id": "conditional_rules",
+      "description": "Battery and wallbox segments hidden, existing-PV details hidden, feed-in meter slot hidden, solar thermal photo slot shown."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1106.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "shows": "Tiled cellar room with pipes: place for the indoor unit",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1111.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "shows": "House from the garden: dark pan tile roof with two solar thermal collectors",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1115.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_boe3nlboe3nlboe3.jpeg",
+      "shows": "Paved strip along the side of the house: scaffolding area",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1117.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "shows": "Outside wall with a white cross under the cellar window: wall penetration, outside",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1126.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "shows": "House connection box, open, labelled 3 x 35 A",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1130.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_n1y805n1y805n1y8.jpeg",
+      "shows": "Close-up of the two solar thermal collectors on the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1136.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "shows": "Lawn next to the house with wooden stakes: outdoor unit location, fence nearby",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1139.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "shows": "Digital meter display: 1.8.0, 48312.7 kWh",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1141.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_sevd9xsevd9xsevd.jpeg",
+      "shows": "Modern meter cabinet, door open, digital meter and free space",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1142.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "shows": "Cellar wall with a pencil cross: wall penetration, inside",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1145.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_x5hsetx5hsetx5hs.jpeg",
+      "shows": "Close-up of concrete pan tiles (Frankfurt pan) from the ladder",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1146.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "shows": "Wall-hung gas boiler with a separate hot water tank",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1191.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/nameplate-gas-boiler.jpg",
+      "shows": "Nameplate of the gas boiler: Thermowerk GB 24-2, 2004, 24 kW",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1192.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/power-of-attorney.jpg",
+      "shows": "Signed power of attorney form with IBAN and BIC (fictional)",
+      "quality": "ok"
+    }
+  ]
+}
