@@ -328,7 +328,7 @@ function canSupersede(later: Fact, earlier: Fact): boolean {
  *   - a consultant voice note that differs from what was said in the meeting: the voice note is the final one.
  * Other disagreements stay as two live facts, and step 6 shows them as a conflict.
  */
-function linkUnlinkedChanges(facts: Fact[], priorFacts: Fact[]): void {
+export function linkUnlinkedChanges(facts: Fact[], priorFacts: Fact[]): void {
   const all = [...priorFacts, ...facts];
   const outdated = new Set(all.map((fact) => fact.supersedes).filter((id): id is string => id !== null));
   const inOrder = [...facts].sort((a, b) => segmentOf(a) - segmentOf(b));

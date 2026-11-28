@@ -36,9 +36,13 @@ const EnvSchema = z.object({
   VONAGE_API_SECRET: optional,
   VONAGE_FROM: optional,
   VONAGE_SIGNATURE_SECRET: optional,
+  VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
+  OUTREACH_TTL_DAYS: numberOr(3),
 
   GRADIUM_API_KEY: optional,
   GRADIUM_VOICE_ID: optional,
+  GRADIUM_BASE_URL: optional,
+  GRADIUM_LANGUAGE: optional,
 
   TAVILY_API_KEY: optional,
 
@@ -82,8 +86,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       bucket: e.GCS_BUCKET,
       localDir: e.LOCAL_PHOTO_DIR ?? ".data/photos",
     },
-    vonage: { apiKey: e.VONAGE_API_KEY, apiSecret: e.VONAGE_API_SECRET, from: e.VONAGE_FROM, signatureSecret: e.VONAGE_SIGNATURE_SECRET },
-    gradium: { apiKey: e.GRADIUM_API_KEY, voiceId: e.GRADIUM_VOICE_ID },
+    vonage: {
+      apiKey: e.VONAGE_API_KEY,
+      apiSecret: e.VONAGE_API_SECRET,
+      from: e.VONAGE_FROM,
+      signatureSecret: e.VONAGE_SIGNATURE_SECRET,
+      /** How Vonage signs webhooks. Must match the account setting. md5hash is Vonage's default. */
+      signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
+    },
+    outreach: { ttlDays: e.OUTREACH_TTL_DAYS },
+    gradium: {
+      apiKey: e.GRADIUM_API_KEY,
+      /** A voice from Gradium's library. The default is "Emma", the English voice used in Gradium's own examples. */
+      voiceId: e.GRADIUM_VOICE_ID ?? "YTpq7expH9539ERJ",
+      baseUrl: e.GRADIUM_BASE_URL ?? "https://api.gradium.ai/api",
+      language: e.GRADIUM_LANGUAGE ?? "en",
+    },
     tavily: { apiKey: e.TAVILY_API_KEY },
     pipeline: {
       confidenceThreshold: e.CONFIDENCE_THRESHOLD,

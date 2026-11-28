@@ -5,3 +5,14 @@ export class NotImplementedError extends Error {
     this.name = "NotImplementedError";
   }
 }
+
+/** An error with an HTTP status and a message that is safe to show to the person using the app. */
+export class HttpError extends Error {
+  constructor(
+    public status: 400 | 401 | 404 | 409 | 410 | 413 | 415 | 422 | 502 | 503,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}

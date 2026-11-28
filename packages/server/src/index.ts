@@ -12,6 +12,7 @@ import { logger } from "hono/logger";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
+import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
@@ -19,6 +20,7 @@ import { postTranscript } from "./transcript/route";
 
 const config = loadConfig();
 const partners = createPartners(config);
+const partnerRoutes = createPartnerRoutes({ config, partners });
 const pipeline = pipelineRoutes({ config, partners });
 
 export const app = new Hono();
@@ -45,7 +47,7 @@ app.get("/api/visits", todo("checklist app"));
 app.get("/api/visits/:id", todo("checklist app"));
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", postTranscript({ partners }));
-app.post("/api/visits/:id/voice-notes", todo("partners"));
+app.post("/api/visits/:id/voice-notes", partnerRoutes.voiceNote);
 app.get("/api/photos/:photoId", servePhotoRoute(partners));
 
 // --- pipeline
@@ -58,13 +60,19 @@ app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
+app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 
 // --- homeowner loop
-app.post("/api/visits/:id/outreach", todo("partners"));
-app.get("/api/h/:token", todo("partners"));
-app.post("/api/h/:token/photo", todo("partners"));
-app.post("/webhooks/vonage/inbound", todo("partners"));
-app.post("/webhooks/vonage/status", todo("partners"));
+app.post("/api/visits/:id/outreach", partnerRoutes.outreach);
+app.get("/api/h/:token", partnerRoutes.homeownerView);
+app.post("/api/h/:token/photo", partnerRoutes.homeownerPhoto);
+app.post("/api/h/:token/answer", partnerRoutes.homeownerAnswer);
+app.on(["GET", "POST"], "/webhooks/vonage/inbound", partnerRoutes.vonageInbound);
+app.on(["GET", "POST"], "/webhooks/vonage/status", partnerRoutes.vonageStatus);
+
+// --- web lookups
+app.get("/api/rule-sources", partnerRoutes.ruleSources);
+app.post("/api/visits/:id/nameplate-check", partnerRoutes.nameplateCheck);
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));

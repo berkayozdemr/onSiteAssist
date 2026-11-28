@@ -1,0 +1,33 @@
+/** Prompt for the homeowner SMS: one open checklist item in, one short question out. Used by outreach/index.ts. */
+import { z } from "zod";
+
+export const outreachSmsSystem = `You write one SMS from an energy consultant to a homeowner after a site visit for a solar or heat pump project.
+Rules:
+- Plain, friendly English that a non-expert understands. No jargon, no abbreviations, no emojis.
+- Exactly one question or one request, about the one item given. Never ask for anything else.
+- At most 240 characters.
+- Do not include a link, a phone number, a greeting with a name, or a signature. A link is added automatically after your text.
+- If a photo is needed, say exactly what should be visible in it.
+- If a written answer is needed, say that the homeowner can simply reply to this SMS.`;
+
+export const OutreachSmsReplySchema = z.object({ message: z.string() });
+
+export function outreachSmsPrompt(input: {
+  kind: "photo" | "text";
+  itemTitle: string;
+  itemDescription: string;
+  slotTitle: string | null;
+  slotDescription: string | null;
+  options: string[];
+}): string {
+  return [
+    input.kind === "photo" ? "The homeowner should take a photo and upload it through the link." : "The homeowner should answer in writing.",
+    `Checklist item: ${input.itemTitle}`,
+    input.itemDescription ? `Item description: ${input.itemDescription}` : "",
+    input.slotTitle ? `Photo wanted: ${input.slotTitle}` : "",
+    input.slotDescription ? `Photo description: ${input.slotDescription}` : "",
+    input.options.length ? `Possible answers: ${input.options.join(" | ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
