@@ -66,6 +66,8 @@ export function slotPhotoRoute(deps: { config: Config; partners: Partners }): Ha
     const itemId = c.req.param("itemId");
     const partId = c.req.param("partId");
     if (!visitId || !itemId || !partId) return badRequest(c, "The visit, item or part is missing.");
+    // Checked before the body is read, so a photo for a visit that does not exist is never stored.
+    if (!(await deps.partners.store.getVisit(visitId))) return c.json({ error: "not_found", message: "Visit not found." }, 404);
     const form = await c.req.parseBody().catch(() => null);
     if (!form) return badRequest(c, "Send multipart form data.");
     const file = await imageFile(form.photo, MAX_PHOTO_BYTES);

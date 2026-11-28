@@ -50,6 +50,34 @@ never loads it. So nothing an attacker sends can reach that code. The fix is in 
 release, so closing the finding means a major upgrade of the router. That is worth doing as normal maintenance, in its
 own change with a full click-through of the app, not as a security fix.
 
+## Second scan: Aikido's AI code analysis
+
+Later the same day Aikido's AI analysis listed 9 more groups with 20 places. It read the code as it was at about
+18:50 UTC, before the sign-in was merged, so every finding that starts with "Unauthenticated" describes a state that
+no longer exists. Each one was checked against the code as it is now.
+
+| Finding | Aikido severity | Verdict | What was done |
+|---|---|---|---|
+| Missing authentication for critical function (`index.ts`, 2 places) | Critical | Fixed before the scan was read, then hardened | Every `/api` route needs a sign-in since the access code and the SMS sign-in were merged. One real gap was left: with no sign-in configured the server ran open. In production it now refuses every request instead (503) until `ACCESS_CODE` or the SMS sign-in is set. `ALLOW_OPEN_ACCESS=true` is the only way to run open. |
+| Missing rate limiting: forwarding headers bypass the per-client limit (`httpGuards.ts`) | Medium | Real | Fixed. The limit was keyed on the first entry of `X-Forwarded-For`, which the caller writes. Thirteen wrong sign-ins in a row with a changed header were all let through on the live service, where the limit is ten. It is now keyed on the last entry, which Cloud Run adds. |
+| Uncontrolled resource consumption: Content-Type raises the body limit to 32 MB (`httpGuards.ts`) | Medium | Real | Fixed. A multipart Content-Type lifted the limit on any route, the webhooks included. Now only the four upload routes take a large body. |
+| Uncontrolled resource consumption: slot photo stored before the visit is checked (`camera/routes.ts`) | Medium | Real | Fixed. The visit is looked up before the body is read. |
+| Uncontrolled resource consumption: photo uploads, image decoding, voice notes, SSE (4 places) | High / Medium | Closed by the sign-in | These said "unauthenticated". All four routes need a sign-in now, and have a size limit per file and a rate limit per client. A signed-in consultant can still fill storage; a quota per visit would be the next step. |
+| Improper access control: callers can change and run any visit (`photos/routes.ts`) | Medium | Partly closed | Strangers are kept out by the sign-in. Every signed-in consultant can still open every visit. That is the missing "who owns this visit" rule, listed under "Left" in the README. |
+| Webhook authentication bypass: verifier accepts unsigned webhooks without a secret (`vonage.ts`) | Medium | Real, open | Vonage only signs webhooks after its support switches that on for the account, so the secret does not exist yet. With `VONAGE_SIGNATURE_SECRET` set the check is enforced. Until then the server logs a warning at startup. A forged inbound message can add a text to an open homeowner request; it cannot read data. |
+| Webhook authentication bypass: replay of signed inbound events (`outreach/index.ts`) | Medium | Open | Follows from the one above. Needs a store of seen message ids. |
+| Business logic bypass: one-time homeowner link used twice by concurrent requests (3 places, `outreach/index.ts`) | Medium | Real, open | Two requests at the same instant can both pass the "not used yet" check, because ClickHouse has no transactions. The result is a second photo on the same request, from somebody who already holds the link. Closing it needs a store with atomic writes. |
+| Business logic bypass: run lock per server copy (`visits/routes.ts`) | Medium | Real, open | Known and listed under "Left": the lock is in memory, so two server copies could run the same visit twice. Costs one extra run. Needs a shared lock. |
+| Business logic bypass: concurrent transcript writes (`transcript/route.ts`) | Medium | Open | Same cause. The later write wins, and the consultant sees which one. |
+| Business logic bypass: guided slot uploads and attachment types (`pipeline/run.ts`) | Medium | Not real | A slot photo goes through the same check as every upload: it must decode as an image and stay under the size limit. |
+| Improper input validation: transcript text reaches the prompts (2 places) | Medium | Accepted | This is prompt injection: a sentence in a transcript could try to steer the model. The model's reply must fit a fixed schema, every value shows its evidence and confidence, and a consultant confirms the checklist. The model has no tools and cannot act. |
+| Log injection (`eval/src/report.ts`) | Low | Not real | The eval report is a file a developer writes on their own machine from their own data. |
+| GitHub organization should enforce an IP allow list | Medium | Does not apply | An IP allow list is a GitHub Enterprise feature. This repository is on a personal account. |
+| `react-router` 7.18.7 | Low | Does not reach us | Unchanged, see finding 6 above. |
+
+After the fixes are deployed, press "Retest" on the fixed findings in Aikido. The ones marked "Not real", "Accepted" or
+"Does not apply" can be set to "Ignore" with the reason from this table.
+
 ## Also checked
 
 `pnpm audit --prod` reports no known vulnerabilities in what the server and the web app ship. The full audit reports two

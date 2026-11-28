@@ -14,6 +14,7 @@ const EnvSchema = z.object({
   PUBLIC_BASE_URL: optional,
   NODE_ENV: optional,
   ACCESS_CODE: optional,
+  ALLOW_OPEN_ACCESS: optional,
   ADMIN_ACCESS_CODE: optional,
   ADMIN_PHONES: optional,
   LOGIN_PHONE_ALLOWLIST: optional,
@@ -84,6 +85,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     isProduction: e.NODE_ENV === "production",
     /** The shared code people enter to use the app, as an installer. Empty leaves the app open. See auth.ts. */
     accessCode: e.ACCESS_CODE,
+    /** Production refuses to serve without a sign-in unless this says so in words. Development is always open. */
+    allowOpenAccess: e.ALLOW_OPEN_ACCESS === "true",
     /** A second shared code that signs in as an admin. Empty means admins sign in by SMS only. */
     adminAccessCode: e.ADMIN_ACCESS_CODE,
     /** Phone numbers that are always admins. Separated by commas. See users.ts. */
