@@ -12,12 +12,13 @@ import { log, logContext, requestIdFrom, safePath, traceFromHeaders, withLogCont
 /** Successful reads that happen all the time. They are logged at DEBUG, which production drops. */
 const QUIET = [/^\/api\/photos\//, /^\/api\/health$/, /^\/health$/, /^\/api\/camera\/speech$/, /^\/api\/ops\//];
 
+/** The route pattern, for example /api/visits/:id. Never the raw path, so the metric label stays a short fixed list. */
 const matchedRoute = (c: Context): string => {
   try {
     const route = routePath(c);
-    return route && route !== "*" && route !== "/*" && route !== "/api/*" ? route : safePath(c.req.path);
+    return route && route !== "*" && route !== "/*" && route !== "/api/*" ? route : "(unmatched)";
   } catch {
-    return safePath(c.req.path);
+    return "(unmatched)";
   }
 };
 
@@ -44,6 +45,8 @@ export function requestLogging(): MiddlewareHandler {
         method: c.req.method,
         route,
         status,
+        /** "2xx", "4xx", "5xx": the label the request metric is split by. */
+        statusClass: `${Math.floor(status / 100)}xx`,
         durationMs,
         httpRequest: {
           requestMethod: c.req.method,

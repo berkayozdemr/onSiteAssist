@@ -1,0 +1,37 @@
+{
+  "displayName": "Site Visit Copilot: slow API requests",
+  "combiner": "OR",
+  "enabled": true,
+  "severity": "WARNING",
+  "conditions": [
+    {
+      "displayName": "p95 request duration above 5 seconds for 10 minutes",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/svc_http_latency\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"__SERVICE__\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 5000,
+        "duration": "600s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "__CHANNEL__"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "95 percent of API requests should finish within 5 seconds. A run does not count, because it continues after its request has returned. Check the dashboard tile \"Slowest routes\" and whether ClickHouse or the photo bucket is slow.\n\nService: __URL__\nOps page: __URL__/ops\nRunbook: docs/runbook.md in the repository."
+  }
+}
