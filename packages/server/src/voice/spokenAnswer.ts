@@ -12,9 +12,14 @@
  *
  * Gemini decides which option was meant. Code checks that the option exists and that a single-choice item gets
  * exactly one. Without Gemini, code still handles the plain cases: the option's own wording, or yes and no.
+ *
+ * A homeowner's reply to a question about one item (outreach/index.ts) goes the same way, with two differences:
+ * it never replaces an answer the consultant gave, and without Gemini a text item is left alone, because a
+ * reply like "I'll look tonight" is not an answer.
  */
-import type { ChecklistItem, HumanEdit } from "@onsite/shared";
+import { answerKey, type Answer, type ChecklistItem, type HumanEdit } from "@onsite/shared";
 import type { Deps } from "../outreach/textFacts";
+import { applyHumanEdit } from "../visits/view";
 import { spokenAnswerPrompt, spokenAnswerSystem, SpokenAnswerReplySchema } from "../prompts/spoken-answer";
 
 type AnswerableItem = Extract<ChecklistItem, { type: "Radio" | "Checkbox" | "Freetext" }>;
@@ -55,17 +60,22 @@ export function optionsNamed(optionTexts: string[], heard: string): number[] {
 }
 
 /** The edit the spoken words stand for, or null when they do not clearly answer the item. */
-export async function resolveSpokenAnswer(deps: Deps, input: { visitId: string; item: AnswerableItem; heard: string }): Promise<HumanEdit | null> {
+export async function resolveSpokenAnswer(
+  deps: Deps,
+  input: { visitId: string; item: AnswerableItem; heard: string; by?: "consultant" | "homeowner" },
+): Promise<HumanEdit | null> {
   const { item, heard } = input;
+  const by = input.by ?? "consultant";
   const options = item.type === "Freetext" ? [] : item.parts;
 
   let chosen: number[] | null = null;
   let text = "";
+  let modelFailed = false;
   try {
     const { data } = await deps.partners.gemini.generateJson({
       tier: "fast",
       system: spokenAnswerSystem,
-      prompt: spokenAnswerPrompt({ type: item.type, title: item.title, description: item.description, options: options.map((part) => part.text), heard }),
+      prompt: spokenAnswerPrompt({ type: item.type, title: item.title, description: item.description, options: options.map((part) => part.text), heard, by }),
       schema: SpokenAnswerReplySchema,
       visitId: input.visitId,
       step: "transcript",
@@ -75,11 +85,13 @@ export async function resolveSpokenAnswer(deps: Deps, input: { visitId: string; 
     chosen = [...new Set(data.options.map((number) => number - 1))].filter((index) => Number.isInteger(index) && index >= 0 && index < options.length);
     text = data.text.trim();
   } catch (error) {
+    modelFailed = true;
     console.warn(`Spoken answer for item ${item.id} is matched without Gemini: ${error instanceof Error ? error.message : error}`);
   }
 
   if (item.type === "Freetext") {
     // Without the model the words are kept as they were heard. That is still the consultant's answer.
+    if (modelFailed && by === "homeowner") return null;
     const answer = text || heard.trim();
     return answer ? { type: "Freetext", text: answer } : null;
   }
@@ -88,4 +100,31 @@ export async function resolveSpokenAnswer(deps: Deps, input: { visitId: string; 
   const partIds = chosen.flatMap((index) => options[index]?.id ?? []);
   if (item.type === "Radio") return partIds.length === 1 && partIds[0] ? { type: "Radio", partId: partIds[0] } : null;
   return partIds.length > 0 ? { type: "Checkbox", partIds } : null;
+}
+
+/** The answer in words, for a confirmation. */
+export function answerText(answer: Answer): string {
+  if (answer.type === "Radio") return answer.value?.text ?? "";
+  if (answer.type === "Checkbox") return answer.value?.texts.join(", ") ?? "";
+  if (answer.type === "Freetext") return answer.value?.text ?? "";
+  return "";
+}
+
+/**
+ * Stores the edit as the item's next answer version. The note says who gave it and in which words, and the
+ * facts taken from the same words are its evidence. Returns null, and writes nothing, when `keepHuman` is set
+ * and a person already answered the item in the app.
+ */
+export async function writeSpokenAnswer(
+  deps: Deps,
+  input: { visitId: string; item: AnswerableItem; edit: HumanEdit; note: string; factIds: string[]; keepHuman?: boolean },
+): Promise<Answer | null> {
+  const { store } = deps.partners;
+  const previous = (await store.latestAnswers(input.visitId)).find((answer) => answerKey(answer) === input.item.id);
+  if (input.keepHuman && previous?.source === "human" && previous.status === "filled") return null;
+  const answer = applyHumanEdit({ visitId: input.visitId, item: input.item, edit: input.edit, previous });
+  answer.note = input.note;
+  answer.evidenceFactIds = [...new Set([...answer.evidenceFactIds, ...input.factIds])];
+  await store.insert("answers", [answer]);
+  return answer;
 }

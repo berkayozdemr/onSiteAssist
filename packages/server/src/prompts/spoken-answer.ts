@@ -20,12 +20,13 @@ export const SpokenAnswerReplySchema = z.object({
 });
 export type SpokenAnswerReply = z.infer<typeof SpokenAnswerReplySchema>;
 
-export function spokenAnswerPrompt(input: { type: "Radio" | "Checkbox" | "Freetext"; title: string; description: string; options: string[]; heard: string }): string {
+export function spokenAnswerPrompt(input: { type: "Radio" | "Checkbox" | "Freetext"; title: string; description: string; options: string[]; heard: string; by?: "consultant" | "homeowner" }): string {
   const kind = input.type === "Radio" ? "single choice" : input.type === "Checkbox" ? "multiple choice" : "text";
   return [
     `Item (${kind}): ${input.title}`,
     input.description ? `Description: ${input.description}` : "",
     input.options.length ? `Options:\n${input.options.map((option, index) => `${index + 1}. ${option}`).join("\n")}` : "",
+    input.by === "homeowner" ? "These words were not spoken by the consultant. The homeowner wrote them in reply to a question about this item. Take only what the homeowner clearly states." : "",
     `Heard:\n"""${input.heard}"""`,
   ]
     .filter(Boolean)
