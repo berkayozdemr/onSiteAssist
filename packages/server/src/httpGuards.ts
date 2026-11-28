@@ -17,7 +17,7 @@ const MB = 1024 * 1024;
 /** The largest body a request may have, by what it carries. Cloud Run itself stops at 32 MB per request. */
 export function maxBodyBytes(method: string, path: string, contentType: string): number {
   if (method === "GET" || method === "HEAD") return 0;
-  if (path === "/api/camera/hint") return 1 * MB;
+  if (path === "/api/camera/hint" || /^\/api\/h\/[^/]+\/hint$/.test(path)) return 1 * MB;
   if (contentType.includes("multipart/form-data")) return 32 * MB;
   if (path.startsWith("/webhooks/")) return 64 * 1024;
   // JSON: a transcript of a two hour meeting is about 100 kB, a checklist template about 40 kB.
@@ -53,6 +53,8 @@ export function rateRuleFor(method: string, path: string): RateRule | null {
   if (method === "POST" && path === "/api/visits") return { name: "create_visit", perMinute: 20 };
   // The guided camera asks for a hint about once a second while it is open.
   if (path.startsWith("/api/camera/")) return { name: "camera", perMinute: 180 };
+  // The homeowner's guided camera asks for a hint at most every two seconds while it is open.
+  if (/^\/api\/h\/[^/]+\/hint$/.test(path)) return { name: "homeowner_camera", perMinute: 60 };
   // The homeowner's page is reached with a link token and no other check.
   if (path.startsWith("/api/h/")) return { name: "homeowner", perMinute: 30 };
   if (path.startsWith("/webhooks/")) return { name: "webhook", perMinute: 300 };

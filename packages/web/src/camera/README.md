@@ -19,12 +19,20 @@ The address is `/visits/:visitId/camera/:itemId/:partId` with these query parame
 | `description` | Optional slot description. |
 | `problem` | Optional. What was wrong before, for example "Flash glare hides the meter number." |
 | `shape` | Optional. Forces an outline (`OverlayShape`). Left out, it is guessed from the title. |
+| `auto=1` | Takes the photo by itself once everything has been fine for about a second. Always on for the homeowner. |
 | `debug=1` | Shows the live brightness, sharpness and motion numbers, for tuning on a real phone. |
 | `minBrightness`, `minSharpness`, `maxMotion` | Override a threshold for this one opening, for tuning. |
 
 After a photo is saved the camera goes back to `/visits/:visitId` with router state
 `{ camera: { itemId, partId, photoId, runId } }` (`CameraResult` in `link.ts`). `runId` is null when the photo
 was stored but the re-run could not start.
+
+## Two users
+
+`GuidedCamera.tsx` is the camera itself. `pages/Camera.tsx` opens it for the consultant from the address above.
+`pages/HomeownerUpload.tsx` opens it for the homeowner behind the link `/h/:token`, with auto-capture on, hints
+from `POST /api/h/:token/hint` and the photo sent to `POST /api/h/:token/photo`. The server checks that photo
+against the slot; one that is not good comes back with advice and the camera opens again.
 
 ## Pieces
 

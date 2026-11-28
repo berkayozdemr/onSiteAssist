@@ -40,7 +40,7 @@ const ASKED: Record<OutreachRequest["status"], string> = {
   delivered: "Homeowner asked",
   answered: "Homeowner answered",
   expired: "Request expired",
-  failed: "SMS failed",
+  failed: "Message failed",
 };
 
 function AskedChip({ request }: { request: OutreachRequest | undefined }) {

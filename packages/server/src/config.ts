@@ -48,6 +48,8 @@ const EnvSchema = z.object({
   VONAGE_SIGNATURE_SECRET: optional,
   VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
   OUTREACH_TTL_DAYS: numberOr(3),
+  VONAGE_WHATSAPP_FROM: optional,
+  VONAGE_MESSAGES_URL: optional,
 
   GRADIUM_API_KEY: optional,
   GRADIUM_VOICE_ID: optional,
@@ -125,6 +127,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
     },
     outreach: { ttlDays: e.OUTREACH_TTL_DAYS },
+    /**
+     * WhatsApp through the Vonage Messages API. It uses the same key and secret as SMS. Without a sender number
+     * WhatsApp is off and every request goes out by SMS, as before.
+     */
+    whatsapp: {
+      apiKey: e.VONAGE_API_KEY,
+      apiSecret: e.VONAGE_API_SECRET,
+      /** The WhatsApp number messages come from. In the sandbox that is Vonage's shared number. */
+      from: e.VONAGE_WHATSAPP_FROM,
+      /** The sandbox by default. A real WhatsApp Business number uses https://api.nexmo.com/v1/messages. */
+      messagesUrl: e.VONAGE_MESSAGES_URL ?? "https://messages-sandbox.nexmo.com/v1/messages",
+      /** Messages webhooks carry a JWT signed with the account's signature secret. Checked when the secret is set. */
+      signatureSecret: e.VONAGE_SIGNATURE_SECRET,
+    },
     gradium: {
       apiKey: e.GRADIUM_API_KEY,
       /** A voice from Gradium's library. The default is "Emma", the English voice used in Gradium's own examples. */
@@ -151,6 +167,7 @@ export function configuredPartners(config: Config): Record<string, boolean> {
     clickhouse: Boolean(config.clickhouse.url && config.clickhouse.password),
     storage: Boolean(config.storage.bucket),
     vonage: Boolean(config.vonage.apiKey && config.vonage.apiSecret),
+    whatsapp: Boolean(config.whatsapp.apiKey && config.whatsapp.apiSecret && config.whatsapp.from),
     gradium: Boolean(config.gradium.apiKey),
     tavily: Boolean(config.tavily.apiKey),
   };
