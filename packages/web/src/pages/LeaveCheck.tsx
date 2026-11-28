@@ -6,16 +6,20 @@ import {
   leaveGaps,
   type Checklist,
   type ChecklistItem,
+  type Evidence,
   type HumanEdit,
   type LeaveGap,
   type OutputItem,
   type VisitDetail,
 } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, editItem, finishVisit, getVisit, reopenVisit } from "../api";
 import { cameraLink } from "../camera/link";
+import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
+import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { Icon, Spinner } from "../components/Icon";
+import { Lightbox } from "../components/Lightbox";
 import { Sheet } from "../components/Sheet";
 import { VoiceNoteButton } from "../components/VoiceNoteButton";
 
@@ -153,7 +157,8 @@ function AnswerGap(props: {
  * The final check before leaving the site. It lists every must-have photo and answer that is still open,
  * each with the quickest way to close it: the guided camera for a photo, a tap or a voice note for an
  * answer. "Mark visit done" works only when the list is empty. Leaving with items open is possible, but
- * only with a written reason, which is stored with the visit.
+ * only with a written reason, which is stored with the visit. Below the list it answers "can you quote
+ * today?": the feasibility verdict with its evidence, so the consultant sees it at the moment of leaving.
  */
 export function LeaveCheck() {
   const { visitId = "" } = useParams();
@@ -164,6 +169,9 @@ export function LeaveCheck() {
   const [busy, setBusy] = useState(false);
   const [overriding, setOverriding] = useState(false);
   const [reason, setReason] = useState("");
+  const [evidence, setEvidence] = useState<{ title: string; evidence: Evidence[] } | null>(null);
+  const [openPhoto, setOpenPhoto] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const reload = useCallback(async () => {
     try {
@@ -197,6 +205,16 @@ export function LeaveCheck() {
   const gaps = useMemo(() => (checklist ? leaveGaps(checklist, visit?.output ?? null, mustHaves) : []), [checklist, visit?.output, mustHaves]);
   const total = useMemo(() => (checklist ? countMustHaves(checklist, visit?.output ?? null, mustHaves) : 0), [checklist, visit?.output, mustHaves]);
   const items = useMemo(() => new Map((checklist?.blocks ?? []).flatMap((block) => block.segments.flatMap((segment) => segment.items)).map((item) => [item.id, item])), [checklist]);
+
+  const evidenceContext = useMemo<EvidenceContext>(
+    () => ({
+      visitId,
+      photos: new Map(visit?.photos.map((photo) => [photo.photoId, photo])),
+      segments: new Map(visit?.segments.map((segment) => [segment.segmentIndex, segment])),
+      openPhoto: setOpenPhoto,
+    }),
+    [visitId, visit?.photos, visit?.segments],
+  );
 
   const onEdit = async (itemId: string, edit: HumanEdit) => {
     setSaving((current) => new Set(current).add(itemId));
@@ -374,6 +392,16 @@ export function LeaveCheck() {
         </section>
       )}
 
+      {visit.feasibility && (
+        <div className="mt-6">
+          <FeasibilityPanel
+            feasibility={visit.feasibility}
+            onOpenEvidence={(title, entries) => setEvidence({ title, evidence: entries })}
+            onGoToItem={(itemId) => navigate(`/visits/${encodeURIComponent(visitId)}?item=${encodeURIComponent(itemId)}`)}
+          />
+        </div>
+      )}
+
       {/* The gate itself. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-paper/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto max-w-3xl">
@@ -449,6 +477,14 @@ export function LeaveCheck() {
           </button>
         </Sheet>
       )}
+
+      {evidence && (
+        <Sheet title={evidence.title} subtitle="Where this comes from" onClose={() => setEvidence(null)}>
+          <EvidenceList evidence={evidence.evidence} context={evidenceContext} />
+        </Sheet>
+      )}
+
+      {openPhoto && <Lightbox visitId={visitId} photoId={openPhoto} photo={evidenceContext.photos.get(openPhoto)} onClose={() => setOpenPhoto(null)} />}
 
       {toast && (
         <div className="fixed inset-x-4 bottom-32 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">

@@ -5,7 +5,6 @@ import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
 import { cameraLink, type CameraResult } from "../camera/link";
 import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
-import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
 import { GuideDock } from "../components/GuideDock";
@@ -345,8 +344,6 @@ export function Checklist() {
         )}
         <PrevisitCard visit={visit} onChanged={() => void reload()} />
         <UploadPanel key={String(output !== null)} visit={visit} pendingPhotos={pendingPhotos.get("") ?? 0} runQueued={jobs.some((entry) => entry.error === undefined && entry.job.kind === "run")} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
-
-        {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
 
