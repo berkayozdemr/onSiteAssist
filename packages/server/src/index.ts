@@ -31,8 +31,8 @@ app.onError((error, c) => {
 const todo = (owner: string): Handler => (c) =>
   c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
 
-// --- health. Cloud Run and the deploy check call this.
-app.get("/healthz", (c) => c.text("ok"));
+// --- health. The deploy check calls /api/health. Not /healthz: Cloud Run reserves that path and answers 404 itself.
+app.get("/health", (c) => c.text("ok"));
 app.get("/api/health", async (c) =>
   c.json({ ok: true, partners: configuredPartners(config), clickhouseReachable: await partners.store.ping().catch(() => false) }),
 );
