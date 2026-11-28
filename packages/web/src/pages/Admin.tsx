@@ -13,11 +13,11 @@ const LABEL = "block text-sm font-semibold text-ink";
 const PRIMARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60";
 const message = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
-function Panel({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+function Panel({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
       <h2 className="font-semibold text-ink">{title}</h2>
-      <p className="mt-0.5 text-sm text-zinc-500">{note}</p>
+      {note && <p className="mt-0.5 text-sm text-zinc-500">{note}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -198,26 +198,20 @@ function ContactSetting() {
   };
 
   return (
-    <Panel title="Homeowner contact" note="How a homeowner can reach you back: a phone number, an email address or both. It is added to the first WhatsApp message, the SMS and the homeowner's page.">
+    <Panel title="Support contact">
       <form onSubmit={save}>
-        <label htmlFor="homeowner-contact" className={LABEL}>
-          Contact line
-        </label>
         <input
           id="homeowner-contact"
+          aria-label="Support contact"
           type="text"
           autoComplete="off"
-          placeholder="+49 30 1234567 or service@example.com"
+          placeholder="Phone number or email"
           value={value}
           disabled={!settings}
           onChange={(event) => (setValue(event.target.value), setSaved(false))}
           maxLength={200}
-          className={`mt-1.5 ${INPUT}`}
+          className={INPUT}
         />
-        <p className="mt-1.5 text-xs text-zinc-500">
-          Saved empty, the line is left out of the messages.
-          {settings?.homeownerContactDefault && ` Before the first save, the server's own setting is used: ${settings.homeownerContactDefault}.`}
-        </p>
         {error && (
           <p role="alert" className="mt-2 text-sm text-rose-700">
             {error}
@@ -229,7 +223,7 @@ function ContactSetting() {
           </button>
           {saved && (
             <p role="status" className="text-sm text-emerald-700">
-              Saved. New messages use it within half a minute.
+              Saved
             </p>
           )}
         </div>
