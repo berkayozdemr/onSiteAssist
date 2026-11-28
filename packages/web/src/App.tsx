@@ -9,13 +9,14 @@ import { VisitList } from "./pages/VisitList";
 export function App() {
   return (
     <div className="min-h-dvh">
-      <header className="bg-slate-900 text-slate-50">
+      <header className="border-b border-zinc-200 bg-paper">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2.5">
-          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
+          <Link to="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
             <img src="/icon.svg" alt="" className="size-6 rounded-md" />
-            Site Visit Copilot
+            <span>Site Visit Copilot</span>
+            <span className="font-normal text-zinc-500">for Reonic</span>
           </Link>
-          <Link to="/eval" className="rounded-full px-3 py-1 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+          <Link to="/eval" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
             Evals
           </Link>
         </div>

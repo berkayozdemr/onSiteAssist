@@ -1,12 +1,22 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "./tokens.css";
 
 :root {
   color-scheme: light;
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  @apply bg-paper font-sans text-ink antialiased;
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Headings sit a little tighter, as on reonic.com. */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
 }
 
 /* Sheets and overlays */
@@ -42,10 +52,10 @@ body {
 /* An item the camera just came back from, or one that was just edited. */
 @keyframes item-flash {
   0% {
-    box-shadow: 0 0 0 3px rgb(20 184 166 / 0.55);
+    box-shadow: 0 0 0 3px rgb(239 134 50 / 0.55);
   }
   100% {
-    box-shadow: 0 0 0 3px rgb(20 184 166 / 0);
+    box-shadow: 0 0 0 3px rgb(239 134 50 / 0);
   }
 }
 .item-flash {

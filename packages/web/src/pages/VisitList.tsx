@@ -12,11 +12,11 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
   const attention = counts ? ATTENTION.reduce((sum, status) => sum + counts[status], 0) : 0;
   const running = visit.run?.status === "running";
   return (
-    <Link to={`/visits/${visit.visitId}`} className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow">
+    <Link to={`/visits/${visit.visitId}`} className="block min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-zinc-300 hover:shadow">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold text-slate-900">{visit.name}</h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-slate-500">
+          <h2 className="truncate font-semibold text-ink">{visit.name}</h2>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-zinc-500">
             <span>{formatDate(visit.createdAt)}</span>
             <span className="inline-flex items-center gap-1">
               <Icon name="image" className="size-3.5" /> {visit.photoCount}
@@ -26,25 +26,25 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
             </span>
           </p>
         </div>
-        {visit.isSample && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Sample</span>}
-        <Icon name="chevronRight" className="mt-1 size-5 text-slate-300" />
+        {visit.isSample && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Sample</span>}
+        <Icon name="chevronRight" className="mt-1 size-5 text-zinc-300" />
       </div>
 
       {running ? (
-        <p className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-teal-700">
+        <p className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-ink">
           <Spinner /> Filling the checklist
         </p>
       ) : counts ? (
         <div className="mt-3">
           <StatusBar counts={counts} className="h-2" />
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <span className="font-medium text-slate-900">
+            <span className="font-medium text-ink">
               {counts.filled} of {counts.filled + attention} filled
             </span>
             {(["conflict", "missing", "needs_human"] as const)
               .filter((status) => counts[status] > 0)
               .map((status) => (
-                <span key={status} className="inline-flex items-center gap-1.5 text-slate-600">
+                <span key={status} className="inline-flex items-center gap-1.5 text-zinc-600">
                   <span className={`size-2 rounded-full ${STATUS[status].dot}`} /> {counts[status]} {STATUS[status].label.toLowerCase()}
                 </span>
               ))}
@@ -59,7 +59,7 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
           )}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-slate-500">{visit.photoCount || visit.segmentCount ? "Ready to fill. Open to start." : "Waiting for photos and transcript."}</p>
+        <p className="mt-3 text-sm text-zinc-500">{visit.photoCount || visit.segmentCount ? "Ready to fill. Open to start." : "Waiting for photos and transcript."}</p>
       )}
     </Link>
   );
@@ -117,19 +117,19 @@ export function VisitList() {
     <section className="space-y-4 pb-12">
       <div className="flex items-end justify-between gap-3 pt-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Site visits</h1>
-          <p className="text-sm text-slate-500">Photos and the conversation in, a filled checklist with evidence out.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Site visits</h1>
+          <p className="text-sm text-zinc-500">Photos and the conversation in, a filled checklist with evidence out.</p>
         </div>
         {!creating && (
-          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-sm hover:bg-ink-soft">
             <Icon name="plus" /> New visit
           </button>
         )}
       </div>
 
       {creating && (
-        <form onSubmit={submit} className="rounded-2xl border border-teal-200 bg-white p-4 shadow-sm">
-          <label htmlFor="visit-name" className="text-sm font-semibold text-slate-900">
+        <form onSubmit={submit} className="rounded-2xl border border-zinc-300 bg-white p-4 shadow-sm">
+          <label htmlFor="visit-name" className="text-sm font-semibold text-ink">
             Name of the visit
           </label>
           <input
@@ -139,10 +139,10 @@ export function VisitList() {
             onChange={(event) => setName(event.target.value)}
             maxLength={120}
             placeholder="Customer or address, for example Schmidt, Lindenweg 4"
-            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30"
+            className="mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
-          <label htmlFor="visit-phone" className="mt-3 block text-sm font-semibold text-slate-900">
-            Homeowner's mobile number <span className="font-normal text-slate-500">(optional, for questions by SMS)</span>
+          <label htmlFor="visit-phone" className="mt-3 block text-sm font-semibold text-ink">
+            Homeowner's mobile number <span className="font-normal text-zinc-500">(optional, for questions by SMS)</span>
           </label>
           <input
             id="visit-phone"
@@ -152,13 +152,13 @@ export function VisitList() {
             onChange={(event) => setPhone(event.target.value)}
             maxLength={40}
             placeholder="+49 151 23456789"
-            className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30"
+            className="mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
           <div className="mt-3 flex gap-2">
-            <button type="submit" disabled={busy !== null} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60">
+            <button type="submit" disabled={busy !== null} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60">
               {busy === "new" && <Spinner />} Create visit
             </button>
-            <button type="button" onClick={() => setCreating(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <button type="button" onClick={() => setCreating(false)} className="rounded-full px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100">
               Cancel
             </button>
           </div>
@@ -175,25 +175,25 @@ export function VisitList() {
       )}
 
       {visits === null && !error && (
-        <div className="flex justify-center py-16 text-slate-400">
+        <div className="flex justify-center py-16 text-zinc-400">
           <Spinner className="size-6" />
         </div>
       )}
 
       {visits && visits.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-600">
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-6 py-12 text-center">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-500">
             <Icon name="camera" className="size-6" />
           </span>
-          <h2 className="mt-3 font-semibold text-slate-900">No visits yet</h2>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">Start a visit and upload its photos and transcript, or look around with the sample visit first.</p>
+          <h2 className="mt-3 font-semibold text-ink">No visits yet</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500">Start a visit and upload its photos and transcript, or look around with the sample visit first.</p>
         </div>
       )}
 
       <div className="grid gap-3 md:grid-cols-2">{visits?.map((visit) => <VisitCard key={visit.visitId} visit={visit} />)}</div>
 
       {visits && !hasSample && (
-        <button type="button" disabled={busy !== null} onClick={() => void create({ sample: true }, "sample")} className="mx-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-teal-700 ring-1 ring-inset ring-teal-600/30 hover:bg-teal-50 disabled:opacity-60">
+        <button type="button" disabled={busy !== null} onClick={() => void create({ sample: true }, "sample")} className="mx-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-inset ring-zinc-300 hover:bg-zinc-100 disabled:opacity-60">
           {busy === "sample" ? <Spinner /> : <Icon name="sparkle" />} Load the sample visit
         </button>
       )}
