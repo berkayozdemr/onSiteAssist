@@ -31,6 +31,8 @@ const partners = createPartners(config);
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
+// Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
+void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns could not be added", { event: "schema_update_failed", error }));
 
 export const app = new Hono();
 app.use(securityHeaders());
@@ -89,6 +91,7 @@ app.post("/api/visits/:id/outreach", partnerRoutes.outreach);
 app.get("/api/h/:token", partnerRoutes.homeownerView);
 app.post("/api/h/:token/photo", partnerRoutes.homeownerPhoto);
 app.post("/api/h/:token/answer", partnerRoutes.homeownerAnswer);
+app.post("/api/h/:token/hint", partnerRoutes.homeownerHint);
 app.on(["GET", "POST"], "/webhooks/vonage/inbound", partnerRoutes.vonageInbound);
 app.on(["GET", "POST"], "/webhooks/vonage/status", partnerRoutes.vonageStatus);
 

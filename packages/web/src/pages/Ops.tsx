@@ -22,7 +22,7 @@ const STEP_LABEL: Record<string, string> = {
   risk_flags: "7 Risk flags",
   output: "8 Output",
   camera_hint: "Camera hints",
-  outreach: "Homeowner SMS",
+  outreach: "Homeowner messages",
   eval: "Test visits",
 };
 
@@ -240,7 +240,7 @@ export function Ops() {
             )}
           </Panel>
 
-          <Panel title="Tokens and cost per visit" note="Every Gemini call of the visit: runs, camera hints and SMS texts">
+          <Panel title="Tokens and cost per visit" note="Every Gemini call of the visit: runs, camera hints and homeowner messages">
             {summary.visits.length === 0 ? (
               <Empty>No visit was worked on in this window.</Empty>
             ) : (

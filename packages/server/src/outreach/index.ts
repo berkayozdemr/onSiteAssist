@@ -1,13 +1,18 @@
 /**
- * Homeowner loop: draft an SMS for an open item, send it on a human tap, and feed the reply into the fix loop.
+ * Homeowner loop: draft a message for an open item, send it on a human tap, and feed the reply into the fix loop.
  * Owner: partners thread. See architecture section 5.
  *
  *   draftOutreach     writes the question and stores a draft with a one-time token. Sends nothing.
- *   sendOutreach      sends the draft through Vonage: the question plus the link to /h/<token>.
+ *   sendOutreach      sends the draft through Vonage: by WhatsApp when that is set up, and by SMS when WhatsApp
+ *                     is off or does not take the message. Both carry the link to /h/<token>.
  *   findByToken       the open request behind a link. Null once answered or expired.
- *   homeownerView     what the upload page shows.
- *   receivePhoto      a photo from the upload page: stored like any photo, then the fix loop for that slot.
+ *   homeownerView     what the homeowner's page shows.
+ *   homeownerHint     the live camera hint for the homeowner's guided camera.
+ *   receivePhoto      a photo from the page: checked against the slot, then stored and the fix loop for that slot.
  *   receiveText       a written answer from the page: same path as an SMS reply.
+ *   handleWhatsAppStatus  a WhatsApp message that could not be delivered goes out again by SMS.
+ *
+ * The WhatsApp conversation itself (what the bot answers to a message or a photo) is in chat.ts.
  *   handleInboundSms  an SMS reply: matched to the sender's latest open request, stored as a transcript
  *                     segment with origin "sms", turned into facts (see textFacts.ts), and written as the
  *                     answer of the item it was asked about (see voice/spokenAnswer.ts).
@@ -17,30 +22,34 @@
  * work on any server copy.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { newId, type HomeownerRequestView, type OutreachRequest, type PhotoRecord } from "@onsite/shared";
+import { newId, type CameraHint, type HomeownerRequestView, type OutreachRequest, type PhotoRecord } from "@onsite/shared";
+import { cameraHint } from "../camera/hint";
 import { HttpError } from "../errors";
+import { log } from "../log";
 import { normalizePhone, VonageError, type InboundSms, type SmsStatus } from "../partners/vonage";
+import type { WhatsAppStatus } from "../partners/vonageMessages";
 import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
 import { isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
+import { checkHomeownerPhoto, MAX_PHOTO_ATTEMPTS } from "./photoCheck";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
 
-const OPEN_STATUSES: OutreachRequest["status"][] = ["sent", "delivered"];
+export const OPEN_STATUSES: OutreachRequest["status"][] = ["sent", "delivered"];
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 export const uploadUrl = (deps: Deps, request: OutreachRequest) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/h/${request.token}`;
 
-const kindOf = (target: ItemTarget): "photo" | "text" => (target.slot ? "photo" : "text");
+export const kindOf = (target: ItemTarget): "photo" | "text" => (target.slot ? "photo" : "text");
 
 /** Used when Gemini is not available or writes something unusable. */
 function fallbackMessage(target: ItemTarget): string {
   if (target.slot) {
     return `Hello, this is your energy consultant. We still need one photo for your project: ${target.slot.title}. Please take it with the link below. Thank you!`;
   }
-  return `Hello, this is your energy consultant. One question is still open for your project: ${target.title}. Please reply to this SMS or use the link below. Thank you!`;
+  return `Hello, this is your energy consultant. One question is still open for your project: ${target.title}. Please simply reply to this message or use the link below. Thank you!`;
 }
 
-async function loadTarget(deps: Deps, visitId: string, itemId: string, partId: string | null) {
+export async function loadTarget(deps: Deps, visitId: string, itemId: string, partId: string | null) {
   const visit = await deps.partners.store.getVisit(visitId);
   if (!visit) throw new HttpError(404, "Visit not found.");
   const target = findItem(visit.checklistJson, itemId, partId);
@@ -50,7 +59,7 @@ async function loadTarget(deps: Deps, visitId: string, itemId: string, partId: s
   return { visit, target };
 }
 
-/** Writes the SMS text with Gemini and stores a draft request with a one-time token. Sends nothing. */
+/** Writes the message text with Gemini and stores a draft request with a one-time token. Sends nothing. */
 export async function draftOutreach(deps: Deps, input: { visitId: string; itemId: string; partId: string | null }): Promise<OutreachRequest> {
   const { target } = await loadTarget(deps, input.visitId, input.itemId, input.partId);
 
@@ -75,7 +84,7 @@ export async function draftOutreach(deps: Deps, input: { visitId: string; itemId
     // The link is ours to add. A text with its own link, or one that is too long for an SMS, is not used.
     if (written.length >= 10 && written.length <= 300 && !/https?:\/\//i.test(written)) message = written;
   } catch (error) {
-    console.warn(`SMS text for item ${input.itemId} uses the fallback: ${error instanceof Error ? error.message : error}`);
+    console.warn(`Message text for item ${input.itemId} uses the fallback: ${error instanceof Error ? error.message : error}`);
   }
 
   const now = Date.now();
@@ -110,25 +119,51 @@ export async function editDraft(deps: Deps, request: OutreachRequest, message: s
   return edited;
 }
 
-/** Sends a drafted request through Vonage. Only ever called from a human tap. */
+/** The first WhatsApp message: the question, then how to answer it. */
+export function whatsAppOpening(text: string, kind: "photo" | "text", link: string): string {
+  return kind === "photo"
+    ? `${text}\n\nTap this link to open a guided camera. It shows an outline and takes the photo by itself as soon as everything fits:\n${link}\n\nOr simply send the photo here in this chat.`
+    : `${text}\n\nSimply reply here in this chat. If you prefer a form, use this link:\n${link}`;
+}
+
+const smsText = (text: string, link: string) => `${text}\n${link}`;
+const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`;
+
+/**
+ * Sends a drafted request through Vonage. Only ever called from a human tap.
+ * WhatsApp is tried first. When it is not set up, or Vonage does not take the message, the same text goes out
+ * by SMS. A WhatsApp message that Vonage takes but cannot deliver is caught later by handleWhatsAppStatus.
+ */
 export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string): Promise<OutreachRequest> {
-  const { store, vonage } = deps.partners;
+  const { store, vonage, whatsapp } = deps.partners;
   // A failed send may be tried again. Anything already on its way may not, so the homeowner never gets it twice.
   if (request.status !== "draft" && request.status !== "failed") throw new HttpError(409, `This request is already ${request.status}.`);
-  const visit = await store.getVisit(request.visitId);
-  if (!visit?.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
+  const { visit, target } = await loadTarget(deps, request.visitId, request.itemId, request.partId);
+  if (!visit.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
 
   const text = (message ?? request.message).trim();
   const phone = normalizePhone(visit.homeownerPhone);
   const base = { ...request, message: text, homeownerPhone: phone };
+  const link = uploadUrl(deps, request);
+
+  if (whatsapp.enabled) {
+    try {
+      const { messageId } = await whatsapp.sendText({ to: phone, text: whatsAppOpening(text, kindOf(target), link) });
+      const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "whatsapp", chat: { photoAttempts: 0, botTurns: 0, lastProblem: null } };
+      await store.insert("outreach", [sent]);
+      log.info("Homeowner request sent by WhatsApp", { event: "outreach_sent", channel: "whatsapp", visitId: request.visitId });
+      return sent;
+    } catch (error) {
+      if (!(error instanceof VonageError)) throw error;
+      log.warn("WhatsApp did not take the message, falling back to SMS", { event: "outreach_fallback", reason: error.message, visitId: request.visitId });
+    }
+  }
+
   try {
-    const { messageId } = await vonage.sendSms({
-      to: phone,
-      text: `${text}\n${uploadUrl(deps, request)}`,
-      statusCallbackUrl: `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`,
-    });
-    const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId };
+    const { messageId } = await vonage.sendSms({ to: phone, text: smsText(text, link), statusCallbackUrl: statusCallback(deps) });
+    const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null };
     await store.insert("outreach", [sent]);
+    log.info("Homeowner request sent by SMS", { event: "outreach_sent", channel: "sms", visitId: request.visitId });
     return sent;
   } catch (error) {
     await store.insert("outreach", [{ ...base, status: "failed" }]);
@@ -146,7 +181,7 @@ export async function findByToken(deps: Deps, token: string): Promise<OutreachRe
   return request;
 }
 
-async function openRequest(deps: Deps, token: string) {
+export async function openRequest(deps: Deps, token: string) {
   const request = await findByToken(deps, token);
   if (!request) throw new HttpError(410, "This link has already been used or has expired.");
   const { target } = await loadTarget(deps, request.visitId, request.itemId, request.partId);
@@ -165,19 +200,28 @@ export async function homeownerView(deps: Deps, token: string): Promise<Homeowne
     slotDescription: target.slot?.description ?? null,
     options: target.options,
     expiresAt: request.expiresAt,
+    problem: request.chat?.lastProblem ?? null,
   };
 }
 
-const markAnswered = (deps: Deps, request: OutreachRequest) => deps.partners.store.insert("outreach", [{ ...request, status: "answered" }]);
-
-/** A photo from the upload page. It is stored like any photo and the fix loop runs for its slot. */
-export async function receivePhoto(deps: Deps, token: string, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoRecord> {
+/** One live camera frame from the homeowner's guided camera in, "ok" or one hint out. The slot comes from the link. */
+export async function homeownerHint(deps: Deps, token: string, frame: { mimeType: string; data: Uint8Array }): Promise<CameraHint> {
   const { request, target } = await openRequest(deps, token);
   if (!target.slot || !request.partId) throw new HttpError(400, "This request asks for a written answer, not a photo.");
-  if (!file.mimeType.startsWith("image/")) throw new HttpError(415, "Please upload a photo.");
-  if (file.data.length === 0) throw new HttpError(400, "The photo is empty.");
-  if (file.data.length > MAX_PHOTO_BYTES) throw new HttpError(413, "The photo is too large. The limit is 15 MB.");
+  return cameraHint(deps.partners, {
+    frame,
+    slot: { itemId: request.itemId, partId: request.partId, title: target.slot.title, description: target.slot.description ?? "" },
+    visitId: request.visitId,
+    previousProblem: request.chat?.lastProblem ?? undefined,
+    speak: false,
+  });
+}
 
+export const markAnswered = (deps: Deps, request: OutreachRequest) => deps.partners.store.insert("outreach", [{ ...request, status: "answered" }]);
+
+/** Stores a homeowner's photo like any other photo, closes the request and starts the fix loop for its slot. */
+export async function acceptHomeownerPhoto(deps: Deps, request: OutreachRequest, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoRecord> {
+  if (!request.partId) throw new HttpError(400, "This request asks for a written answer, not a photo.");
   const { store, storage } = deps.partners;
   const photoId = newId("p");
   const photo: PhotoRecord = {
@@ -203,7 +247,48 @@ export async function receivePhoto(deps: Deps, token: string, file: { mimeType: 
   return photo;
 }
 
-async function recordReply(deps: Deps, request: OutreachRequest, text: string, channel: "SMS" | "the upload page") {
+export type PhotoOutcome = { accepted: true; photo: PhotoRecord; stillImperfect: boolean } | { accepted: false; guidance: string };
+
+/**
+ * Checks a homeowner's photo against its slot. A good photo is accepted. One that is not good enough is turned
+ * down with advice and counted; after MAX_PHOTO_ATTEMPTS the next one is passed on as it is, so the homeowner
+ * is never sent round in circles. The consultant then sees the pipeline's own verdict on it.
+ */
+export async function judgeHomeownerPhoto(
+  deps: Deps,
+  request: OutreachRequest,
+  target: ItemTarget,
+  file: { mimeType: string; data: Uint8Array; fileName?: string },
+): Promise<PhotoOutcome> {
+  if (!target.slot || !request.partId) throw new HttpError(400, "This request asks for a written answer, not a photo.");
+  if (!file.mimeType.startsWith("image/")) throw new HttpError(415, "Please upload a photo.");
+  if (file.data.length === 0) throw new HttpError(400, "The photo is empty.");
+  if (file.data.length > MAX_PHOTO_BYTES) throw new HttpError(413, "The photo is too large. The limit is 15 MB.");
+
+  const chat = request.chat ?? { photoAttempts: 0, botTurns: 0, lastProblem: null };
+  const verdict = await checkHomeownerPhoto(deps, { visitId: request.visitId, itemTitle: target.title, slot: target.slot, image: file, lastProblem: chat.lastProblem });
+  const lastChance = chat.photoAttempts + 1 >= MAX_PHOTO_ATTEMPTS;
+  if (verdict.usable || lastChance) {
+    return { accepted: true, photo: await acceptHomeownerPhoto(deps, request, file), stillImperfect: !verdict.usable };
+  }
+  await deps.partners.store.insert("outreach", [{ ...request, chat: { ...chat, photoAttempts: chat.photoAttempts + 1, lastProblem: verdict.problem } }]);
+  return { accepted: false, guidance: verdict.guidance };
+}
+
+/** A photo from the homeowner's page. A photo that is not good enough comes back with advice and the link stays open. */
+export async function receivePhoto(deps: Deps, token: string, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoOutcome> {
+  const { request, target } = await openRequest(deps, token);
+  const outcome = await judgeHomeownerPhoto(deps, request, target, file);
+  // The chat hears about a photo that came in through the link, so the conversation does not end in silence.
+  if (outcome.accepted && request.channel === "whatsapp" && request.homeownerPhone) {
+    await deps.partners.whatsapp
+      .sendText({ to: request.homeownerPhone, text: "Thank you, your photo has arrived. That is all we needed. Your consultant will take it from here." })
+      .catch((error) => log.warn("The WhatsApp thank-you was not sent", { event: "chat_send_failed", reason: error instanceof Error ? error.message : String(error) }));
+  }
+  return outcome;
+}
+
+export async function recordReply(deps: Deps, request: OutreachRequest, text: string, channel: "SMS" | "WhatsApp" | "the upload page") {
   const visit = await deps.partners.store.getVisit(request.visitId);
   const target = visit ? findItem(visit.checklistJson, request.itemId, request.partId) : null;
   // A photo request is not answered by words. Any other request is about one item, so the reply is both
@@ -276,4 +361,35 @@ export async function handleSmsStatus(deps: Deps, status: SmsStatus): Promise<{ 
     status.status === "delivered" ? "delivered" : ["failed", "expired", "rejected"].includes(status.status) ? "failed" : null;
   if (next && request.status === "sent") await deps.partners.store.insert("outreach", [{ ...request, status: next }]);
   return { matched: true };
+}
+
+/**
+ * The status of a WhatsApp message. Delivered moves the request forward. A first message that WhatsApp could
+ * not deliver (the number has no WhatsApp, or has not joined the sandbox) goes out again by SMS.
+ */
+export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): Promise<{ matched: boolean; fellBack?: boolean }> {
+  const { store, vonage } = deps.partners;
+  const [request] = await store.findOutreach({ vonageMessageId: status.messageId });
+  // The bot's later messages have ids of their own and match nothing. Only the first message is followed.
+  if (!request) return { matched: false };
+  if (request.status !== "sent") return { matched: true };
+  if (status.status === "delivered") {
+    await store.insert("outreach", [{ ...request, status: "delivered" }]);
+    return { matched: true };
+  }
+  if (status.status !== "failed") return { matched: true };
+  if (!request.homeownerPhone) {
+    await store.insert("outreach", [{ ...request, status: "failed" }]);
+    return { matched: true };
+  }
+  try {
+    const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, uploadUrl(deps, request)), statusCallbackUrl: statusCallback(deps) });
+    await store.insert("outreach", [{ ...request, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null }]);
+    log.warn("WhatsApp could not deliver the message, sent by SMS instead", { event: "outreach_fallback", reason: "undeliverable", visitId: request.visitId });
+    return { matched: true, fellBack: true };
+  } catch (error) {
+    await store.insert("outreach", [{ ...request, status: "failed" }]);
+    log.error("WhatsApp could not deliver the message and the SMS failed too", { event: "outreach_failed", visitId: request.visitId, error });
+    return { matched: true, fellBack: false };
+  }
 }

@@ -624,6 +624,20 @@ export type OverlayShape = z.infer<typeof OverlayShapeSchema>;
 export const OutreachStatusSchema = z.enum(["draft", "sent", "delivered", "answered", "expired", "failed"]);
 export type OutreachStatus = z.infer<typeof OutreachStatusSchema>;
 
+export const OutreachChannelSchema = z.enum(["whatsapp", "sms"]);
+export type OutreachChannel = z.infer<typeof OutreachChannelSchema>;
+
+/** The little the chatbot has to remember between two messages. Kept on the request, so any server copy can go on. */
+export const OutreachChatSchema = z.object({
+  /** Photos the homeowner sent that were not good enough. After a few the photo is passed on as it is. */
+  photoAttempts: z.number().int().min(0),
+  /** Messages the bot has sent after the first one. A hard cap, so no conversation runs forever. */
+  botTurns: z.number().int().min(0),
+  /** What was wrong with the last photo, so the next check looks at it first. */
+  lastProblem: z.string().nullable().optional(),
+});
+export type OutreachChat = z.infer<typeof OutreachChatSchema>;
+
 export const OutreachRequestSchema = z.object({
   requestId: z.string(),
   visitId: VisitIdSchema,
@@ -639,7 +653,11 @@ export const OutreachRequestSchema = z.object({
   expiresAt: TimestampSchema,
   /** The number the SMS went to, digits only with country code (491701234567). Set once the request is sent. */
   homeownerPhone: z.string().nullable().optional(),
-  /** Vonage's id of the sent SMS. The delivery status webhook is matched to the request through it. */
+  /** Vonage's id of the sent message (SMS id or WhatsApp message uuid). The delivery status webhook is matched to the request through it. */
   vonageMessageId: z.string().nullable().optional(),
+  /** How the request went out. WhatsApp is tried first; SMS is the fallback. Not set on a draft. */
+  channel: OutreachChannelSchema.nullable().optional(),
+  /** Where the WhatsApp conversation stands. Not set for SMS. */
+  chat: OutreachChatSchema.nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;

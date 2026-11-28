@@ -48,6 +48,7 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     query: async () => {
       throw new Error("The in-memory store has no SQL. Set CLICKHOUSE_URL, or use the typed read methods.");
     },
+    ensureColumns: async () => {},
     getVisit: async (visitId) => tables.visits.findLast((v) => v.visitId === visitId) ?? null,
     listVisits: async () => latestBy(tables.visits, (v) => v.visitId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     listPhotos: async (visitId) =>

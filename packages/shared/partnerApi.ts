@@ -9,7 +9,7 @@ import { FactSchema, FlagRuleIdSchema, OutreachRequestSchema, TimestampSchema } 
 
 /**
  * Body of `POST /api/visits/:id/outreach`.
- *   { itemId, partId? }                 drafts the SMS and returns it. Nothing is sent.
+ *   { itemId, partId? }                 drafts the message and returns it. Nothing is sent.
  *   { requestId, send: true, message? } sends a draft, with the consultant's edited text when given.
  *   { itemId, partId?, send: true }     drafts and sends in one call.
  */
@@ -24,7 +24,7 @@ export type OutreachBody = z.infer<typeof OutreachBodySchema>;
 
 export const OutreachReplySchema = z.object({
   request: OutreachRequestSchema,
-  /** The link the SMS carries. It is added to the message when the SMS is sent. */
+  /** The link the message carries. It is added when the message is sent, by WhatsApp or SMS. */
   uploadUrl: z.string(),
 });
 export type OutreachReply = z.infer<typeof OutreachReplySchema>;
@@ -33,7 +33,7 @@ export type OutreachReply = z.infer<typeof OutreachReplySchema>;
 export const HomeownerRequestViewSchema = z.object({
   /** photo: the homeowner should take a photo. text: a short written answer is enough. */
   kind: z.enum(["photo", "text"]),
-  /** The question as it was sent by SMS. */
+  /** The question as it was sent. */
   question: z.string(),
   itemTitle: z.string(),
   itemDescription: z.string(),
@@ -43,11 +43,18 @@ export const HomeownerRequestViewSchema = z.object({
   /** For Radio and Checkbox items: the options to choose from. */
   options: z.array(z.string()),
   expiresAt: TimestampSchema,
+  /** For photo requests: what was wrong with the last photo the homeowner sent, if one was turned down. */
+  problem: z.string().nullable().optional(),
 });
 export type HomeownerRequestView = z.infer<typeof HomeownerRequestViewSchema>;
 
-/** Reply of `POST /api/h/:token/photo` and `POST /api/h/:token/answer`. */
-export const HomeownerAnswerReplySchema = z.object({ ok: z.literal(true) });
+/**
+ * Reply of `POST /api/h/:token/photo` and `POST /api/h/:token/answer`.
+ * ok false only happens for a photo: it did not show what was asked for. `guidance` says what to do
+ * differently, and the link stays open for another try.
+ */
+export const HomeownerAnswerReplySchema = z.object({ ok: z.boolean(), guidance: z.string().optional() });
+export type HomeownerAnswerReply = z.infer<typeof HomeownerAnswerReplySchema>;
 
 // --- voice
 

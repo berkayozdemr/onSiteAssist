@@ -171,6 +171,11 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.outreach
 ENGINE = MergeTree
 ORDER BY (visit_id, request_id, updated_at);
 
+-- WhatsApp chatbot: the channel a request went out on (whatsapp or sms) and the chat state as JSON
+-- (OutreachChat). The server also adds these two columns itself when it starts.
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS channel Nullable(String);
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String);
+
 -- One row per Gemini call: tokens and cost per visit and per step.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls
 (

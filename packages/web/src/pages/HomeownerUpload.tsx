@@ -1,16 +1,26 @@
-import { HomeownerAnswerReplySchema, HomeownerRequestViewSchema, type HomeownerRequestView } from "@onsite/shared";
-import { useEffect, useRef, useState } from "react";
+import { CameraHintSchema, HomeownerAnswerReplySchema, HomeownerRequestViewSchema, type HomeownerRequestView } from "@onsite/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
+import { GuidedCamera, type GuidedCameraProps } from "../camera/GuidedCamera";
+import type { HintPolicy } from "../camera/hintClient";
+import { pickOverlayShape } from "../camera/shape";
 
 /**
- * The page a homeowner opens from the SMS link. No login: the one-time token in the address is the key, and
- * it only allows answering the one question it was made for.
+ * The page a homeowner opens from the link in the WhatsApp message or SMS. No login: the one-time token in
+ * the address is the key, and it only allows answering the one question it was made for.
  * Owner: partners thread.
  *
- * It shows the question, then either a photo button (which opens the phone camera) or a text field. The photo
- * is a plain upload for now. Once the guided camera component exists it replaces the photo button here.
+ * A photo request opens the guided camera straight away: the outline of the thing to photograph, live hints,
+ * and the photo is taken by itself once everything fits. The server checks the photo once more; one that
+ * does not show what is needed comes back with advice and the camera opens again. Closing the camera shows
+ * the question with a plain photo button as the way out for phones where the camera cannot be started.
+ * A written request shows a text field.
  */
+
+/** The homeowner's camera asks for fewer hints than the consultant's: one every two seconds, sixty per opening. */
+const HOMEOWNER_HINT_POLICY: HintPolicy = { minIntervalMs: 2000, minChange: 5, maxRequestsPerSession: 60 };
+
 type State =
   | { step: "loading" }
   | { step: "gone"; message: string }
@@ -27,6 +37,33 @@ export function HomeownerUpload() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(true);
+  const path = `/api/h/${encodeURIComponent(token)}`;
+
+  const cameraHint = useCallback<GuidedCameraProps["requestHint"]>(
+    (frame, options) => {
+      const form = new FormData();
+      form.set("frame", frame, "frame.jpg");
+      return api(`${path}/hint`, CameraHintSchema, { method: "POST", body: form, signal: options.signal });
+    },
+    [path],
+  );
+  const cameraSave = useCallback<GuidedCameraProps["save"]>(
+    async (blob) => {
+      const form = new FormData();
+      form.set("photo", blob, `camera-${Date.now()}.jpg`);
+      let reply;
+      try {
+        reply = await api(`${path}/photo`, HomeownerAnswerReplySchema, { method: "POST", body: form });
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 410) setState({ step: "gone", message: GONE });
+        throw cause;
+      }
+      if (!reply.ok) return { status: "rejected", guidance: reply.guidance ?? "This photo does not quite show what is needed yet. Please try once more." };
+      return { status: "saved", message: "Thank you! The photo has arrived.", closeAfterMs: 1200, done: () => setState({ step: "done" }) };
+    },
+    [path],
+  );
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,7 +92,12 @@ export function HomeownerUpload() {
     setError(null);
     setState({ step: "sending", view });
     try {
-      await api(`/api/h/${encodeURIComponent(token)}/${path}`, HomeownerAnswerReplySchema, { method: "POST", ...init });
+      const reply = await api(`/api/h/${encodeURIComponent(token)}/${path}`, HomeownerAnswerReplySchema, { method: "POST", ...init });
+      if (!reply.ok) {
+        setPhoto(null);
+        setError(reply.guidance ?? "This photo does not quite show what is needed yet. Please try once more.");
+        return setState({ step: "ask", view });
+      }
       setState({ step: "done" });
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 410) return setState({ step: "gone", message: GONE });
@@ -82,6 +124,22 @@ export function HomeownerUpload() {
   const { view } = state;
   const sending = state.step === "sending";
 
+  if (view.kind === "photo" && cameraOpen) {
+    const title = view.slotTitle ?? view.itemTitle;
+    return (
+      <GuidedCamera
+        title={title}
+        problem={view.problem ?? undefined}
+        shape={pickOverlayShape(title, view.slotDescription ?? "")}
+        autoCapture
+        hintPolicy={HOMEOWNER_HINT_POLICY}
+        requestHint={cameraHint}
+        save={cameraSave}
+        onClose={() => setCameraOpen(false)}
+      />
+    );
+  }
+
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -106,20 +164,25 @@ export function HomeownerUpload() {
             onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
           />
           {previewUrl && <img src={previewUrl} alt="Your photo" className="max-h-96 w-full rounded-xl object-contain" />}
+          {!photo && (
+            <button type="button" disabled={sending} onClick={() => setCameraOpen(true)} className="min-h-12 w-full rounded-full bg-ink px-4 py-3 font-semibold text-paper disabled:opacity-50">
+              Open the guided camera
+            </button>
+          )}
           <button
             type="button"
             disabled={sending}
             onClick={() => fileInput.current?.click()}
-            className={`min-h-12 w-full rounded-full px-4 py-3 font-semibold ${photo ? "border border-zinc-300 text-zinc-700" : "bg-ink text-paper"} disabled:opacity-50`}
+            className="min-h-12 w-full rounded-full border border-zinc-300 px-4 py-3 font-semibold text-zinc-700 disabled:opacity-50"
           >
-            {photo ? "Take another photo" : "Take a photo"}
+            {photo ? "Take another photo" : "Use the phone's own camera instead"}
           </button>
           {photo && (
             <button type="button" disabled={sending} onClick={() => sendPhoto(view)} className="min-h-12 w-full rounded-full bg-ink px-4 py-3 font-semibold text-paper disabled:opacity-50">
               {sending ? "Sending…" : "Send this photo"}
             </button>
           )}
-          <p className="text-xs text-zinc-500">Tip: good light, no flash glare, and the whole object in the picture.</p>
+          <p className="text-xs text-zinc-500">The guided camera shows an outline and takes the photo by itself when everything fits. Tip: good light and the whole object in the picture.</p>
         </div>
       ) : (
         <form
@@ -157,7 +220,7 @@ export function HomeownerUpload() {
           <button type="submit" disabled={sending || !text.trim()} className="min-h-12 w-full rounded-full bg-ink px-4 py-3 font-semibold text-paper disabled:opacity-50">
             {sending ? "Sending…" : "Send answer"}
           </button>
-          <p className="text-xs text-zinc-500">You can also simply reply to the SMS.</p>
+          <p className="text-xs text-zinc-500">You can also simply reply to the message you got.</p>
         </form>
       )}
 

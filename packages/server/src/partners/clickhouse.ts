@@ -58,6 +58,8 @@ export interface ClickHouseStore {
    * into the SQL. Rows come back as ClickHouse returns them, in snake_case. Not available in the in-memory store.
    */
   query<Row>(sql: string, params?: Record<string, unknown>): Promise<Row[]>;
+  /** Adds columns that are newer than the tables. Safe on every start. Does nothing in the in-memory store. */
+  ensureColumns(): Promise<void>;
 
   // --- reads the API and the pipeline need. Each returns shared types, already converted from rows.
   getVisit(visitId: string): Promise<VisitRow | null>;
@@ -106,13 +108,18 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
         wait_for_async_insert: 1,
         // A read right after a write must see it, whichever replica answers.
         select_sequential_consistency: "1",
+        // A column the table does not have yet is left out and never fails the insert. See ensureColumns.
+        input_format_skip_unknown_fields: 1,
       },
     }),
   );
 }
 
 /** Exported for tests, which pass a fake client. */
-export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert" | "query">): ClickHouseStore {
+/** Columns added after the tables were first created. The same statements are in db/schema.sql. */
+const NEWER_COLUMNS = ["ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)", "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)"];
+
+export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert" | "query"> & Partial<Pick<ClickHouseClient, "command">>): ClickHouseStore {
   const query = async <R>(sql: string, params?: Record<string, unknown>): Promise<R[]> => {
     const result = await client.query({ query: sql, query_params: params, format: "JSONEachRow" });
     return (await result.json()) as R[];
@@ -136,6 +143,9 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
     },
 
     query,
+    ensureColumns: async () => {
+      for (const statement of NEWER_COLUMNS) await client.command?.({ query: statement });
+    },
 
     getVisit: async (visitId) => {
       const found = await rows("SELECT * FROM visits WHERE visit_id = {visitId:String} ORDER BY created_at DESC LIMIT 1", { visitId });

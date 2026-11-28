@@ -6,6 +6,7 @@ import { createGradiumClient, type GradiumClient } from "./gradium";
 import { createPhotoStorage, type PhotoStorage } from "./storage";
 import { createTavilyClient, type TavilyClient } from "./tavily";
 import { createVonageClient, type VonageClient } from "./vonage";
+import { createWhatsAppClient, type WhatsAppClient } from "./vonageMessages";
 
 /** Everything outside our own code. Passed into the pipeline and the routes, so tests can pass fakes. */
 export type Partners = {
@@ -14,6 +15,7 @@ export type Partners = {
   storage: PhotoStorage;
   gradium: GradiumClient;
   vonage: VonageClient;
+  whatsapp: WhatsAppClient;
   tavily: TavilyClient;
 };
 
@@ -25,8 +27,9 @@ export function createPartners(config: Config): Partners {
     storage: createPhotoStorage(config.storage),
     gradium: createGradiumClient(config.gradium),
     vonage: createVonageClient(config.vonage),
+    whatsapp: createWhatsAppClient(config.whatsapp),
     tavily: createTavilyClient(config.tavily),
   };
 }
 
-export type { ClickHouseStore, GeminiClient, GradiumClient, PhotoStorage, TavilyClient, VonageClient };
+export type { ClickHouseStore, GeminiClient, GradiumClient, PhotoStorage, TavilyClient, VonageClient, WhatsAppClient };
