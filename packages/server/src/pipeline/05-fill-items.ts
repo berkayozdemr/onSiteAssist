@@ -53,6 +53,9 @@ export async function fillItems(
   for (const assignment of input.matching.assignments) if (assignment.photoIds.length > 0) filledParts.add(assignment.slotId);
   const rawIsFilled: PartFilledLookup = (itemId, partId) => filledParts.has(`${itemId}:${partId}`);
 
+  /** Titles of what other segments ask, so a free text item does not collect facts that belong there. */
+  const elsewhere = (segment: FlatSegment) => unique(flat.items.filter((item) => item.segmentKey !== segment.segmentKey && isFillType(item.type)).map((item) => item.title.trim()));
+
   const drafts: DraftAnswer[] = [];
   let done = 0;
   const failures: unknown[] = [];
@@ -62,6 +65,7 @@ export async function fillItems(
     const items = segment.itemIds.flatMap((id) => itemsById.get(id) ?? []);
     const pending = items.filter(willFill);
     const pendingIds = new Set(pending.map((item) => item.itemId));
+    const askedElsewhere = elsewhere(segment);
 
     // An item is skipped only when a rule that is already decided hides it. A rule that points at an item of
     // this same call is not decided yet, so the item is asked and step 6 hides it afterwards if needed.
@@ -77,7 +81,7 @@ export async function fillItems(
         const reply = await ctx.partners.gemini.generateJson({
           tier: "strong",
           system: FILL_SYSTEM,
-          prompt: buildFillPrompt({ segment, items, ask, facts }),
+          prompt: buildFillPrompt({ segment, items, ask, facts, askedElsewhere }),
           schema: FillReplySchema,
           visitId: ctx.visitId,
           step: "fill_items",

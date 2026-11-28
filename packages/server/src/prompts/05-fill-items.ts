@@ -41,8 +41,11 @@ Rules:
 - If no fact supports an answer, return the item with option, options and text all null and confidence 0.
 - Radio: set "option" to the number of exactly one option. Checkbox: set "options" to the numbers of every
   option that applies. Freetext: set "text" to a short plain answer in English, with units, without Markdown.
-- A Freetext item that asks for "other" or "more" information should hold only facts that no other item of
-  the section already covers. Leave it null when there is nothing to add.
+- A fact supports an item only when it is about the very thing the item asks for. A meter number is not a
+  meter cabinet number, and a passage width is not information about the building. When in doubt, leave it null.
+- A Freetext item that asks for "other", "more" or "anything else" is a place for leftovers on its own topic:
+  use only facts that no other item answers, neither in this section nor in the list of items asked elsewhere.
+  Leave it null when there is nothing to add.
 - "factIds" lists every fact the value rests on. A value without a fact id is thrown away.
 - A web fact may confirm an answer but can never be the only fact behind it.
 - When facts disagree about an item, choose the best supported value, prefer a clear photo over something
@@ -71,7 +74,7 @@ function factLine(fact: Fact): string {
  * `context` are the segment's display items (titles and hint texts) and items that are not asked, in order,
  * so the model reads the section the way the consultant does.
  */
-export function buildFillPrompt(input: { segment: FlatSegment; items: FlatItem[]; ask: PromptItem[]; facts: Fact[] }): string {
+export function buildFillPrompt(input: { segment: FlatSegment; items: FlatItem[]; ask: PromptItem[]; facts: Fact[]; askedElsewhere?: string[] }): string {
   const aliasOf = new Map(input.ask.map((entry) => [entry.item.itemId, entry.alias]));
   const lines: string[] = [`Checklist block: ${input.segment.blockName}`, `Section: ${input.segment.segmentName}`, "", "Items, in checklist order:"];
 
@@ -85,6 +88,11 @@ export function buildFillPrompt(input: { segment: FlatSegment; items: FlatItem[]
     }
     lines.push(`${alias} [${item.type}] ${item.title}${description}`);
     item.options.forEach((option, index) => lines.push(`    ${index + 1}. ${option.text}`));
+  }
+
+  if (input.askedElsewhere?.length) {
+    lines.push("", "Asked elsewhere in the checklist (do not answer these here, and do not repeat their facts in a free text item):");
+    lines.push(input.askedElsewhere.join("; "));
   }
 
   lines.push("", "Facts (id | key = value | source | confidence):");
