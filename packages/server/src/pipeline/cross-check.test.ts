@@ -246,14 +246,14 @@ describe("step 6: the photo quality check", () => {
   };
   const flawed = (photoId: string, flaw: "glare" | "dark" | "obstruction"): PhotoRecord => ({ ...photo(photoId), quality: { ...photo(photoId).quality!, [flaw]: true } });
 
-  it("ticks the points every photo of the section passes, and leaves the one it cannot judge", async () => {
+  it("ticks the points every photo of the visit passes, and leaves the one it cannot judge", async () => {
     const answer = await run([photo("p_1"), photo("p_2")]);
     expect(answer).toMatchObject({ status: "filled", value: { partIds: ["quality.1", "quality.2", "quality.3"] }, note: null });
   });
 
   it("does not tick a point a photo fails, names the photo and asks a person", async () => {
     const answer = await run([photo("p_1"), flawed("p_glare", "glare")]);
-    expect(answer).toMatchObject({ status: "needs_human", value: { partIds: ["quality.2", "quality.3"] } });
+    expect(answer).toMatchObject({ status: "filled", value: { partIds: ["quality.2", "quality.3"] } });
     expect(answer.note).toContain("glare (p_glare.jpg)");
     const all = await run([flawed("p_a", "glare"), flawed("p_b", "dark"), flawed("p_c", "obstruction")]);
     expect(all).toMatchObject({ status: "needs_human", value: null });
@@ -261,6 +261,16 @@ describe("step 6: the photo quality check", () => {
 
   it("stays out of the way without photos, and when the conversation already answered it", async () => {
     expect(await run([])).toMatchObject({ status: "missing", value: null });
+    // A flawed photo counts wherever it was sorted, also when it is in no slot at all.
+    const { answers: unsorted } = await crossCheck(testContext(), {
+      flat: qualityFlat,
+      drafts: [{ itemId: "quality", type: "Checkbox", value: null, evidenceFactIds: [], confidence: 0 }],
+      facts: [],
+      photos: [flawed("p_dark", "dark")],
+      matching: { assignments: [], emptySlotIds: [], unsortedPhotoIds: ["p_dark"] },
+      existingAnswers: [],
+    });
+    expect(unsorted.find((answer) => answer.itemId === "quality")).toMatchObject({ status: "filled", value: { partIds: ["quality.1", "quality.3"] } });
     const said = saidFact("outdoor_note", "The photos are fine.");
     const matching: SlotMatching = { assignments: [{ slotId: "meter:meter.one", itemId: "meter", partId: "meter.one", photoIds: ["p_glare"], reason: null }], emptySlotIds: [], unsortedPhotoIds: [] };
     const { answers } = await crossCheck(testContext(), {

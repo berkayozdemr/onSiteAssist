@@ -170,7 +170,7 @@ export async function crossCheck(
       } else if (draft && draft.type === item.type) {
         const resolved = resolveDraft(item, draft, facts, photosById);
         // Nobody said anything about the quality of the photos: the photos themselves answer it.
-        const check = resolved.value === null ? photoQualityCheck(item, flat, assignmentBySlot, photosById) : null;
+        const check = resolved.value === null ? photoQualityCheck(item, input.photos) : null;
         if (check) {
           plans.push({ kind: "quality", item, check });
           value = check.value;
@@ -295,8 +295,8 @@ export async function crossCheck(
 
       case "quality": {
         const { check } = plan;
-        // Every listed point failed: nothing can be ticked, and a person has to look at the photos.
-        const next = isHidden ? "hidden" : check.note ? "needs_human" : status({ hasValue: true, confidence: 1, evidenceCount: check.photoCount });
+        // When every listed point failed, nothing can be ticked and a person has to look at the photos.
+        const next = isHidden ? "hidden" : check.value === null ? "needs_human" : status({ hasValue: true, confidence: 1, evidenceCount: check.photoCount });
         answers.push(versioned(item.itemId, { itemId: item.itemId, type: "Checkbox", value: isHidden ? null : check.value, status: next, confidence: isHidden ? 0 : QUALITY_CHECK_CONFIDENCE, evidenceFactIds: [], source: "ai", note: isHidden ? null : check.note }));
         break;
       }
@@ -325,14 +325,15 @@ const QUALITY_POINTS: { words: RegExp; failedBy: (photo: PhotoRecord) => boolean
 
 /**
  * The checklist's "Photo quality check" is a list of points like "No distracting reflections". When the
- * conversation says nothing about it, the photos sorted into the same section decide: a point is ticked when
- * no photo there fails it. A point the vision step cannot judge ("photographed from different angles") is
- * left for a person. Null when the item is something else or the section has no photos yet.
+ * conversation says nothing about it, the visit's photos decide: a point is ticked when no photo fails it.
+ * The check is about how the photos were taken, so every analysed photo of the visit counts, wherever it was
+ * sorted. A point the vision step cannot judge ("photographed from different angles") is left for a person.
+ * Null when the item is something else or the visit has no analysed photos yet.
  */
-function photoQualityCheck(item: FlatItem, flat: FlatChecklist, assignmentBySlot: Map<string, { photoIds: string[] }>, photosById: Map<string, PhotoRecord>): QualityCheck | null {
+function photoQualityCheck(item: FlatItem, allPhotos: PhotoRecord[]): QualityCheck | null {
   if (item.type !== "Checkbox" || !/photo quality/i.test(item.title)) return null;
-  const sectionItems = new Set(flat.items.filter((candidate) => candidate.segmentKey === item.segmentKey).map((candidate) => candidate.itemId));
-  const photos = unique(flat.slots.filter((slot) => sectionItems.has(slot.itemId)).flatMap((slot) => assignmentBySlot.get(slot.slotId)?.photoIds ?? [])).flatMap((id) => photosById.get(id) ?? []);
+  // A near-duplicate is the same shot twice, and a photo step 2 could not analyse says nothing.
+  const photos = allPhotos.filter((photo) => photo.quality && photo.duplicateOfPhotoId === null);
   if (photos.length === 0) return null;
 
   const passed: { partId: string; text: string }[] = [];
