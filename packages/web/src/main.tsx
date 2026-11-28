@@ -4,6 +4,9 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { LiveCoachProvider } from "./live/LiveCoachProvider";
 import "./index.css";
+import { startOutbox } from "./offline/outbox";
+
+startOutbox();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

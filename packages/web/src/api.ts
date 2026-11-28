@@ -20,6 +20,10 @@ import {
   type PrevisitBody,
 } from "@onsite/shared";
 import { z } from "zod";
+import { reportNetwork } from "./offline/network";
+
+/** A call with no signal of its own is given up after this long. On a dying signal a request can otherwise hang for minutes. */
+const TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   constructor(
@@ -34,10 +38,14 @@ export class ApiError extends Error {
 export async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, init);
-  } catch {
+    response = await fetch(path, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (error) {
+    // A TypeError is the browser saying the request never got through. A caller's own signal firing (a camera
+    // hint that is no longer needed, or Gemini being slow) says nothing about the network.
+    if (error instanceof TypeError || !init?.signal) reportNetwork(false);
     throw new ApiError(0, "Cannot reach the server. Check the connection and try again.");
   }
+  reportNetwork(true);
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = body && typeof body === "object" && "message" in body ? String(body.message) : response.statusText;
@@ -90,15 +98,17 @@ export const finishVisit = (visitId: string, overrideReason?: string) => api(`${
 export const reopenVisit = (visitId: string) => api(`${visitPath(visitId)}/reopen`, VisitClosureSchema, { method: "POST" });
 
 /** Bulk upload. When every file of a batch is turned down the server answers 400 with the reasons, which is still a result. */
-export async function uploadPhotos(visitId: string, files: File[]) {
+export async function uploadPhotos(visitId: string, files: File[], timeoutMs = 90_000) {
   const form = new FormData();
   for (const file of files) form.append("photos", file, file.name);
   let response: Response;
   try {
-    response = await fetch(`${visitPath(visitId)}/photos`, { method: "POST", body: form });
+    response = await fetch(`${visitPath(visitId)}/photos`, { method: "POST", body: form, signal: AbortSignal.timeout(timeoutMs) });
   } catch {
+    reportNetwork(false);
     throw new ApiError(0, "Cannot reach the server. Check the connection and try again.");
   }
+  reportNetwork(true);
   const body: unknown = await response.json().catch(() => null);
   const result = UploadPhotosResultSchema.safeParse(body);
   if (result.success) return result.data;

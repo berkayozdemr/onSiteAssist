@@ -82,11 +82,11 @@ export function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
 }
 
 /** Uploads a voice note. With an itemId the note is read as a fix for that checklist item. */
-export function sendVoiceNote(visitId: string, wav: Blob, itemId?: string): Promise<VoiceNoteReply> {
+export function sendVoiceNote(visitId: string, wav: Blob, itemId?: string, signal?: AbortSignal): Promise<VoiceNoteReply> {
   const form = new FormData();
   form.set("audio", wav, "voice-note.wav");
   if (itemId) form.set("itemId", itemId);
-  return api(`/api/visits/${encodeURIComponent(visitId)}/voice-notes`, VoiceNoteReplySchema, { method: "POST", body: form });
+  return api(`/api/visits/${encodeURIComponent(visitId)}/voice-notes`, VoiceNoteReplySchema, { method: "POST", body: form, signal });
 }
 
 /** The address of a spoken camera hint, playable with `new Audio(hintSpeechUrl("open_cover")).play()`. */

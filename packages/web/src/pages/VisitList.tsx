@@ -1,7 +1,9 @@
 import type { VisitSummary } from "@onsite/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createVisit, listVisits, startPrevisit } from "../api";
+import { createVisit, startPrevisit } from "../api";
+import { useOnline } from "../offline/useOutbox";
+import { loadVisits, prefetchVisits } from "../offline/visitCache";
 import { Icon, Spinner } from "../components/Icon";
 import { STATUS, StatusBar } from "../components/StatusBadge";
 import { ATTENTION } from "../lib/checklist";
@@ -85,17 +87,21 @@ export function VisitList() {
   const [prepare, setPrepare] = useState(false);
   const [visitDate, setVisitDate] = useState("");
 
+  const online = useOnline();
   const load = () =>
-    listVisits()
-      .then((list) => {
-        setVisits(list);
+    loadVisits()
+      .then(({ data, saved }) => {
+        setVisits(data);
         setError(null);
+        // Fresh from the server: keep the newest visits on the phone too, so they open in a house without signal.
+        if (!saved) void prefetchVisits(data);
       })
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not load the visits."));
 
+  // On opening, and again when the connection comes back.
   useEffect(() => {
     void load();
-  }, []);
+  }, [online]);
 
   // Keep the list fresh while a run is going somewhere.
   const anyRunning = visits?.some((visit) => visit.run?.status === "running") ?? false;
@@ -133,7 +139,7 @@ export function VisitList() {
           <p className="text-sm text-zinc-500">Photos and the conversation in, a filled checklist with evidence out.</p>
         </div>
         {!creating && (
-          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-sm hover:bg-ink-soft">
+          <button type="button" disabled={!online} title={online ? undefined : "A new visit needs a connection. Start it before you go inside."} onClick={() => setCreating(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-sm hover:bg-ink-soft disabled:opacity-50">
             <Icon name="plus" /> New visit
           </button>
         )}
