@@ -18,6 +18,7 @@ const EnvSchema = z.object({
   GEMINI_MODEL_FAST: optional,
   GEMINI_MODEL_STRONG: optional,
   GEMINI_MODEL_IMAGE: optional,
+  GEMINI_PHOTO_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
   GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
   GEMINI_CONCURRENCY_TOTAL: numberOr(24),
 
@@ -42,8 +43,8 @@ const EnvSchema = z.object({
   TAVILY_API_KEY: optional,
 
   CONFIDENCE_THRESHOLD: numberOr(DEFAULT_CONFIDENCE_THRESHOLD),
-  RISK_MAIN_FUSE_MIN_AMPS: optionalNumber,
-  RISK_PASSAGE_MIN_WIDTH_CM: optionalNumber,
+  RISK_MAIN_FUSE_MIN_AMPS: numberOr(50),
+  RISK_PASSAGE_MIN_WIDTH_CM: numberOr(80),
 });
 
 export type Config = ReturnType<typeof loadConfig>;
@@ -58,10 +59,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       apiKey: e.GEMINI_API_KEY,
       /** Model names are only written here. "fast" reads photos and camera frames, "strong" reads the transcript and fills. */
       models: {
-        fast: e.GEMINI_MODEL_FAST ?? "gemini-2.5-flash",
-        strong: e.GEMINI_MODEL_STRONG ?? "gemini-2.5-pro",
-        image: e.GEMINI_MODEL_IMAGE ?? "gemini-2.5-flash-image",
+        fast: e.GEMINI_MODEL_FAST ?? "gemini-3.8-flash",
+        strong: e.GEMINI_MODEL_STRONG ?? "gemini-4-neon",
+        image: e.GEMINI_MODEL_IMAGE ?? "gemini-3-pro-image",
       },
+      /**
+       * Which model looks at the photos (step 2) and sorts them into slots (step 3). "strong" is the best
+       * quality. "fast" costs a fraction and scored the same on the 48 challenge photos.
+       */
+      photoTier: e.GEMINI_PHOTO_TIER ?? ("strong" as const),
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },
@@ -81,8 +87,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     tavily: { apiKey: e.TAVILY_API_KEY },
     pipeline: {
       confidenceThreshold: e.CONFIDENCE_THRESHOLD,
-      /** Open thresholds, to confirm with Reonic. Undefined switches the numeric part of the rule off. */
-      risk: { mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS, passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM },
+      /**
+       * Provisional thresholds, to confirm with a Reonic expert. A main fuse below 50 A flags the common 3 x 35 A
+       * connection once a heat pump or wallbox is planned; a passage below 80 cm flags tight access.
+       */
+      risk: { mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS as number | undefined, passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM as number | undefined },
     },
   };
 }

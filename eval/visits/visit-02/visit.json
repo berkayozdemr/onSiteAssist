@@ -1,0 +1,122 @@
+{
+  "visitId": "visit-02",
+  "title": "Old farmhouse full of risks: asbestos roof, old meter cabinet, closed service box",
+  "profile": "Half-timbered farmhouse from about 1890, inherited, owner-occupied. PV is meant for the workshop extension, whose roof is corrugated fibre cement from the 1970s. Meter cabinet is a wooden board with screw-in fuses and a Ferraris meter. Service connection box is sealed and in a dark corner. Oil boiler from 1994, hot water from electric instantaneous heaters. Cellar door 68 cm, steep stairs. Only place for the outdoor unit is a 3 m passage to the neighbour. The hard visit: every risk flag the challenge names should fire here.",
+  "checklist": "../../checklists/example.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "speakerRoles": {
+    "Speaker 1": "homeowner",
+    "Speaker 2": "consultant"
+  },
+  "plantedCases": [
+    {
+      "id": "asbestos_roof",
+      "description": "Corrugated fibre cement roof from the 1970s, called Eternit by the homeowner: tile type Other and a high asbestos flag."
+    },
+    {
+      "id": "old_meter_cabinet",
+      "description": "Wooden board with screw-in fuses and a Ferraris meter: replacement Yes and a high flag."
+    },
+    {
+      "id": "closed_service_box",
+      "description": "The service connection box is sealed and dark, so the main fuse is unknown while a heat pump is planned."
+    },
+    {
+      "id": "blurry_nameplate",
+      "description": "The only nameplate photo is motion-blurred: the slot must not count as cleanly filled."
+    },
+    {
+      "id": "possible_listed_building",
+      "description": "Homeowner guesses the 1890 half-timbered house is not listed: answer No, but a flag must warn."
+    },
+    {
+      "id": "tight_access",
+      "description": "Cellar door 68 cm, headroom 1.75 m, steep stairs, measured by the consultant."
+    },
+    {
+      "id": "close_neighbour",
+      "description": "Outdoor unit only fits in a 3 m passage to the neighbouring house."
+    },
+    {
+      "id": "no_hot_water_tank",
+      "description": "Hot water comes from instantaneous heaters while a heat pump is planned."
+    },
+    {
+      "id": "unknown_date_of_birth",
+      "description": "The contract is in the late father's name, so the date of birth stays missing."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_2205.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "shows": "Oil boiler with burner, two oil tanks behind a low wall",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2208.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_63anpk63anpk63an.jpeg",
+      "shows": "Overgrown slope behind the house: scaffolding area that needs clearing",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2213.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_a7y88la7y88la7y8.jpeg",
+      "shows": "Ferraris meter close-up, reading 27519.4, screw-in fuses beside it",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2214.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_b30evsb30evsb30e.jpeg",
+      "shows": "Cellar room with free floor next to an old boiler: place for the indoor unit",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2223.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+      "shows": "Old meter cabinet: wooden board, screw-in fuses, Ferraris meter",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2224.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+      "shows": "Corrugated fibre cement roof of the extension, mossy, ladder at the gutter",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2233.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "shows": "Narrow passage between the house and the neighbour: only outdoor unit location",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2237.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qonin4qonin4qoni.jpeg",
+      "shows": "Half-timbered house from the street",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2248.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_z587n9z587n9z587.jpeg",
+      "shows": "Closed service connection box in a dark cellar corner",
+      "quality": "dark, cover closed, fuse rating not visible"
+    },
+    {
+      "file": "IMG_2291.jpg",
+      "origin": "gemini+local blur",
+      "generatedFile": "generated/nameplate-oil-boiler.jpg",
+      "shows": "Nameplate of the oil boiler, taken at arm's length",
+      "quality": "motion blur, text unreadable"
+    }
+  ]
+}

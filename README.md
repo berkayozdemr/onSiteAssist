@@ -108,6 +108,8 @@ The server and the built web app ship as one container on Google Cloud Run (`Doc
 2. Fill `.env`, including `GCP_PROJECT_ID`.
 3. `gcloud auth login` with the hackathon account, then `./scripts/deploy.sh`.
 
+Live during the hackathon: https://site-visit-copilot-xb7tutvdia-ey.a.run.app (health: `/api/health`).
+
 The script prints the HTTPS address and the two Vonage webhook addresses. Cloud Run is set to keep the CPU on and one copy warm, because a pipeline run continues after the request that started it has returned.
 
 ## Keys

@@ -130,12 +130,18 @@ export type PhotoCategory = z.infer<typeof PhotoCategorySchema>;
 export const PhotoOriginSchema = z.enum(["upload", "guided_camera", "homeowner"]);
 export type PhotoOrigin = z.infer<typeof PhotoOriginSchema>;
 
+/** The single problems step 2 can name on a photo. "finger" and "partly_hidden" both also set `obstruction`. */
+export const PhotoIssueSchema = z.enum(["blur", "dark", "glare", "finger", "partly_hidden"]);
+export type PhotoIssue = z.infer<typeof PhotoIssueSchema>;
+
 export const PhotoQualitySchema = z.object({
   blur: z.boolean(),
   glare: z.boolean(),
   dark: z.boolean(),
   /** A finger, a shadow or an object covers part of the target. */
   obstruction: z.boolean(),
+  /** The problems found, most serious first. Tells a finger apart from a target that is cut off or covered. */
+  issues: z.array(PhotoIssueSchema).optional(),
   /** False when the photo cannot be used as evidence for its slot. A poor only-photo makes the item needs_human. */
   usable: z.boolean(),
   /** Overall quality from 0 to 1. Used to rank photos inside a slot. */
@@ -471,6 +477,21 @@ export const OutputItemSchema = z.discriminatedUnion("type", [
 ]);
 export type OutputItem = z.infer<typeof OutputItemSchema>;
 
+/**
+ * A disagreement between sources on one of the CROSS_CHECK_KEYS (heating fuel, roof material, main fuse
+ * rating, hot water supply). Step 6 compares these even when no checklist item asks for them.
+ */
+export const KeyFactConflictSchema = z.object({
+  key: FactKeySchema,
+  /** The value step 6 would pre-select: the photo's, unless the photo is poor or the spoken value was measured. */
+  preferredValue: z.string(),
+  /** One sentence for the planner that names both sides. */
+  note: z.string(),
+  evidence: z.array(EvidenceSchema),
+  evidenceFactIds: z.array(FactIdSchema),
+});
+export type KeyFactConflict = z.infer<typeof KeyFactConflictSchema>;
+
 export const OutputSchema = z.object({
   visitId: VisitIdSchema,
   /** The run that produced the latest AI answers. */
@@ -483,10 +504,19 @@ export const OutputSchema = z.object({
    */
   items: z.record(z.string(), OutputItemSchema),
   flags: z.array(FlagSchema),
+  /** Key facts on which the sources disagree, whether or not an item asks for them. Absent when there are none. */
+  keyFactConflicts: z.array(KeyFactConflictSchema).optional(),
   /** Photos that fit no slot. */
   unsortedPhotoIds: z.array(PhotoIdSchema),
   /** Every photo of the visit, so a photo id can be mapped back to the uploaded file name. */
-  photos: z.array(z.object({ photoId: PhotoIdSchema, fileName: z.string() })),
+  photos: z.array(
+    z.object({
+      photoId: PhotoIdSchema,
+      fileName: z.string(),
+      /** Copy of PhotoRecord.quality.usable. Absent while the photo has not been analysed. */
+      usable: z.boolean().optional(),
+    }),
+  ),
 });
 export type Output = z.infer<typeof OutputSchema>;
 
@@ -607,5 +637,9 @@ export const OutreachRequestSchema = z.object({
   status: OutreachStatusSchema,
   createdAt: TimestampSchema,
   expiresAt: TimestampSchema,
+  /** The number the SMS went to, digits only with country code (491701234567). Set once the request is sent. */
+  homeownerPhone: z.string().nullable().optional(),
+  /** Vonage's id of the sent SMS. The delivery status webhook is matched to the request through it. */
+  vonageMessageId: z.string().nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;

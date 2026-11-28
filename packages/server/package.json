@@ -7,12 +7,17 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsup",
     "start": "node dist/index.js",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "photo-eval": "tsx --env-file-if-exists=../../.env scripts/photo-eval.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@clickhouse/client": "^1.25.0",
+    "@google-cloud/storage": "^9.0.0",
     "@hono/node-server": "^2.0.0",
     "@onsite/shared": "workspace:*",
     "hono": "^4.13.0",
+    "sharp": "^0.35.5",
     "zod": "^4.1.0"
   },
   "devDependencies": {

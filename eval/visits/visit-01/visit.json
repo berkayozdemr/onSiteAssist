@@ -1,0 +1,122 @@
+{
+  "visitId": "visit-01",
+  "title": "Easy modern house: PV and heat pump, sources agree",
+  "profile": "1987 single-family house, owner-occupied. Wants 8 to 9 kWp PV with all-black modules and a heat pump replacing a 2004 gas boiler. Modern meter cabinet from 2019, digital meter, 3 x 35 A main fuse, 300 litre hot water tank fed by two solar thermal collectors. Outdoor unit 7 m from the neighbour. The baseline visit: almost everything can be filled and nothing contradicts.",
+  "checklist": "../../checklists/example.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "solar_thermal_existing",
+      "description": "Solar thermal collectors are on the roof and confirmed in the talk: info flag expected."
+    },
+    {
+      "id": "photo_in_two_slots",
+      "description": "The meter 1.8.0 photo and the power of attorney belong in two blocks at once."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1106.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "shows": "Tiled cellar room with pipes: place for the indoor unit",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1111.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "shows": "House from the garden: dark pan tile roof with two solar thermal collectors",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1115.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_boe3nlboe3nlboe3.jpeg",
+      "shows": "Paved strip along the side of the house: scaffolding area",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1117.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "shows": "Outside wall with a white cross under the cellar window: wall penetration, outside",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1126.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "shows": "House connection box, open, labelled 3 x 35 A",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1130.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_n1y805n1y805n1y8.jpeg",
+      "shows": "Close-up of the two solar thermal collectors on the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1136.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "shows": "Lawn next to the house with wooden stakes: outdoor unit location, fence nearby",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1139.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "shows": "Digital meter display: 1.8.0, 48312.7 kWh",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1141.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_sevd9xsevd9xsevd.jpeg",
+      "shows": "Modern meter cabinet, door open, digital meter and free space",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1142.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "shows": "Cellar wall with a pencil cross: wall penetration, inside",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1145.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_x5hsetx5hsetx5hs.jpeg",
+      "shows": "Close-up of concrete pan tiles (Frankfurt pan) from the ladder",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1146.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "shows": "Wall-hung gas boiler with a separate hot water tank",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1191.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/nameplate-gas-boiler.jpg",
+      "shows": "Nameplate of the gas boiler: Thermowerk GB 24-2, 2004, 24 kW",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1192.jpg",
+      "origin": "gemini",
+      "generatedFile": "generated/power-of-attorney.jpg",
+      "shows": "Signed power of attorney form with IBAN and BIC (fictional)",
+      "quality": "ok"
+    }
+  ]
+}
