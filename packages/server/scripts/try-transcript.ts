@@ -7,7 +7,8 @@
  * With --note, the note is read in a second call as a new segment on top of the facts of the first call,
  * the way a voice note arrives after the pipeline has run.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { TranscriptSchema, type Fact } from "@onsite/shared";
 import { loadConfig } from "../src/config";
 import { createGeminiClient, type GeminiThinkingLevel } from "../src/partners/gemini";
@@ -65,4 +66,5 @@ if (note) {
 }
 
 const out = flag("--out");
+if (out) mkdirSync(dirname(out), { recursive: true });
 if (out) writeFileSync(out, JSON.stringify({ meeting, note: noteResult ?? null }, null, 2));
