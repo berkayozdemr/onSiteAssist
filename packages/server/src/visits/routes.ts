@@ -29,7 +29,7 @@ import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
 import { startRun, type RunHandle } from "../pipeline/run";
-import { findPhotoVisitId, latestRun, listVisits } from "./repo";
+import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
 
@@ -37,6 +37,7 @@ type Deps = { config: Config; partners: Partners };
 
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 const PROGRESS_POLL_MS = 400;
+const MAX_VISITS = 50;
 const STREAM_MAX_MS = 15 * 60 * 1000;
 
 const notFound = (c: Context, what = "Visit") => c.json({ error: "not_found", message: `${what} not found.` }, 404);
@@ -111,7 +112,7 @@ export function createVisitRoutes(deps: Deps) {
   };
 
   const list: Handler = async (c) => {
-    const visits = await listVisits(store);
+    const visits = (await store.listVisits()).slice(0, MAX_VISITS);
     const summaries = await Promise.all(visits.map(async (visit) => summaryOf(await loadVisit(deps, visit))));
     return c.json(summaries satisfies VisitSummary[]);
   };
@@ -194,9 +195,7 @@ export function createVisitRoutes(deps: Deps) {
   };
 
   const servePhoto: Handler = async (c) => {
-    const photoId = c.req.param("photoId")!;
-    const visitId = c.req.query("visitId") ?? (await findPhotoVisitId(store, photoId));
-    const photo = visitId ? (await store.listPhotos(visitId)).find((candidate) => candidate.photoId === photoId) : undefined;
+    const photo = await store.getPhoto(c.req.param("photoId")!);
     if (!photo) return notFound(c, "Photo");
     const file = await storage.get(photo.filePath);
     return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { "Content-Type": file.mimeType || photo.mimeType, "Cache-Control": "private, max-age=86400, immutable" });
