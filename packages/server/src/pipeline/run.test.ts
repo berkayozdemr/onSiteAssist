@@ -51,7 +51,7 @@ describe("run.ts: full run", () => {
     expect(output.items.sign).toMatchObject({ type: "Signature", status: "needs_human" });
     expect(output.flags.map((flag) => flag.ruleId)).toEqual(["possible_asbestos"]);
     expect(output.unsortedPhotoIds).toEqual(["p_misc"]);
-    expect(output.photos).toEqual([{ photoId: "p_roof", fileName: "p_roof.jpg" }, { photoId: "p_misc", fileName: "p_misc.jpg" }]);
+    expect(output.photos).toEqual([{ photoId: "p_misc", fileName: "p_misc.jpg", usable: true }, { photoId: "p_roof", fileName: "p_roof.jpg", usable: true }]);
 
     // Photos were already analysed and there is no transcript to read, so steps 2 and 4 cost nothing.
     expect(steps.analyzePhotos).not.toHaveBeenCalled();

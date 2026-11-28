@@ -209,7 +209,10 @@ export async function loadOutput(deps: Deps, visitId: string): Promise<Output> {
   const visit = await store.getVisit(visitId);
   if (!visit) throw new VisitNotFoundError(visitId);
   const flat = flattenChecklist(JSON.parse(visit.checklistJson) as Checklist);
-  const [photos, facts, answers, flags] = await Promise.all([store.listPhotos(visitId), store.listFacts(visitId), store.latestAnswers(visitId), store.latestFlags(visitId)]);
+  const [photos, facts, answers] = await Promise.all([store.listPhotos(visitId), store.listFacts(visitId), store.latestAnswers(visitId)]);
+  // Flags are plain rules over facts and answers, so they are worked out again here. That way a human edit
+  // that was stored a moment ago already shows, and a flag that no longer applies is gone.
+  const flags = riskFlags({ flat, facts, answers, thresholds: deps.config.pipeline.risk });
   const lastRun = answers.filter((answer) => answer.runId !== null).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return buildOutput({ visitId, runId: lastRun?.runId ?? null, flat, answers, flags, facts, photos, matching: matchingFromAnswers(flat, answers, photos) });
 }

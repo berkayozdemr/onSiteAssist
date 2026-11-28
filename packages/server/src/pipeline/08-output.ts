@@ -80,6 +80,6 @@ export function buildOutput(input: {
     flags: input.flags,
     ...(keyFactConflicts.length > 0 ? { keyFactConflicts } : {}),
     unsortedPhotoIds: input.matching.unsortedPhotoIds,
-    photos: input.photos.map((photo) => ({ photoId: photo.photoId, fileName: photo.fileName ?? photo.photoId })),
+    photos: input.photos.map((photo) => ({ photoId: photo.photoId, fileName: photo.fileName ?? photo.photoId, ...(photo.quality ? { usable: photo.quality.usable } : {}) })),
   };
 }

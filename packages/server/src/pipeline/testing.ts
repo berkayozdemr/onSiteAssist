@@ -1,8 +1,9 @@
 /** Fakes and small builders for the pipeline unit tests. Not used by the server itself. */
-import type { Answer, Checklist, ChecklistItem, ConditionalAction, Fact, FactKey, PhotoRecord, ProgressEvent } from "@onsite/shared";
+import type { Answer, Checklist, ChecklistItem, ConditionalAction, Fact, FactKey, PhotoRecord } from "@onsite/shared";
 import { loadConfig, type Config } from "../config";
 import type { Partners } from "../partners";
 import type { ClickHouseStore, Tables } from "../partners/clickhouse";
+import { createMemoryStore } from "../partners/memoryStore";
 import type { GenerateJsonRequest } from "../partners/gemini";
 import type { FillReply } from "../prompts/05-fill-items";
 import type { RunContext } from "./types";
@@ -175,40 +176,15 @@ export function fakeGemini(script: Script) {
   return { client, prompts };
 }
 
-/** An in-memory store with the reads and writes run.ts uses. */
+/** The in-memory store, seeded with one visit "v_test". */
 export function fakeStore(seed: { checklist?: Checklist; photos?: PhotoRecord[]; facts?: Fact[]; answers?: Answer[]; segments?: Tables["transcript_segments"][] } = {}) {
-  const tables: { [T in keyof Tables]: Tables[T][] } = {
-    visits: seed.checklist ? [{ visitId: "v_test", checklistJson: JSON.stringify(seed.checklist), homeownerPhone: null, createdAt: AT }] : [],
-    photos: [...(seed.photos ?? [])],
-    transcript_segments: [...(seed.segments ?? [])],
-    facts: [...(seed.facts ?? [])],
-    answers: [...(seed.answers ?? [])],
-    slot_assignments: [],
-    flags: [],
-    progress_events: [],
-    outreach: [],
-    llm_calls: [],
-  };
-  const latestBy = <Row,>(rows: Row[], key: (row: Row) => string): Row[] => [...new Map(rows.map((row) => [key(row), row])).values()];
-  const store: ClickHouseStore = {
-    ping: async () => true,
-    insert: async (table, rows) => {
-      (tables[table] as unknown[]).push(...rows);
-    },
-    query: async () => [],
-    getVisit: async (visitId) => tables.visits.find((visit) => visit.visitId === visitId) ?? null,
-    listPhotos: async () => latestBy(tables.photos, (row) => row.photoId),
-    findPhotoByHash: async () => null,
-    listSegments: async () => latestBy(tables.transcript_segments, (row) => String(row.segmentIndex)),
-    listFacts: async () => [...tables.facts],
-    latestAnswers: async () => latestBy([...tables.answers].sort((a, b) => a.version - b.version), (row) => (row.type === "Image" ? `${row.itemId}:${row.partId}` : row.itemId)),
-    latestFlags: async () => {
-      const last = tables.flags.at(-1)?.runId;
-      return tables.flags.filter((flag) => flag.runId === last);
-    },
-    listProgress: async () => tables.progress_events as ProgressEvent[],
-  };
-  return { store, tables };
+  const store = createMemoryStore();
+  if (seed.checklist) store.tables.visits.push({ visitId: "v_test", checklistJson: JSON.stringify(seed.checklist), homeownerPhone: null, createdAt: AT });
+  store.tables.photos.push(...(seed.photos ?? []));
+  store.tables.transcript_segments.push(...(seed.segments ?? []));
+  store.tables.facts.push(...(seed.facts ?? []));
+  store.tables.answers.push(...(seed.answers ?? []));
+  return { store: store as ClickHouseStore, tables: store.tables };
 }
 
 export function testContext(overrides: { gemini?: Partners["gemini"]; store?: ClickHouseStore; config?: Config } = {}): RunContext & { events: unknown[] } {
