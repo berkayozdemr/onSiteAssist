@@ -45,6 +45,8 @@ export const HomeownerRequestViewSchema = z.object({
   expiresAt: TimestampSchema,
   /** For photo requests: what was wrong with the last photo the homeowner sent, if one was turned down. */
   problem: z.string().nullable().optional(),
+  /** How the homeowner can reach the company: a phone number, an email address or both. Null when none is set. */
+  contact: z.string().nullable().optional(),
 });
 export type HomeownerRequestView = z.infer<typeof HomeownerRequestViewSchema>;
 
@@ -55,6 +57,24 @@ export type HomeownerRequestView = z.infer<typeof HomeownerRequestViewSchema>;
  */
 export const HomeownerAnswerReplySchema = z.object({ ok: z.boolean(), guidance: z.string().optional() });
 export type HomeownerAnswerReply = z.infer<typeof HomeownerAnswerReplySchema>;
+
+/**
+ * Body of `POST /api/visits/:id/previsit`: starts the pre-visit prep. The bot asks the homeowner, before the
+ * visit, for the photos and answers they can give alone, so the visit starts with part of the checklist filled.
+ */
+export const PrevisitBodySchema = z.object({
+  /** The day of the visit (YYYY-MM-DD). Named in the first message, and the questions stay open until then. */
+  visitDate: z.iso.date().optional(),
+});
+export type PrevisitBody = z.infer<typeof PrevisitBodySchema>;
+
+/** Reply of `POST /api/visits/:id/previsit`: the prep questions in the order they are asked. */
+export const PrevisitReplySchema = z.object({
+  requests: z.array(OutreachRequestSchema),
+  /** False when the prep was already running and nothing new was sent. */
+  started: z.boolean(),
+});
+export type PrevisitReply = z.infer<typeof PrevisitReplySchema>;
 
 // --- voice
 

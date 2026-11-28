@@ -5,6 +5,7 @@ import { LiveCoachProvider } from "./live/LiveCoachProvider";
 import { Camera } from "./pages/Camera";
 import { Checklist } from "./pages/Checklist";
 import { EvalDashboard } from "./pages/EvalDashboard";
+import { LeaveCheck } from "./pages/LeaveCheck";
 import { HomeownerUpload } from "./pages/HomeownerUpload";
 import { Ops } from "./pages/Ops";
 import { VisitList } from "./pages/VisitList";
@@ -44,6 +45,7 @@ export function App() {
                   <Routes>
                     <Route path="/" element={<VisitList />} />
                     <Route path="/visits/:visitId" element={<Checklist />} />
+                    <Route path="/visits/:visitId/leave" element={<LeaveCheck />} />
                     <Route path="/visits/:visitId/camera/:itemId/:partId" element={<Camera />} />
                     <Route path="/eval" element={<EvalDashboard />} />
                     <Route path="/ops" element={<Ops />} />

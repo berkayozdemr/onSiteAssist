@@ -45,7 +45,8 @@ packages/
     src/prompts/           one file per Gemini prompt
     src/partners/          gemini, clickhouse, storage, gradium, vonage, tavily
     src/camera/hint.ts     live camera hint
-    src/outreach/          homeowner loop: WhatsApp chatbot with SMS fallback, replies turned into facts
+    src/outreach/          homeowner loop: WhatsApp chatbot with SMS fallback, replies turned into facts,
+                           and the pre-visit prep (previsit.ts): the bot asks before the visit
     src/voice/             consultant voice notes and spoken camera hints
     src/weblookup/         guidance link per risk rule, nameplate lookup
     src/partnerRoutes.ts   route handlers of the partners module
@@ -75,6 +76,7 @@ import { exampleChecklist, sampleFacts, sampleOutput, samplePhotos, sampleProgre
 | `Answer` | One versioned answer per item, or per photo slot for Image items. Points at facts by id. | Steps 5 and 6, human edits |
 | `Flag` | One risk flag with level, text and evidence. | Step 7 |
 | `Output` | The filled checklist plus flags. This is what `GET /api/visits/:id/export` returns. | Step 8 |
+| `Feasibility` | The on-site verdict: is a meter cabinet upgrade needed, is the heat pump placement OK, what PV size fits the roof, and any blockers. Each with confidence, evidence and what is still to capture. Part of `GET /api/visits/:id`, never stored. | `feasibility/verdict.ts`, code only |
 | `ProgressEvent` | One line of live progress, stored as a row and streamed over Server-Sent Events. | `run.ts` |
 
 Five rules hold everywhere:
@@ -131,7 +133,7 @@ The script prints the HTTPS address and the two Vonage webhook addresses. Cloud 
 | Partner | What to set | Notes |
 | --- | --- | --- |
 | Vonage | `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_FROM` | In the Vonage dashboard, set the number's inbound SMS webhook to `<address>/webhooks/vonage/inbound` and the delivery receipt webhook to `<address>/webhooks/vonage/status`. GET, POST form and POST JSON all work. On a trial account the homeowner's number must be on the account's test number list. |
-| Vonage WhatsApp | `VONAGE_WHATSAPP_FROM` (and the Vonage key and secret) | The homeowner is asked on WhatsApp first and a small chatbot looks after the chat (`src/outreach/chat.ts`): it checks each photo against the photo slot with Gemini, says what to do differently when it is not good, and leads back politely when the reply is about something else. The link in the message opens the guided camera, which takes the photo by itself when the target fits the outline. For the demo it runs on the Vonage Messages sandbox: on the sandbox page of the dashboard, join with your phone, copy the sandbox number into `VONAGE_WHATSAPP_FROM`, and enter the same inbound and status webhook addresses as for SMS. Only numbers that joined the sandbox can be reached; any other number, or any WhatsApp failure, gets the SMS instead. A real WhatsApp Business number needs `VONAGE_MESSAGES_URL=https://api.nexmo.com/v1/messages` and an approved template for the first message. |
+| Vonage WhatsApp | `VONAGE_WHATSAPP_FROM` (and the Vonage key and secret) | The homeowner is asked on WhatsApp first and a small chatbot looks after the chat (`src/outreach/chat.ts`): it checks each photo against the photo slot with Gemini, says what to do differently when it is not good, and leads back politely when the reply is about something else. The link in the message opens the guided camera, which takes the photo by itself when the target fits the outline. For the demo it runs on the Vonage Messages sandbox: on the sandbox page of the dashboard, join with your phone, copy the sandbox number into `VONAGE_WHATSAPP_FROM`, and enter the same inbound and status webhook addresses as for SMS. Only numbers that joined the sandbox can be reached; any other number, or any WhatsApp failure, gets the SMS instead. A real WhatsApp Business number needs `VONAGE_MESSAGES_URL=https://api.nexmo.com/v1/messages` and an approved template for the first message. Set `HOMEOWNER_CONTACT` (a phone number, an email address or both) so the first WhatsApp message, the SMS and the homeowner page tell the homeowner how to reach you back. |
 | Gradium | `GRADIUM_API_KEY` | Voice notes must be WAV or Ogg Opus. The web helper `packages/web/src/voice/recordWav.ts` records WAV on every phone. |
 | Tavily | `TAVILY_API_KEY` | Optional. Open `GET /api/rule-sources` once after a deploy to look up and save the guidance link of each risk rule. |
 
