@@ -4,9 +4,10 @@ import { Icon, Spinner } from "./Icon";
 
 /**
  * Speak a fix for one item: tap to record, tap again to send. The server turns the audio into text
- * (Gradium), stores it as a consultant statement and re-runs the items it touches.
+ * (Gradium), sets it as this item's answer when the words clearly give one, stores it as a consultant
+ * statement and re-runs the items it touches. `onSent` gets the words and the answer that was set, or null.
  */
-export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId: string; itemId: string; onSent: (heard: string) => void; onError: (message: string) => void }) {
+export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId: string; itemId: string; onSent: (heard: string, answer: string | null) => void; onError: (message: string) => void }) {
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const [seconds, setSeconds] = useState(0);
   const recording = useRef<WavRecording | null>(null);
@@ -35,7 +36,7 @@ export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId:
       const wav = await recording.current.stop();
       recording.current = null;
       const reply = await sendVoiceNote(visitId, wav, itemId);
-      onSent(reply.text);
+      onSent(reply.text, reply.applied?.answer ?? null);
     } catch (error) {
       onError(error instanceof Error ? error.message : "The voice note could not be sent.");
     }

@@ -28,7 +28,7 @@ export type ItemCardProps = {
   onOpenSlotPhoto: (itemId: string, partId: string, photoId: string) => void;
   onFix: (title: string, targets: FixTarget[]) => void;
   onAsk: (target: { itemId: string; partId: string | null; title: string }) => void;
-  onVoiceNote: (heard: string) => void;
+  onVoiceNote: (heard: string, answer: string | null) => void;
   onError: (message: string) => void;
   /** The latest homeowner request per item or slot, keyed "<itemId>" or "<itemId>:<partId>". */
   asked: Map<string, OutreachRequest>;

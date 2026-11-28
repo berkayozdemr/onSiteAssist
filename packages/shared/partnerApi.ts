@@ -61,6 +61,11 @@ export const VoiceNoteReplySchema = z.object({
   facts: z.array(FactSchema),
   /** True when a partial pipeline run was started for the new facts. */
   runStarted: z.boolean(),
+  /**
+   * Set when the note was spoken on an item and answered it: the item, and the answer in words (the option's
+   * text, or the text that was set). Null when the words did not clearly answer the item.
+   */
+  applied: z.object({ itemId: z.string(), answer: z.string() }).nullable().optional(),
 });
 export type VoiceNoteReply = z.infer<typeof VoiceNoteReplySchema>;
 
