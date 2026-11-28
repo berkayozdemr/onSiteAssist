@@ -106,8 +106,11 @@ export type GeminiClientDeps = {
 const MAX_ATTEMPTS = 5;
 const BASE_WAIT_MS = 1000;
 const MAX_WAIT_MS = 20_000;
-/** One call may not hang forever, so a stuck request frees its concurrency slot. */
-const REQUEST_TIMEOUT_MS = 90_000;
+/**
+ * One call may not hang forever, so a stuck request frees its concurrency slot. The limit has to fit the
+ * slowest real call: reading a 290 segment transcript takes the strong model about 60 seconds at low thinking.
+ */
+const REQUEST_TIMEOUT_MS = 180_000;
 
 function sdkTransport(apiKey: string): GeminiTransport {
   // v1beta is pinned on purpose: preview models such as gemini-3.1-pro-preview answer 404 on v1.
