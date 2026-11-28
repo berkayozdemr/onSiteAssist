@@ -13,6 +13,8 @@ export const UserSchema = z.object({
   /** With a plus and the country code: +491701234567. */
   phone: z.string(),
   name: z.string().nullable(),
+  /** Lets a CRM name this person by email address when it assigns a visit (integrationApi.ts). Nobody signs in with it. */
+  email: z.string().nullable().optional(),
   role: RoleSchema,
   /** Listed in ADMIN_PHONES on the server. Always an admin, and not removable from the app. */
   pinned: z.boolean(),
@@ -20,6 +22,10 @@ export const UserSchema = z.object({
   self: z.boolean(),
 });
 export type User = z.infer<typeof UserSchema>;
+
+/** The user a visit is assigned to. `phone` has a plus and the country code. */
+export const VisitAssigneeSchema = z.object({ phone: z.string(), name: z.string().nullable(), role: RoleSchema });
+export type VisitAssignee = z.infer<typeof VisitAssigneeSchema>;
 
 /** Reply of GET, PUT and DELETE /api/admin/users. */
 export const UsersReplySchema = z.object({ users: UserSchema.array() });
@@ -29,6 +35,8 @@ export type UsersReply = z.infer<typeof UsersReplySchema>;
 export const SaveUserBodySchema = z.object({
   phone: z.string().min(6).max(40),
   name: z.string().trim().max(80).nullish(),
+  /** Left out, the stored address is kept. Empty or null clears it. */
+  email: z.union([z.email().max(200), z.literal("")]).nullish(),
   role: RoleSchema,
 });
 export type SaveUserBody = z.infer<typeof SaveUserBodySchema>;

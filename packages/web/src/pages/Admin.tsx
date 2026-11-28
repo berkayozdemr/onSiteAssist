@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { listUsers, removeUser, saveUser } from "../api";
 import { Settings } from "../components/AdminSettings";
 import { Spinner } from "../components/Icon";
+import { IntegrationsPanel } from "../components/IntegrationsPanel";
 
 const ROLES: { role: Role; label: string; note: string }[] = [
   { role: "installer", label: "Installer", note: "Visits" },
@@ -34,6 +35,7 @@ export function Admin() {
       </div>
       <Users />
       <Settings />
+      <IntegrationsPanel />
     </section>
   );
 }

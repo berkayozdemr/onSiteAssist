@@ -299,9 +299,9 @@ describe("users and roles", () => {
     const added = await as(admin, "/api/admin/users", "PUT", { phone: "0151 222 33 44", name: " Mia ", role: "consultant" });
     expect(added.status).toBe(201);
     expect(((await added.json()) as Listed).users).toEqual([
-      { phone: ADMIN, name: null, role: "admin", pinned: true, self: true },
-      { phone: "+491512223344", name: "Mia", role: "consultant", pinned: false, self: false },
-      { phone: INSTALLER, name: null, role: "installer", pinned: false, self: false },
+      { phone: ADMIN, name: null, email: null, role: "admin", pinned: true, self: true },
+      { phone: "+491512223344", name: "Mia", email: null, role: "consultant", pinned: false, self: false },
+      { phone: INSTALLER, name: null, email: null, role: "installer", pinned: false, self: false },
     ]);
 
     const mia = await signInBySms("+491512223344");

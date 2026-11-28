@@ -68,6 +68,8 @@ export function rateRuleFor(method: string, path: string): RateRule | null {
   if (path.startsWith("/webhooks/")) return { name: "webhook", perMinute: 300 };
   // The address field asks while the installer types. The search behind it is a free service under fair use.
   if (path === "/api/address/search") return { name: "address", perMinute: 90 };
+  // A CRM sends its appointments in batches, all from one address.
+  if (path.startsWith("/api/integration/")) return { name: "integration", perMinute: 600 };
   // Photo thumbnails come in bursts when a checklist opens.
   if (method === "GET") return { name: "read", perMinute: 1200 };
   return { name: "write", perMinute: 240 };

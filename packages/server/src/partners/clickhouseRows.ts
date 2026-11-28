@@ -11,6 +11,8 @@ import {
   ProgressEventSchema,
   RoleSchema,
   TranscriptSegmentSchema,
+  VisitAssigneeSchema,
+  WebhookEventSchema,
   VisitClosureSchema,
   type Answer,
   type Fact,
@@ -23,7 +25,7 @@ import {
   type VisitClosure,
   VisitAddressSchema,
 } from "@onsite/shared";
-import type { SettingRow, Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
+import type { IntegrationRow, SettingRow, Tables, UserRow, VisitCustomer, VisitRow, WebhookDeliveryRow, WebLookupRow } from "./clickhouse";
 
 export type Row = Record<string, unknown>;
 
@@ -41,6 +43,19 @@ const addressOf = (value: unknown): VisitAddress | null => {
   }
 };
 /** Float32 columns come back as 0.8999999761581421. Four decimals are plenty for a confidence. */
+const bool = (value: unknown): boolean => value === true || value === 1 || value === "true";
+/** JSON text that may be broken or missing: null instead of an error, so one bad row never breaks a list. */
+const safeJson = (value: unknown): unknown => {
+  try {
+    return json(value);
+  } catch {
+    return null;
+  }
+};
+const customerOf = (value: unknown): VisitCustomer | null => {
+  const parsed = safeJson(value) as Partial<VisitCustomer> | null;
+  return parsed && typeof parsed.name === "string" ? { name: parsed.name, email: parsed.email ?? null, language: parsed.language ?? null } : null;
+};
 const round = (value: unknown): number => Math.round(Number(value) * 10000) / 10000;
 
 /** ClickHouse may answer "2026-11-28 16:00:00.000" or ISO, depending on settings. The shared types want ISO in UTC. */
@@ -52,7 +67,20 @@ export function isoTime(value: unknown): string {
 const isoOrNull = (value: unknown): string | null => (value === null || value === undefined || value === "" ? null : isoTime(value));
 
 export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
-  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, address_json: v.address ? JSON.stringify(v.address) : null, created_at: v.createdAt }),
+  visits: (v) => ({
+    visit_id: v.visitId,
+    name: v.name ?? null,
+    checklist_json: v.checklistJson,
+    homeowner_phone: v.homeownerPhone,
+    address_json: v.address ? JSON.stringify(v.address) : null,
+    created_at: v.createdAt,
+    external_id: v.externalId ?? null,
+    integration_id: v.integrationId ?? null,
+    customer_json: v.customer ? JSON.stringify(v.customer) : null,
+    appointment_at: v.appointmentAt ?? null,
+    assignee_json: v.assignee ? JSON.stringify(v.assignee) : null,
+    updated_at: v.updatedAt ?? null,
+  }),
   photos: (p) => ({
     visit_id: p.visitId,
     photo_id: p.photoId,
@@ -159,7 +187,24 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     duration_ms: Math.round(c.durationMs),
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
-  users: (u) => ({ phone: u.phone, name: u.name, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
+  integrations: (i) => ({
+    integration_id: i.integrationId,
+    name: i.name,
+    key_hash: i.keyHash,
+    key_prefix: i.keyPrefix,
+    webhook_url: i.webhookUrl,
+    webhook_secret: i.webhookSecret,
+    events: i.events,
+    auto_prep: i.autoPrep,
+    prep_days_before: i.prepDaysBefore ?? null,
+    create_users: i.createUsers,
+    revoked: i.revoked,
+    created_at: i.createdAt,
+    updated_by: i.updatedBy,
+    updated_at: i.updatedAt,
+  }),
+  webhook_deliveries: (d) => ({ delivery_id: d.deliveryId, integration_id: d.integrationId, visit_id: d.visitId, event: d.event, ok: d.ok, status: d.status, attempts: d.attempts, error: d.error, at: d.at }),
+  users: (u) => ({ phone: u.phone, name: u.name, email: u.email ?? null, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
   settings: (s) => ({ key: s.key, value: s.value, updated_by: s.updatedBy, updated_at: s.updatedAt }),
   visit_closures: (c) => ({ visit_id: c.visitId, status: c.status, override_reason: c.overrideReason, open_gaps_json: JSON.stringify(c.openGaps), at: c.at }),
 };
@@ -172,6 +217,12 @@ export const fromRow = {
     homeownerPhone: strOrNull(r.homeowner_phone),
     address: addressOf(r.address_json),
     createdAt: isoTime(r.created_at),
+    externalId: strOrNull(r.external_id),
+    integrationId: strOrNull(r.integration_id),
+    customer: customerOf(r.customer_json),
+    appointmentAt: isoOrNull(r.appointment_at),
+    assignee: VisitAssigneeSchema.nullable().catch(null).parse(safeJson(r.assignee_json)),
+    updatedAt: isoOrNull(r.updated_at),
   }),
   photo: (r: Row): PhotoRecord =>
     PhotoRecordSchema.parse({
@@ -271,10 +322,38 @@ export const fromRow = {
   user: (r: Row): UserRow => ({
     phone: str(r.phone),
     name: strOrNull(r.name),
+    email: strOrNull(r.email),
     role: RoleSchema.catch("installer").parse(r.role),
-    removed: r.removed === true || r.removed === 1 || r.removed === "true",
+    removed: bool(r.removed),
     updatedBy: strOrNull(r.updated_by),
     updatedAt: isoTime(r.updated_at),
+  }),
+  integration: (r: Row): IntegrationRow => ({
+    integrationId: str(r.integration_id),
+    name: str(r.name),
+    keyHash: str(r.key_hash),
+    keyPrefix: str(r.key_prefix),
+    webhookUrl: strOrNull(r.webhook_url),
+    webhookSecret: strOrNull(r.webhook_secret),
+    events: WebhookEventSchema.array().catch([]).parse(r.events),
+    autoPrep: bool(r.auto_prep),
+    prepDaysBefore: r.prep_days_before === null || r.prep_days_before === undefined ? null : Number(r.prep_days_before),
+    createUsers: bool(r.create_users),
+    revoked: bool(r.revoked),
+    createdAt: isoTime(r.created_at),
+    updatedBy: strOrNull(r.updated_by),
+    updatedAt: isoTime(r.updated_at),
+  }),
+  webhookDelivery: (r: Row): WebhookDeliveryRow => ({
+    deliveryId: str(r.delivery_id),
+    integrationId: str(r.integration_id),
+    visitId: strOrNull(r.visit_id),
+    event: str(r.event),
+    ok: bool(r.ok),
+    status: r.status === null || r.status === undefined ? null : Number(r.status),
+    attempts: Number(r.attempts),
+    error: strOrNull(r.error),
+    at: isoTime(r.at),
   }),
   setting: (r: Row): SettingRow => ({ key: str(r.key), value: str(r.value), updatedBy: strOrNull(r.updated_by), updatedAt: isoTime(r.updated_at) }),
 };

@@ -30,6 +30,16 @@ ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS name Nullable(Str
 -- as JSON. Null for a visit created without an address.
 ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS address_json Nullable(String);
 
+-- Visits a CRM pushes in through the integration API (packages/server/src/integrations). A changed appointment
+-- is a new row with a later updated_at; the row with the latest ifNull(updated_at, created_at) counts.
+-- customer_json is { name, email, language }, assignee_json is { phone, name, role }. The server also adds these itself.
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS external_id Nullable(String);
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS integration_id Nullable(String);
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS customer_json Nullable(String);
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS appointment_at Nullable(DateTime64(3, 'UTC'));
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS assignee_json Nullable(String);
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS updated_at Nullable(DateTime64(3, 'UTC'));
+
 -- PhotoRecord. A photo gets a second row once step 2 has analysed it; read the latest by analyzed_at.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.photos
 (
@@ -197,6 +207,49 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.users
 )
 ENGINE = MergeTree
 ORDER BY (phone, updated_at);
+
+-- Lets a CRM name a user by email address when it assigns a visit. Nobody signs in with it.
+ALTER TABLE site_visit_copilot.users ADD COLUMN IF NOT EXISTS email Nullable(String);
+
+-- CRM integrations (integrations/directory.ts). Rows are only added: the newest row of an integration counts, and
+-- revoked = true switches its key off. key_hash is the SHA-256 of the API key; the key itself is never stored.
+-- webhook_secret is stored readable, because the server signs every webhook with it.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.integrations
+(
+    integration_id String,
+    name           String,
+    key_hash       String,
+    key_prefix     String,                                  -- the first characters of the key, to tell keys apart
+    webhook_url    Nullable(String),
+    webhook_secret Nullable(String),
+    events         Array(String),                           -- visit.completed, visit.reopened, visit.items_changed, visit.checklist_exported
+    auto_prep      Bool DEFAULT false,                      -- send the pre-visit questions by itself
+    prep_days_before Nullable(UInt8),                       -- that many days before the appointment; null = when it comes in
+    create_users   Bool DEFAULT false,
+    revoked        Bool DEFAULT false,
+    created_at     DateTime64(3, 'UTC'),
+    updated_by     Nullable(String),
+    updated_at     DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (integration_id, updated_at);
+
+-- One row per webhook after its last try, for the Admin page. Kept for 30 days.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.webhook_deliveries
+(
+    delivery_id    String,
+    integration_id String,
+    visit_id       Nullable(String),
+    event          LowCardinality(String),
+    ok             Bool,
+    status         Nullable(UInt16),
+    attempts       UInt8,
+    error          Nullable(String),
+    at             DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (integration_id, at)
+TTL toDateTime(at) + INTERVAL 30 DAY;
 
 -- Settings an admin can change in the app (settings.ts). Rows are only added: the newest row of a key counts,
 -- and the rows together are the record of who changed what. The server also creates this table itself when it starts.

@@ -15,6 +15,12 @@ import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
 import { errorHandler, requestLogging } from "./httpLog";
+import { createIntegrationAdminRoutes } from "./integrations/adminRoutes";
+import { createIntegrationDirectory } from "./integrations/directory";
+import { setVisitEventHandler } from "./integrations/events";
+import { createAutoPrep } from "./integrations/prep";
+import { createIntegrationRoutes } from "./integrations/routes";
+import { createWebhooks } from "./integrations/webhooks";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
 import { createMeasureRoutes } from "./measure/routes";
 import { opsSummaryRoute } from "./ops/routes";
@@ -44,7 +50,8 @@ const privacy = createPrivacyRoutes({ config, partners });
 // What an admin saved in the app is written over the config, now and every 30 seconds. See settings.ts.
 await createSettings({ config, partners }).start();
 const pipeline = pipelineRoutes({ config, partners });
-const visits = createVisitRoutes({ config, partners });
+// `auth` is made further down. It is only asked once a request comes in.
+const visits = createVisitRoutes({ config, partners, identify: (c) => auth.identify(c) });
 const leave = createLeaveRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 // Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
@@ -75,6 +82,16 @@ if (config.isProduction && config.vonage.apiKey && !config.vonage.signatureSecre
 }
 const userRoutes = createUserRoutes({ users, identify: auth.identify });
 const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify, users });
+// --- CRM integrations: appointments in with an API key, webhooks back out. Registered before the sign-in guard
+// runs its own check, because a CRM has a key and no session (the guard lets /api/integration/v1/ through).
+const integrationDirectory = createIntegrationDirectory({ store: partners.store });
+const webhooks = createWebhooks({ directory: integrationDirectory, publicOnly: config.isProduction });
+setVisitEventHandler(webhooks.onVisitEvent);
+// The pre-visit questions for appointments from a CRM, sent by the appointment date.
+const autoPrep = createAutoPrep({ config, partners, directory: integrationDirectory, jitterMs: 20_000 });
+autoPrep.startTimer();
+const integration = createIntegrationRoutes({ config, partners, directory: integrationDirectory, users, prep: autoPrep });
+const integrationAdmin = createIntegrationAdminRoutes({ config, partners, directory: integrationDirectory, webhooks, identify: auth.identify });
 app.use("/api/*", auth.guard);
 // Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
@@ -150,6 +167,20 @@ app.delete("/api/admin/users/:phone", userRoutes.remove);
 app.get("/api/admin/settings", settingsRoutes.get);
 app.put("/api/admin/settings", settingsRoutes.save);
 
+// --- CRM integrations (docs/integration-api.md)
+app.get("/api/integration/v1/openapi.json", integration.openApi);
+app.get("/api/integration/v1/docs", integration.docs);
+app.use("/api/integration/v1/visits/*", integration.requireKey);
+app.put("/api/integration/v1/visits/:externalId", integration.upsert);
+app.get("/api/integration/v1/visits/:externalId", integration.get);
+app.get("/api/integration/v1/visits/:externalId/export", integration.exportChecklist);
+app.get("/api/admin/integrations", integrationAdmin.list);
+app.post("/api/admin/integrations", integrationAdmin.create);
+app.put("/api/admin/integrations/:id", integrationAdmin.save);
+app.post("/api/admin/integrations/:id/rotate-key", integrationAdmin.rotateKey);
+app.delete("/api/admin/integrations/:id", integrationAdmin.remove);
+app.post("/api/admin/integrations/:id/test-webhook", integrationAdmin.testWebhook);
+
 // --- deleting customer data on request. The policy is in docs/data-protection.md.
 app.delete("/api/admin/visits/:id", privacy.eraseVisit);
 app.post("/api/admin/erase-homeowner", privacy.eraseHomeowner);
@@ -195,6 +226,8 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
     const runs = activeRunCount();
     (runs > 0 ? log.warn : log.info)(`${signal} received, shutting down`, { event: "shutdown", signal, activeRuns: runs });
+    // Webhooks that are being collected go out now instead of being lost with this copy.
+    void webhooks.flush();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 8000).unref();
   });

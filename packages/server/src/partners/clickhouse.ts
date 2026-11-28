@@ -12,7 +12,7 @@
  */
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
 import type { Answer, Fact, Flag, OutreachRequest, PhotoRecord, ProgressEvent, Role, TranscriptSegment, VisitClosure } from "@onsite/shared";
-import type { VisitAddress } from "@onsite/shared";
+import type { VisitAddress, VisitAssignee, WebhookEvent } from "@onsite/shared";
 import type { Config } from "../config";
 import { fromRow, toRow, type Row } from "./clickhouseRows";
 import type { GeminiUsage } from "./gemini";
@@ -28,7 +28,19 @@ export type VisitRow = {
   /** The house the visit is at. Optional so older rows still read. */
   address?: VisitAddress | null;
   createdAt: string;
+  // --- set for a visit a CRM pushed in (integrations/). A changed appointment is a new row with a later updatedAt.
+  /** The CRM's own id of the appointment. */
+  externalId?: string | null;
+  integrationId?: string | null;
+  customer?: VisitCustomer | null;
+  appointmentAt?: string | null;
+  /** The user the CRM assigned, as known when the appointment came in. `phone` is digits only. */
+  assignee?: VisitAssignee | null;
+  updatedAt?: string | null;
 };
+
+/** What the CRM said about the customer, next to the phone number in `homeownerPhone`. */
+export type VisitCustomer = { name: string; email: string | null; language: string | null };
 
 export type SlotAssignmentRow = { visitId: string; runId: string; itemId: string; partId: string; photoIds: string[]; reason: string | null };
 
@@ -36,7 +48,32 @@ export type SlotAssignmentRow = { visitId: string; runId: string; itemId: string
 export type WebLookupRow = { cacheKey: string; query: string; resultsJson: string };
 
 /** One change to a person who may sign in. The newest row of a phone number counts. `phone` is digits only, with country code. */
-export type UserRow = { phone: string; name: string | null; role: Role; removed: boolean; updatedBy: string | null; updatedAt: string };
+export type UserRow = { phone: string; name: string | null; email?: string | null; role: Role; removed: boolean; updatedBy: string | null; updatedAt: string };
+
+/**
+ * One change to a CRM integration. The newest row of an integration counts. The API key itself is never stored,
+ * only its SHA-256. The webhook secret is stored as it is, because the server signs with it.
+ */
+export type IntegrationRow = {
+  integrationId: string;
+  name: string;
+  keyHash: string;
+  keyPrefix: string;
+  webhookUrl: string | null;
+  webhookSecret: string | null;
+  events: WebhookEvent[];
+  autoPrep: boolean;
+  /** Days before the appointment at which the pre-visit questions go out. Null: when the appointment comes in. */
+  prepDaysBefore?: number | null;
+  createUsers: boolean;
+  revoked: boolean;
+  createdAt: string;
+  updatedBy: string | null;
+  updatedAt: string;
+};
+
+/** One webhook that was sent or given up on, after its last try. */
+export type WebhookDeliveryRow = { deliveryId: string; integrationId: string; visitId: string | null; event: string; ok: boolean; status: number | null; attempts: number; error: string | null; at: string };
 
 /** One saved value of a setting an admin can change (settings.ts). The newest row of a key counts. */
 export type SettingRow = { key: string; value: string; updatedBy: string | null; updatedAt: string };
@@ -57,6 +94,8 @@ export type Tables = {
   users: UserRow;
   settings: SettingRow;
   visit_closures: VisitClosure & { visitId: string };
+  integrations: IntegrationRow;
+  webhook_deliveries: WebhookDeliveryRow;
 };
 
 /** How to find homeowner requests. Exactly one field is used, the first that is set. */
@@ -103,6 +142,10 @@ export interface ClickHouseStore {
   listUsers(): Promise<UserRow[]>;
   /** The newest row of every setting. See settings.ts. */
   listSettings(): Promise<SettingRow[]>;
+  /** The newest row of every integration, revoked ones included. See integrations/directory.ts. */
+  listIntegrations(): Promise<IntegrationRow[]>;
+  /** The last webhooks of every integration, newest first, at most `perIntegration` each. */
+  listWebhookDeliveries(perIntegration: number): Promise<WebhookDeliveryRow[]>;
   /**
    * Removes every row of a visit from every table, for erasure and retention (privacy/erase.ts). The one place
    * where rows are not only added. Safe to repeat.
@@ -117,7 +160,7 @@ export interface ClickHouseStore {
  * rows outlive the visit. The visits table goes last: while it is there, a delete that stopped half way is
  * found again and finished by the next retention sweep.
  */
-export const VISIT_TABLES = ["photos", "transcript_segments", "facts", "answers", "slot_assignments", "flags", "progress_events", "outreach", "llm_calls", "visit_closures", "visits"] as const satisfies readonly (keyof Tables)[];
+export const VISIT_TABLES = ["photos", "transcript_segments", "facts", "answers", "slot_assignments", "flags", "progress_events", "outreach", "llm_calls", "visit_closures", "webhook_deliveries", "visits"] as const satisfies readonly (keyof Tables)[];
 
 export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseStore {
   if (!config.url) {
@@ -150,6 +193,13 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
 /** Columns and tables added after the first setup. The same statements are in db/schema.sql. */
 const NEWER_COLUMNS = [
   "ALTER TABLE visits ADD COLUMN IF NOT EXISTS address_json Nullable(String)",
+  // Visits a CRM pushes in (integrations/).
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS external_id Nullable(String)",
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS integration_id Nullable(String)",
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS customer_json Nullable(String)",
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS appointment_at Nullable(DateTime64(3, 'UTC'))",
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS assignee_json Nullable(String)",
+  "ALTER TABLE visits ADD COLUMN IF NOT EXISTS updated_at Nullable(DateTime64(3, 'UTC'))",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)",
@@ -161,7 +211,20 @@ const NEWER_COLUMNS = [
   `CREATE TABLE IF NOT EXISTS settings
    (key String, value String, updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
    ENGINE = MergeTree ORDER BY (key, updated_at)`,
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS email Nullable(String)",
+  `CREATE TABLE IF NOT EXISTS integrations
+   (integration_id String, name String, key_hash String, key_prefix String, webhook_url Nullable(String), webhook_secret Nullable(String),
+    events Array(String), auto_prep Bool DEFAULT false, prep_days_before Nullable(UInt8), create_users Bool DEFAULT false, revoked Bool DEFAULT false,
+    created_at DateTime64(3, 'UTC'), updated_by Nullable(String), updated_at DateTime64(3, 'UTC') DEFAULT now64(3))
+   ENGINE = MergeTree ORDER BY (integration_id, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS webhook_deliveries
+   (delivery_id String, integration_id String, visit_id Nullable(String), event LowCardinality(String), ok Bool, status Nullable(UInt16),
+    attempts UInt8, error Nullable(String), at DateTime64(3, 'UTC'))
+   ENGINE = MergeTree ORDER BY (integration_id, at) TTL toDateTime(at) + INTERVAL 30 DAY`,
 ];
+
+/** Which row of a visit counts: the one changed last. A visit that was never changed has no updated_at. */
+const VISIT_VERSION = "ifNull(updated_at, created_at)";
 
 /** Exported for tests, which pass a fake client. */
 export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert" | "query"> & Partial<Pick<ClickHouseClient, "command">>): ClickHouseStore {
@@ -193,10 +256,10 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
     },
 
     getVisit: async (visitId) => {
-      const found = await rows("SELECT * FROM visits WHERE visit_id = {visitId:String} ORDER BY created_at DESC LIMIT 1", { visitId });
+      const found = await rows(`SELECT * FROM visits WHERE visit_id = {visitId:String} ORDER BY ${VISIT_VERSION} DESC LIMIT 1`, { visitId });
       return found[0] ? fromRow.visit(found[0]) : null;
     },
-    listVisits: async () => (await rows("SELECT * FROM visits ORDER BY created_at DESC LIMIT 1 BY visit_id")).map(fromRow.visit),
+    listVisits: async () => (await rows(`SELECT * FROM (SELECT * FROM visits ORDER BY ${VISIT_VERSION} DESC LIMIT 1 BY visit_id) ORDER BY created_at DESC`)).map(fromRow.visit),
 
     listPhotos: async (visitId) =>
       (
@@ -294,6 +357,9 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
 
     listUsers: async () => (await rows("SELECT * FROM users ORDER BY updated_at DESC LIMIT 1 BY phone")).map(fromRow.user),
     listSettings: async () => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT 1 BY key")).map(fromRow.setting),
+    listIntegrations: async () => (await rows("SELECT * FROM integrations ORDER BY updated_at DESC LIMIT 1 BY integration_id")).map(fromRow.integration),
+    listWebhookDeliveries: async (perIntegration) =>
+      (await rows("SELECT * FROM webhook_deliveries ORDER BY at DESC LIMIT {perIntegration:UInt32} BY integration_id", { perIntegration })).map(fromRow.webhookDelivery),
 
     deleteVisit: async (visitId) => {
       if (!client.command) throw new Error("This ClickHouse client cannot delete rows.");
