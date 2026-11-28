@@ -27,11 +27,7 @@ import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
-import { createGoogleIdentity } from "./internal/google";
-import { internalOnly } from "./internal/guard";
-import { createRunQueue, RUN_TASK_PATH, runTaskRoute } from "./pipeline/queue";
 import { pipelineRoutes } from "./pipeline/routes";
-import { createPrivacyRoutes } from "./privacy/erase";
 import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
 import { createSettings, createSettingsRoutes } from "./settings";
@@ -43,10 +39,6 @@ const config = loadConfig();
 configureLogging({ json: config.log.format === "json", minSeverity: config.log.level.toUpperCase() as Severity, projectId: config.storage.projectId });
 bridgeConsole();
 const partners = createPartners(config);
-const google = createGoogleIdentity();
-// With RUN_QUEUE set, full runs go through Cloud Tasks and survive a server copy that stops. See pipeline/queue.ts.
-partners.runQueue = createRunQueue(config, google) ?? undefined;
-const privacy = createPrivacyRoutes({ config, partners });
 // What an admin saved in the app is written over the config, now and every 30 seconds. See settings.ts.
 await createSettings({ config, partners }).start();
 const pipeline = pipelineRoutes({ config, partners });
@@ -180,16 +172,6 @@ app.put("/api/admin/integrations/:id", integrationAdmin.save);
 app.post("/api/admin/integrations/:id/rotate-key", integrationAdmin.rotateKey);
 app.delete("/api/admin/integrations/:id", integrationAdmin.remove);
 app.post("/api/admin/integrations/:id/test-webhook", integrationAdmin.testWebhook);
-
-// --- deleting customer data on request. The policy is in docs/data-protection.md.
-app.delete("/api/admin/visits/:id", privacy.eraseVisit);
-app.post("/api/admin/erase-homeowner", privacy.eraseHomeowner);
-
-// --- called by Cloud Tasks and Cloud Scheduler only, with a Google-signed token (internal/guard.ts)
-app.use("/internal/*", internalOnly({ config, google }));
-app.post(RUN_TASK_PATH, runTaskRoute({ config, partners }));
-app.post("/internal/retention/sweep", privacy.sweep);
-app.all("/internal/*", (c) => c.json({ error: "not_found" }, 404));
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));

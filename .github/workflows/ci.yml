@@ -1,13 +1,13 @@
-# Type check, tests and a build on every pull request. On main the deploy workflow runs these same checks
-# first (deploy.yml calls this file), so nothing is deployed that did not pass them.
+# Type check, tests and a build on every pull request and on main.
 name: CI
 on:
   pull_request:
-  workflow_call:
+  push:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:

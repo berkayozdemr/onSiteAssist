@@ -48,20 +48,7 @@ Logs never contain phone numbers, names, transcript or SMS text, photos or keys.
 | Gemini failures and timeouts | More than 5 failed calls in 5 minutes, more than 2 timeouts in 10 minutes, or more than 20 retries in 5 minutes | `errorKind` says why. `rate_limit`: lower `GEMINI_CONCURRENCY_TOTAL`. `timeout`, `unavailable`: Google's side, runs can be started again. `schema`: a prompt or model change |
 | Pipeline run failed | Any run ends with `run_failed` | Filter on `jsonPayload.event="run_failed"`. The consultant can start the run again; every step is safe to repeat |
 
-A full run whose server copy stopped is picked up again by the run queue: look for `run_resumed` with the same `runId`. After three attempts, or without a queue, it shows as "stalled" on `/ops` after ten minutes and can be started again from the app. A `shutdown` line with `activeRuns` above 0 marks the moment.
-
-## Deploys, the run queue and the nightly jobs
-
-How deploying works is in [deployment.md](deployment.md). Deleting data and backups are in [data-protection.md](data-protection.md).
-
-| Symptom | Where to look | First steps |
-| --- | --- | --- |
-| A merge did not go live | Actions page, workflow "Deploy" | The failed job says why. "did not pass its health check": the new version could not start or reach ClickHouse; the old one is still live. Read the new revision's logs in Cloud Run. |
-| A bad version is live | Cloud Run console, Revisions | Send 100 % of traffic to the previous revision, then fix with a pull request. The next merge deploys the latest again. |
-| Runs start but nothing happens | `jsonPayload.event="run_queued"` without a later `run_completed`; Cloud Tasks console, queue `site-visit-runs` | Tasks waiting: the queue is paused or at its limit. Tasks failing with 403: `internal_call_refused` in the logs, so `TASKS_SERVICE_ACCOUNT` or `PUBLIC_BASE_URL` on the service does not match the queue's setup. Run `./scripts/setup-run-queue.sh` and `./scripts/deploy.sh production --settings-only` again. |
-| `run_queue_failed` in the logs | The line's error | Cloud Tasks refused the task, usually a missing permission. Runs still work, inside the process. Run `./scripts/setup-run-queue.sh` again. |
-| Old visits are not deleted | `jsonPayload.event="retention_sweep"`; Cloud Scheduler console, job `site-visit-retention` | No line at all: the job is not set up or is failing. `retentionDays` missing: `DATA_RETENTION_DAYS` is not set. `retention_failed`: the error names the visit and the cause. |
-| The nightly backup failed | Actions page, workflow "Backup" | Usually the ClickHouse password changed (deploy once, so Secret Manager has the new one) or the service was asleep (run it again). |
+A run that stops without `run_failed` (the server copy was stopped mid-run) shows as "stalled" on `/ops` after ten minutes and can be started again from the app. A `shutdown` line with `activeRuns` above 0 marks the moment.
 
 ## Changing the monitoring
 
