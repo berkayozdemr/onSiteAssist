@@ -1,3 +1,4 @@
+import { useAppSettings } from "../lib/appSettings";
 import {
   OVERRIDE_REASON_MAX,
   OVERRIDE_REASON_MIN,
@@ -192,8 +193,9 @@ export function LeaveCheck() {
   }, [toast]);
 
   const checklist = visit?.checklist as Checklist | undefined;
-  const gaps = useMemo(() => (checklist ? leaveGaps(checklist, visit?.output ?? null) : []), [checklist, visit?.output]);
-  const total = useMemo(() => (checklist ? countMustHaves(checklist, visit?.output ?? null) : 0), [checklist, visit?.output]);
+  const { mustHaves } = useAppSettings();
+  const gaps = useMemo(() => (checklist ? leaveGaps(checklist, visit?.output ?? null, mustHaves) : []), [checklist, visit?.output, mustHaves]);
+  const total = useMemo(() => (checklist ? countMustHaves(checklist, visit?.output ?? null, mustHaves) : 0), [checklist, visit?.output, mustHaves]);
   const items = useMemo(() => new Map((checklist?.blocks ?? []).flatMap((block) => block.segments.flatMap((segment) => segment.items)).map((item) => [item.id, item])), [checklist]);
 
   const onEdit = async (itemId: string, edit: HumanEdit) => {

@@ -132,6 +132,7 @@ export function HomeownerUpload() {
         problem={view.problem ?? undefined}
         shape={pickOverlayShape(title, view.slotDescription ?? "")}
         autoCapture
+        strictness={view.photoStrictness}
         hintPolicy={HOMEOWNER_HINT_POLICY}
         requestHint={cameraHint}
         save={cameraSave}
@@ -143,7 +144,7 @@ export function HomeownerUpload() {
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
-        <p className="text-sm text-zinc-500">A question from your energy consultant</p>
+        <p className="text-sm text-zinc-500">A question from {view.company || "your energy consultant"}</p>
         <h1 className="mt-1 text-xl font-semibold leading-snug text-ink">{view.question}</h1>
         {view.kind === "photo" && view.slotTitle && (
           <p className="mt-3 text-sm text-zinc-700">

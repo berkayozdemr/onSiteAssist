@@ -44,6 +44,7 @@ import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, notedAnswer, OPEN
 import { inLanguage, knownLanguage, languageCode } from "./language";
 import { continuePrep, isSkip, skipPrepQuestion, stopPrep } from "./previsit";
 import { recordTextEvidence, type Deps } from "./textFacts";
+import { houseStyle, styleOf } from "../prompts/house-style";
 import { homeownerContact } from "../settings";
 
 /** The most messages the bot sends for one request after the first. Then it stays quiet and the link still works. */
@@ -122,7 +123,7 @@ async function understand(
   try {
     const { data } = await deps.partners.gemini.generateJson({
       tier: "fast",
-      system: homeownerChatSystem,
+      system: homeownerChatSystem + houseStyle(styleOf(deps.config)),
       prompt: homeownerChatPrompt({
         kind: kindOf(target),
         question: request.message,

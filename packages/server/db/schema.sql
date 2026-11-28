@@ -194,12 +194,12 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.users
 ENGINE = MergeTree
 ORDER BY (phone, updated_at);
 
--- Settings an admin can change in the app (settings.ts), for example the homeowner contact line. Rows are only
--- added: the newest row of a key counts. The server also creates this table itself when it starts.
+-- Settings an admin can change in the app (settings.ts). Rows are only added: the newest row of a key counts,
+-- and the rows together are the record of who changed what. The server also creates this table itself when it starts.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.settings
 (
-    key        String,                                      -- homeownerContact
-    value      String,
+    key        String,                                      -- a key of AppSettingsSchema (packages/shared/settingsApi.ts)
+    value      String,                                      -- JSON, or {"$reset":true} for "back to the default"
     updated_by Nullable(String),
     updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
 )

@@ -100,6 +100,8 @@ export interface ClickHouseStore {
   listUsers(): Promise<UserRow[]>;
   /** The newest row of every setting. See settings.ts. */
   listSettings(): Promise<SettingRow[]>;
+  /** The newest rows of the settings table, newest first: who changed what. */
+  listSettingChanges(limit: number): Promise<SettingRow[]>;
 }
 
 export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseStore {
@@ -276,5 +278,6 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
 
     listUsers: async () => (await rows("SELECT * FROM users ORDER BY updated_at DESC LIMIT 1 BY phone")).map(fromRow.user),
     listSettings: async () => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT 1 BY key")).map(fromRow.setting),
+    listSettingChanges: async (limit) => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT {limit:UInt32}", { limit })).map(fromRow.setting),
   };
 }

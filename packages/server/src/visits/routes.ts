@@ -20,6 +20,7 @@ import {
 import { exampleChecklist } from "@onsite/shared/fixtures";
 import type { Context, Handler } from "hono";
 import { streamSSE } from "hono/streaming";
+import { BudgetReachedError } from "../budget";
 import type { Config } from "../config";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
@@ -135,7 +136,7 @@ export function createVisitRoutes(deps: Deps) {
     const detail = await loadVisit(deps, visit);
     // The verdict is worked out fresh on every read, like the flags, so an edit made a moment ago already counts.
     const feasibility = await Promise.all([store.listFacts(visit.visitId), store.latestAnswers(visit.visitId)])
-      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk }))
+      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk, limits: deps.config.feasibility }))
       .catch((error) => {
         console.error("Could not work out the feasibility verdict:", error);
         return null;
@@ -153,6 +154,12 @@ export function createVisitRoutes(deps: Deps) {
     // Without a Gemini key the pipeline cannot run. The sample visit then plays back the fixture results instead.
     if (visitId === SAMPLE_VISIT_ID && !deps.config.gemini.apiKey) {
       return c.json(startSampleRun(deps.partners) satisfies StartRunResult, 202);
+    }
+    try {
+      await deps.partners.budget?.check(visitId);
+    } catch (error) {
+      if (error instanceof BudgetReachedError) return c.json({ error: "budget_reached", message: error.message }, 409);
+      throw error;
     }
     let handle: RunHandle;
     try {

@@ -10,6 +10,7 @@ import { answerKey, type Answer } from "@onsite/shared";
 import { log } from "../log";
 import { OutreachBatchReplySchema, outreachBatchPrompt, outreachBatchSystem } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
+import { houseStyle, styleOf } from "../prompts/house-style";
 import { fallbackMessage, kindOf, newDraft, usableMessage } from "./index";
 import type { Deps } from "./textFacts";
 
@@ -38,7 +39,7 @@ export async function prepareDrafts(deps: Deps, visitId: string, answers: Answer
   try {
     const { data } = await gemini.generateJson({
       tier: "fast",
-      system: outreachBatchSystem,
+      system: outreachBatchSystem + houseStyle(styleOf(deps.config)),
       prompt: outreachBatchPrompt(
         open.map(({ target }) => ({
           kind: kindOf(target),
@@ -62,7 +63,7 @@ export async function prepareDrafts(deps: Deps, visitId: string, answers: Answer
     console.warn(`Homeowner messages of visit ${visitId} were prepared with the fixed text: ${error instanceof Error ? error.message : error}`);
   }
 
-  const drafts = open.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target)));
+  const drafts = open.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target, deps.config.company.name)));
   await store.insert("outreach", drafts);
   log.info(`Prepared ${drafts.length} homeowner messages`, { event: "outreach_prepared", visitId, drafts: drafts.length, written: written.size });
   return drafts.length;

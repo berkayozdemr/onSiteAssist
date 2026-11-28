@@ -7,7 +7,7 @@
  *
  * This step only returns its results. Storing the photo rows and facts is the job of run.ts.
  */
-import { isValidFactValue, newId, type Fact, type PhotoIssue, type PhotoQuality, type PhotoRecord } from "@onsite/shared";
+import { PHOTO_STRICTNESS, isValidFactValue, newId, type Fact, type PhotoIssue, type PhotoQuality, type PhotoRecord } from "@onsite/shared";
 import { NEAR_DUPLICATE_MAX_DISTANCE, fingerprintDistance, prepareImage, type PreparedImage } from "./photo/local-checks";
 import { PhotoVisionReplySchema, photoVisionPrompt, photoVisionSystem, type PhotoVisionReply } from "../prompts/02-photo-vision";
 import type { PhotoAnalysis, RunContext } from "./types";
@@ -71,9 +71,9 @@ async function findCached(ctx: RunContext, fileHash: string): Promise<CachedAnal
 // ---------------------------------------------------------------------------------------------------------
 
 /** Merges the model's verdict with the local sharpness and brightness check. Exported for tests. */
-export function buildQuality(reply: PhotoVisionReply["quality"], local: Pick<PreparedImage, "sharpness" | "brightness"> | null): PhotoQuality {
-  const blur = reply.blur || (local !== null && local.sharpness < LOCAL_BLUR_BELOW);
-  const dark = reply.dark || (local !== null && local.brightness < LOCAL_DARK_BELOW);
+export function buildQuality(reply: PhotoVisionReply["quality"], local: Pick<PreparedImage, "sharpness" | "brightness"> | null, strictness = 1): PhotoQuality {
+  const blur = reply.blur || (local !== null && local.sharpness < LOCAL_BLUR_BELOW * strictness);
+  const dark = reply.dark || (local !== null && local.brightness < LOCAL_DARK_BELOW * strictness);
   const obstruction = reply.finger || reply.partlyHidden;
 
   // Most serious first: what hides the subject, then what makes it hard to read.
@@ -192,7 +192,7 @@ async function askGemini(ctx: RunContext, prepared: PreparedImage): Promise<Cach
     }
   }
 
-  const quality = buildQuality(data.quality, prepared);
+  const quality = buildQuality(data.quality, prepared, PHOTO_STRICTNESS[ctx.config.photos.strictness].factor);
   return {
     category: data.category,
     caption: data.caption.trim(),
