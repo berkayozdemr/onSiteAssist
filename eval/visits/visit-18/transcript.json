@@ -1,0 +1,170 @@
+{
+  "meetingName": "Site visit visit-18",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning Mr Vasquez, Hanna Okon from Sonnwerk."
+    },
+    {
+      "timeSeconds": 7.67,
+      "speaker": "Speaker 2",
+      "text": "Morning. Coffee is ready, come through to the kitchen."
+    },
+    {
+      "timeSeconds": 12.63,
+      "speaker": "Speaker 1",
+      "text": "Thank you. You wrote that you want a proper PV system and a heat pump."
+    },
+    {
+      "timeSeconds": 18.73,
+      "speaker": "Speaker 2",
+      "text": "Yes. PV on the big roof and a heat pump. No battery, no wallbox."
+    },
+    {
+      "timeSeconds": 24.4,
+      "speaker": "Speaker 1",
+      "text": "I saw panels on the balcony when I came in."
+    },
+    {
+      "timeSeconds": 28.57,
+      "speaker": "Speaker 2",
+      "text": "That's our balcony solar. Two modules, eight hundred watts, we put them up in 2023."
+    },
+    {
+      "timeSeconds": 35.6,
+      "speaker": "Speaker 1",
+      "text": "How big should the new PV be?"
+    },
+    {
+      "timeSeconds": 38.77,
+      "speaker": "Speaker 2",
+      "text": "Six kilowatt peak."
+    },
+    {
+      "timeSeconds": 41.16,
+      "speaker": "Speaker 1",
+      "text": "And when?"
+    },
+    {
+      "timeSeconds": 42.9,
+      "speaker": "Speaker 2",
+      "text": "In four to five months. Not before, we're away in between."
+    },
+    {
+      "timeSeconds": 48.14,
+      "speaker": "Speaker 1",
+      "text": "Smart energy management, yes or no?"
+    },
+    {
+      "timeSeconds": 51.74,
+      "speaker": "Speaker 2",
+      "text": "No."
+    },
+    {
+      "timeSeconds": 53.06,
+      "speaker": "Speaker 1",
+      "text": "Do you have other offers?"
+    },
+    {
+      "timeSeconds": 55.94,
+      "speaker": "Speaker 2",
+      "text": "No, none yet."
+    },
+    {
+      "timeSeconds": 57.97,
+      "speaker": "Speaker 1",
+      "text": "You're the owner and you live here?"
+    },
+    {
+      "timeSeconds": 61.57,
+      "speaker": "Speaker 2",
+      "text": "Yes, owner, and we live here. Not listed."
+    },
+    {
+      "timeSeconds": 65.6,
+      "speaker": "Speaker 1",
+      "text": "Is there room for scaffolding around the house?"
+    },
+    {
+      "timeSeconds": 70.06,
+      "speaker": "Speaker 2",
+      "text": "Yes, on every side."
+    },
+    {
+      "timeSeconds": 72.51,
+      "speaker": "Speaker 1",
+      "text": "What's on the garage roof?"
+    },
+    {
+      "timeSeconds": 75.47,
+      "speaker": "Speaker 2",
+      "text": "Oh, just old plastic sheets, the wavy kind. They've been there since before we moved in."
+    },
+    {
+      "timeSeconds": 82.86,
+      "speaker": "Speaker 1",
+      "text": "And the heating?"
+    },
+    {
+      "timeSeconds": 85.1,
+      "speaker": "Speaker 2",
+      "text": "A gas boiler in the cellar. Ten years old, maybe a bit more. Hot water comes from the storage tank beside it."
+    },
+    {
+      "timeSeconds": 93.99,
+      "speaker": "Speaker 1",
+      "text": "No solar thermal?"
+    },
+    {
+      "timeSeconds": 96.3,
+      "speaker": "Speaker 2",
+      "text": "No solar thermal."
+    },
+    {
+      "timeSeconds": 98.61,
+      "speaker": "Speaker 1",
+      "text": "Do you know your main fuse?"
+    },
+    {
+      "timeSeconds": 101.64,
+      "speaker": "Speaker 2",
+      "text": "Thirty-five amps, I'm fairly sure. The electrician said that once."
+    },
+    {
+      "timeSeconds": 107.46,
+      "speaker": "Speaker 1",
+      "text": "I couldn't get into the meter room today."
+    },
+    {
+      "timeSeconds": 111.49,
+      "speaker": "Speaker 2",
+      "text": "The electrician sent me a picture of the meter cabinet once, I have it on the laptop here. You can take a photo of that."
+    },
+    {
+      "timeSeconds": 121.16,
+      "speaker": "Speaker 1",
+      "text": "The cellar door for the indoor unit is eighty-five centimetres wide and one metre ninety high, I measured it."
+    },
+    {
+      "timeSeconds": 130.04,
+      "speaker": "Speaker 1",
+      "text": "The outdoor unit would stand behind the garage. The next house is twenty-five metres from there."
+    },
+    {
+      "timeSeconds": 138.0,
+      "speaker": "Speaker 1",
+      "text": "Your date of birth, for the grid operator?"
+    },
+    {
+      "timeSeconds": 142.1,
+      "speaker": "Speaker 2",
+      "text": "Twenty-ninth of February 1988. A leap year child."
+    },
+    {
+      "timeSeconds": 146.7,
+      "speaker": "Speaker 1",
+      "text": "Thank you, Mr Vasquez."
+    }
+  ]
+}

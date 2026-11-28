@@ -219,10 +219,50 @@ export const WebFactSourceSchema = z.object({
   fromPhotoId: PhotoIdSchema.optional(),
 });
 
+/** A point in a photo. x and y run from 0 (left, top) to 1 (right, bottom) of the upright photo. */
+export const PhotoPointSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+export type PhotoPoint = z.infer<typeof PhotoPointSchema>;
+export const PhotoLineSchema = z.object({ a: PhotoPointSchema, b: PhotoPointSchema });
+export type PhotoLine = z.infer<typeof PhotoLineSchema>;
+
+/**
+ * How a measurement was taken.
+ *   photo_reference  two points in a photo, scaled by an object of known size in the same photo
+ *   roof_data        roof geometry from aerial data (Google Solar API) for the building at the visit's location
+ *   manual           the consultant typed the value in on site
+ */
+export const MeasurementMethodSchema = z.enum(["photo_reference", "roof_data", "manual"]);
+export type MeasurementMethod = z.infer<typeof MeasurementMethodSchema>;
+
+/**
+ * A measurement taken with the measuring tool. Everything needed to show and check it again travels with
+ * the fact: the photo, the two lines and the reference object. See measure.ts.
+ */
+export const MeasurementFactSourceSchema = z.object({
+  type: z.literal("measurement"),
+  method: MeasurementMethodSchema,
+  /** How far off the value may be, as a share of the value (0.08 is plus or minus 8 percent). Null for manual values. */
+  tolerance: z.number().min(0).max(1).nullable(),
+  /** photo_reference: the photo that was measured in. */
+  photoId: PhotoIdSchema.optional(),
+  /** photo_reference: the object of known size, for example "Folding rule, fully open", its length and where it is. */
+  reference: z.object({ kind: z.string(), label: z.string(), lengthCm: z.number().positive(), line: PhotoLineSchema }).optional(),
+  /** photo_reference: the measured distance. */
+  line: PhotoLineSchema.optional(),
+  /** photo_reference: who placed the points last. The consultant always confirms before a value is saved. */
+  placedBy: z.enum(["ai", "human"]).optional(),
+  /** roof_data: where the data comes from, to open and check. */
+  url: z.url().optional(),
+  /** One short sentence, for example "Aerial imagery from 2023, quality HIGH, 4 roof faces." */
+  note: z.string().optional(),
+});
+export type MeasurementFactSource = z.infer<typeof MeasurementFactSourceSchema>;
+
 export const FactSourceSchema = z.discriminatedUnion("type", [
   PhotoFactSourceSchema,
   TranscriptFactSourceSchema,
   WebFactSourceSchema,
+  MeasurementFactSourceSchema,
 ]);
 export type FactSource = z.infer<typeof FactSourceSchema>;
 
@@ -373,6 +413,18 @@ export const EvidenceSchema = z.discriminatedUnion("type", [
     type: z.literal("web"),
     url: z.url(),
     title: z.string().optional(),
+    factId: FactIdSchema.optional(),
+    fact: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("measurement"),
+    method: MeasurementMethodSchema,
+    /** One sentence that says how it was measured, for example "Measured in a photo against a folding rule (200 cm), plus or minus 6 percent." */
+    how: z.string(),
+    photoId: PhotoIdSchema.optional(),
+    reference: PhotoLineSchema.optional(),
+    line: PhotoLineSchema.optional(),
+    url: z.url().optional(),
     factId: FactIdSchema.optional(),
     fact: z.string().optional(),
   }),
@@ -624,6 +676,32 @@ export type OverlayShape = z.infer<typeof OverlayShapeSchema>;
 export const OutreachStatusSchema = z.enum(["draft", "sent", "delivered", "answered", "expired", "failed"]);
 export type OutreachStatus = z.infer<typeof OutreachStatusSchema>;
 
+export const OutreachChannelSchema = z.enum(["whatsapp", "sms"]);
+export type OutreachChannel = z.infer<typeof OutreachChannelSchema>;
+
+/** The little the chatbot has to remember between two messages. Kept on the request, so any server copy can go on. */
+export const OutreachChatSchema = z.object({
+  /**
+   * Tries that were not good enough: photos that did not show the slot, or answers that named none of the
+   * question's options. After a few the photo or the words are passed on as they are.
+   */
+  photoAttempts: z.number().int().min(0),
+  /** Messages the bot has sent after the first one. A hard cap, so no conversation runs forever. */
+  botTurns: z.number().int().min(0),
+  /** What was wrong with the last photo, so the next check looks at it first. */
+  lastProblem: z.string().nullable().optional(),
+  /** The language the homeowner writes in, as a two-letter code ("de"). The bot answers in it. Not set until they have written a sentence. */
+  language: z.string().nullable().optional(),
+});
+export type OutreachChat = z.infer<typeof OutreachChatSchema>;
+
+/**
+ * Set on a request that belongs to the pre-visit prep: the questions the bot asks the homeowner before the
+ * visit, one after the other. `position` starts at 1. Only one of them is open at a time; the others wait as drafts.
+ */
+export const OutreachPrepSchema = z.object({ position: z.number().int().min(1), total: z.number().int().min(1) });
+export type OutreachPrep = z.infer<typeof OutreachPrepSchema>;
+
 export const OutreachRequestSchema = z.object({
   requestId: z.string(),
   visitId: VisitIdSchema,
@@ -639,7 +717,13 @@ export const OutreachRequestSchema = z.object({
   expiresAt: TimestampSchema,
   /** The number the SMS went to, digits only with country code (491701234567). Set once the request is sent. */
   homeownerPhone: z.string().nullable().optional(),
-  /** Vonage's id of the sent SMS. The delivery status webhook is matched to the request through it. */
+  /** Vonage's id of the sent message (SMS id or WhatsApp message uuid). The delivery status webhook is matched to the request through it. */
   vonageMessageId: z.string().nullable().optional(),
+  /** How the request went out. WhatsApp is tried first; SMS is the fallback. Not set on a draft. */
+  channel: OutreachChannelSchema.nullable().optional(),
+  /** Where the WhatsApp conversation stands. Not set for SMS. */
+  chat: OutreachChatSchema.nullable().optional(),
+  /** Set when the request is one of the pre-visit prep questions. See server/src/outreach/previsit.ts. */
+  prep: OutreachPrepSchema.nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;

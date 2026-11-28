@@ -1,0 +1,160 @@
+{
+  "meetingName": "Site visit visit-07",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Hello Mr Lindqvist, Petra Sommer from Sonnwerk. Thanks for making time."
+    },
+    {
+      "timeSeconds": 9.17,
+      "speaker": "Speaker 2",
+      "text": "Hello, come in. Coffee?"
+    },
+    {
+      "timeSeconds": 11.91,
+      "speaker": "Speaker 1",
+      "text": "Later, gladly. So, you wrote that you want a PV system and a heat pump, is that still right?"
+    },
+    {
+      "timeSeconds": 19.59,
+      "speaker": "Speaker 2",
+      "text": "Yes, both. PV and a heat pump. No battery for now and no wallbox, we don't have an electric car."
+    },
+    {
+      "timeSeconds": 27.54,
+      "speaker": "Speaker 1",
+      "text": "How big should the PV be?"
+    },
+    {
+      "timeSeconds": 30.43,
+      "speaker": "Speaker 2",
+      "text": "About eight kilowatt peak, that's what the online calculator gave me."
+    },
+    {
+      "timeSeconds": 36.46,
+      "speaker": "Speaker 1",
+      "text": "Do you want smart energy management, so that the heat pump runs when the sun shines?"
+    },
+    {
+      "timeSeconds": 43.56,
+      "speaker": "Speaker 2",
+      "text": "Yes, I want that. The app that manages everything."
+    },
+    {
+      "timeSeconds": 48.23,
+      "speaker": "Speaker 1",
+      "text": "And the timing?"
+    },
+    {
+      "timeSeconds": 50.4,
+      "speaker": "Speaker 2",
+      "text": "As soon as possible. The gas contract runs out and I don't want to sign a new one."
+    },
+    {
+      "timeSeconds": 57.36,
+      "speaker": "Speaker 1",
+      "text": "Have you got other offers?"
+    },
+    {
+      "timeSeconds": 60.31,
+      "speaker": "Speaker 2",
+      "text": "One, from the people who did my neighbour's roof."
+    },
+    {
+      "timeSeconds": 64.91,
+      "speaker": "Speaker 1",
+      "text": "Okay. You own the house and live here?"
+    },
+    {
+      "timeSeconds": 68.73,
+      "speaker": "Speaker 2",
+      "text": "Yes, we bought it two years ago and we live here, the four of us. It's not a listed building, if that's the next question."
+    },
+    {
+      "timeSeconds": 78.54,
+      "speaker": "Speaker 1",
+      "text": "It was. Good. Is there a PV system already, or a balcony panel?"
+    },
+    {
+      "timeSeconds": 84.14,
+      "speaker": "Speaker 2",
+      "text": "No. No PV, nothing that makes electricity."
+    },
+    {
+      "timeSeconds": 88.24,
+      "speaker": "Speaker 1",
+      "text": "And solar thermal, for hot water?"
+    },
+    {
+      "timeSeconds": 91.7,
+      "speaker": "Speaker 2",
+      "text": "No, no solar thermal. There's something on the roof from the previous owner but I've never seen it do anything, so no."
+    },
+    {
+      "timeSeconds": 101.23,
+      "speaker": "Speaker 1",
+      "text": "How do you get your hot water then?"
+    },
+    {
+      "timeSeconds": 104.83,
+      "speaker": "Speaker 2",
+      "text": "All from the big tank in the cellar. Kitchen, both bathrooms, everything runs off that tank. Nothing electric."
+    },
+    {
+      "timeSeconds": 113.79,
+      "speaker": "Speaker 1",
+      "text": "Fine. I'll take my photos in the cellar and the bathrooms in a minute."
+    },
+    {
+      "timeSeconds": 119.89,
+      "speaker": "Speaker 1",
+      "text": "The roof is dark concrete pantiles, scaffolding is no problem on the garden side."
+    },
+    {
+      "timeSeconds": 126.77,
+      "speaker": "Speaker 2",
+      "text": "Scaffolding is fine, yes, you can get all the way round."
+    },
+    {
+      "timeSeconds": 131.87,
+      "speaker": "Speaker 1",
+      "text": "Where would you put the outdoor unit of the heat pump?"
+    },
+    {
+      "timeSeconds": 136.83,
+      "speaker": "Speaker 2",
+      "text": "At the side of the house, by the kitchen. There's loads of room there, it's a good twenty metres to the neighbours."
+    },
+    {
+      "timeSeconds": 146.14,
+      "speaker": "Speaker 1",
+      "text": "Okay, I'll photograph that spot and check it against the plan."
+    },
+    {
+      "timeSeconds": 151.67,
+      "speaker": "Speaker 1",
+      "text": "I still have to measure the way down to the cellar, I'll do that at the end."
+    },
+    {
+      "timeSeconds": 158.2,
+      "speaker": "Speaker 2",
+      "text": "Sure."
+    },
+    {
+      "timeSeconds": 159.66,
+      "speaker": "Speaker 1",
+      "text": "Last thing for the paperwork, your date of birth?"
+    },
+    {
+      "timeSeconds": 164.26,
+      "speaker": "Speaker 2",
+      "text": "Second of February, 1971."
+    },
+    {
+      "timeSeconds": 167.14,
+      "speaker": "Speaker 1",
+      "text": "Perfect. Then I'll go and take the pictures."
+    }
+  ]
+}

@@ -1,0 +1,1275 @@
+{
+  "visitId": "v_mewyeq7d80lk",
+  "runId": "r_22t3gjettxrt",
+  "generatedAt": "2026-11-28T20:54:34.035Z",
+  "items": {
+    "c7bba329-a489-598a-91b4-bd2134dbc156": {
+      "type": "Checkbox",
+      "title": "Which products is the customer interested in?",
+      "status": "filled",
+      "value": {
+        "partIds": [
+          "e4378d6d-1546-5493-a110-11ab3d9f70b7",
+          "2cabc330-82b5-54df-91b4-360f6c99f380"
+        ],
+        "texts": [
+          "PV system",
+          "Heat pump"
+        ]
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 3,
+          "quote": "PV on the big roof and a heat pump.",
+          "speakerRole": "homeowner",
+          "factId": "f_bxnqaetva62p",
+          "fact": "pv_planned = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 3,
+          "quote": "PV on the big roof and a heat pump.",
+          "speakerRole": "homeowner",
+          "factId": "f_7xcsfn1un900",
+          "fact": "heat_pump_planned = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 3,
+          "quote": "No battery, no wallbox.",
+          "speakerRole": "homeowner",
+          "factId": "f_hxsg5kwtfhmf",
+          "fact": "battery_planned = no"
+        },
+        {
+          "type": "transcript",
+          "segment": 3,
+          "quote": "No battery, no wallbox.",
+          "speakerRole": "homeowner",
+          "factId": "f_sx6va0evedap",
+          "fact": "wallbox_planned = no"
+        }
+      ]
+    },
+    "6c27d96c-a094-4a04-a792-66b929c22029": {
+      "type": "Radio",
+      "title": "Desired system size in kWp",
+      "status": "filled",
+      "value": {
+        "partId": "868861be-1ddf-42f9-94f6-cdf56288e0ba",
+        "text": "5-7 kWp"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 7,
+          "quote": "Six kilowatt peak.",
+          "speakerRole": "homeowner",
+          "factId": "f_rlnirxxtao3q",
+          "fact": "pv_desired_size_kwp = 6"
+        }
+      ]
+    },
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+      "type": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "status": "filled",
+      "value": {
+        "partId": "9cb92d4d-9520-42c8-a490-c83eb4d04a2b",
+        "text": "No"
+      },
+      "confidence": 0.82,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 11,
+          "quote": "No.",
+          "speakerRole": "homeowner",
+          "factId": "f_i9motf4mssbs",
+          "fact": "smart_energy_management_wanted = no"
+        }
+      ]
+    },
+    "9e6950c6-70b7-4121-acb7-f4a348826585": {
+      "type": "Radio",
+      "title": "When should the project be carried out?",
+      "status": "needs_human",
+      "value": {
+        "partId": "74500378-6d1d-4d7c-bfe3-ca2e3b15da79",
+        "text": "In 4-6 months"
+      },
+      "confidence": 0.6,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 9,
+          "quote": "In four to five months.",
+          "speakerRole": "homeowner",
+          "factId": "f_6ccnobn12f0y",
+          "fact": "project_timing_months = 4.5"
+        }
+      ]
+    },
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+      "type": "Radio",
+      "title": "Competing offer received?",
+      "status": "filled",
+      "value": {
+        "partId": "8955ab23-434a-4b0c-a7dd-402f6f300529",
+        "text": "No"
+      },
+      "confidence": 0.85,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 13,
+          "quote": "No, none yet.",
+          "speakerRole": "homeowner",
+          "factId": "f_19f44km6nsbw",
+          "fact": "competing_offer_received = no"
+        }
+      ]
+    },
+    "3a610b58-00e9-4a9f-8250-dfde30075803": {
+      "type": "Freetext",
+      "title": "Other customer wishes",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": {
+      "type": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "status": "filled",
+      "value": {
+        "partId": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd",
+        "text": "No"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 15,
+          "quote": "Not listed.",
+          "speakerRole": "homeowner",
+          "factId": "f_e14zpsuv2uem",
+          "fact": "building_listed = no"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_oco5oe0zjqe8",
+          "factId": "f_6z8mnpq32yv7",
+          "fact": "facade_style = conventional"
+        }
+      ]
+    },
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+      "type": "Radio",
+      "title": "Ownership",
+      "status": "filled",
+      "value": {
+        "partId": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+        "text": "Owner and primary residence"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 15,
+          "quote": "Yes, owner, and we live here.",
+          "speakerRole": "homeowner",
+          "factId": "f_n79cnx5oqid0",
+          "fact": "ownership = owner_occupier"
+        }
+      ]
+    },
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": {
+      "type": "Radio",
+      "title": "Can scaffolding be put up?",
+      "status": "filled",
+      "value": {
+        "partId": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+        "text": "Yes"
+      },
+      "confidence": 0.85,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 17,
+          "quote": "Yes, on every side.",
+          "speakerRole": "homeowner",
+          "factId": "f_c867ag8ni9nk",
+          "fact": "scaffolding_possible = yes"
+        }
+      ]
+    },
+    "b3d365c5-3e1b-44f1-a790-d3f8cb089a81": {
+      "type": "Image",
+      "title": "Scaffolding area",
+      "parts": {
+        "806a352f-7026-44bc-9101-d8dc8f9bd449": {
+          "title": "Scaffolding area on every side of the house that needs it",
+          "status": "filled",
+          "photoIds": [
+            "p_oco5oe0zjqe8"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "c492d8da-7a50-4054-b0ee-6a3420847abf": {
+      "type": "Freetext",
+      "title": "More information about the building",
+      "status": "filled",
+      "value": {
+        "text": "Garage roof is covered with old corrugated plastic sheets"
+      },
+      "confidence": 0.88,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 19,
+          "quote": "Oh, just old plastic sheets, the wavy kind.",
+          "speakerRole": "homeowner",
+          "factId": "f_c52fowld90fj",
+          "fact": "building_note = Garage roof is covered with old corrugated plastic sheets"
+        }
+      ]
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "1aa2942f-cf3c-4dbc-bd41-354d75390a11": {
+      "type": "Image",
+      "title": "Photos of the roof surfaces",
+      "parts": {
+        "842e9534-7f80-452a-b4af-4f8159b44e9a": {
+          "title": "Roof surfaces to cover",
+          "status": "filled",
+          "photoIds": [
+            "p_oco5oe0zjqe8"
+          ],
+          "source": "ai"
+        },
+        "c917b002-098d-4a22-bc66-b1846b33a641": {
+          "title": "Roof surfaces not to cover",
+          "status": "filled",
+          "photoIds": [
+            "p_q25d5kpsif42"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "faf31360-166e-49e0-b2e1-0448c2138fc5": {
+      "type": "Freetext",
+      "title": "Roof pitch",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "type": "Radio",
+      "title": "Tile type",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "type": "Image",
+      "title": "Photo of a roof tile",
+      "parts": {
+        "a21f5534-2048-4635-9a47-4786677b58da": {
+          "title": "Roof tile",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Roof tile\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "b14c6c6c-7d71-40de-8909-6c2b4ff99954": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "type": "Image",
+      "title": "Photos of the meter cabinet",
+      "parts": {
+        "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": {
+          "title": "Open meter cabinet",
+          "status": "needs_human",
+          "photoIds": [
+            "p_2zex7azjegy0"
+          ],
+          "source": "ai",
+          "note": "Photographed off a laptop screen with reflections; upload the original image or take a direct photo of the meter cabinet."
+        }
+      }
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "type": "Radio",
+      "title": "Meter cabinet replacement",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "adf45a2f-3f33-4c4f-a737-c1ea25e40034": {
+      "type": "Freetext",
+      "title": "Meter cabinet number",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "68c09b71-848e-4ce9-aa6e-0ef8574accba": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "3a2d71bb-529b-5e10-87cc-ed144b237c26": {
+      "type": "Radio",
+      "title": "Where should the battery be installed?",
+      "status": "hidden",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "79d09a8d-3d48-56b4-b314-8998a50282e8": {
+      "type": "Freetext",
+      "title": "Desired battery capacity (kWh)",
+      "status": "hidden",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "758db90b-903a-5fe7-81be-bf2613196ecb": {
+      "type": "Radio",
+      "title": "Where should the wallbox be installed?",
+      "status": "hidden",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "2b78faba-0ed1-5938-8273-ad30a758b5cb": {
+      "type": "Radio",
+      "title": "Is there already a power supply at the wallbox location?",
+      "status": "hidden",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "6c504815-4f54-5f11-bc7c-921f6dd6d64e": {
+      "type": "Freetext",
+      "title": "Planned cable route to the wallbox",
+      "status": "hidden",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "36d2ce5a-2b89-510b-8bd4-36af4b1d91f9": {
+      "type": "Image",
+      "title": "Photo of the wallbox location",
+      "parts": {
+        "35575c9f-503f-568a-96fa-090629f7697d": {
+          "title": "Wallbox location",
+          "status": "hidden",
+          "photoIds": [],
+          "source": "ai"
+        }
+      }
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "type": "Checkbox",
+      "title": "How is hot water supplied?",
+      "status": "filled",
+      "value": {
+        "partIds": [
+          "9bf40ee2-5231-49c2-af35-8b44eccbd5eb"
+        ],
+        "texts": [
+          "Hot water storage tank"
+        ]
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 21,
+          "quote": "Hot water comes from the storage tank beside it.",
+          "speakerRole": "homeowner",
+          "factId": "f_saelhsoom19s",
+          "fact": "hot_water_supply = storage_tank"
+        }
+      ]
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "type": "Radio",
+      "title": "Is there a solar thermal system?",
+      "status": "filled",
+      "value": {
+        "partId": "7c454444-86a4-4995-8aac-2abdaa94133a",
+        "text": "No"
+      },
+      "confidence": 0.95,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_oco5oe0zjqe8",
+          "factId": "f_gefm2qddtsrr",
+          "fact": "solar_thermal_present = no"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_q25d5kpsif42",
+          "factId": "f_ex9mzh9k8xz5",
+          "fact": "solar_thermal_present = no"
+        },
+        {
+          "type": "transcript",
+          "segment": 23,
+          "quote": "No solar thermal.",
+          "speakerRole": "homeowner",
+          "factId": "f_9mdd1jhpt2l2",
+          "fact": "solar_thermal_present = no"
+        }
+      ]
+    },
+    "4a8e978c-35ba-49ef-b311-dc0b423a03d7": {
+      "type": "Image",
+      "title": "Photos of the solar thermal system",
+      "parts": {
+        "755742a1-44b7-4967-87e8-8d4a28a44bd9": {
+          "title": "Solar thermal system, outside view",
+          "status": "hidden",
+          "photoIds": [],
+          "source": "ai"
+        }
+      }
+    },
+    "aeea755f-d220-41f8-9175-f22d35fbc349": {
+      "type": "Freetext",
+      "title": "More information about the hot water",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "b410e00a-2258-4c9b-b1a6-9a1f691150fe": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0": {
+      "type": "Image",
+      "title": "Photos of the current heating system",
+      "parts": {
+        "a154952f-5a94-4b6b-b528-904b8e5683f7": {
+          "title": "Current heating system",
+          "status": "filled",
+          "photoIds": [
+            "p_ezmtepnuzkvv"
+          ],
+          "source": "ai"
+        },
+        "02baa8c8-cfca-40e3-a872-f7e2c1b1221e": {
+          "title": "Nameplate of the current heating system",
+          "status": "filled",
+          "photoIds": [
+            "p_qbvij4m33vrc"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "4de79312-09c1-4786-af04-56ff91d32a12": {
+      "type": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "status": "filled",
+      "value": {
+        "text": "85 cm wide, 190 cm high"
+      },
+      "confidence": 0.98,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 28,
+          "quote": "The cellar door for the indoor unit is eighty-five centimetres wide",
+          "speakerRole": "consultant",
+          "factId": "f_328225i8d7mv",
+          "fact": "narrowest_passage_width_cm = 85"
+        },
+        {
+          "type": "transcript",
+          "segment": 28,
+          "quote": "and one metre ninety high, I measured it.",
+          "speakerRole": "consultant",
+          "factId": "f_ftsrspj04v57",
+          "fact": "lowest_passage_height_cm = 190"
+        }
+      ]
+    },
+    "7715652d-e2de-475b-9653-781ce74620f3": {
+      "type": "Image",
+      "title": "Location of the new heat pump's indoor unit",
+      "parts": {
+        "30ec4aa4-f3d4-4958-adc6-c342358069c9": {
+          "title": "Location of the heat pump indoor unit",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Location of the heat pump indoor unit\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "409f7ad8-414c-4014-9461-a28450eae8d7": {
+      "type": "Image",
+      "title": "Wall penetration, inside",
+      "parts": {
+        "7f133743-6191-4ac3-8edb-3cdb1310937b": {
+          "title": "Wall penetration, inside",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Wall penetration, inside\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "f2efc498-c270-4a19-8943-9f390c5c98c6": {
+      "type": "Freetext",
+      "title": "Anything else noticeable",
+      "status": "filled",
+      "value": {
+        "text": "Indoor unit will be installed in the cellar."
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 28,
+          "quote": "The cellar door for the indoor unit",
+          "speakerRole": "consultant",
+          "factId": "f_6c0qn90p4opi",
+          "fact": "hp_indoor_location = cellar"
+        }
+      ]
+    },
+    "44085697-ac56-4715-9bed-c58b9f3d4d1e": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "11344ad3-ca3c-4a8e-b027-a62e2f5d6549": {
+      "type": "Signature",
+      "title": "Signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9": {
+      "type": "Image",
+      "title": "Heat pump location outdoors",
+      "parts": {
+        "1d850399-40ad-4972-ac1e-cdada9ff973c": {
+          "title": "Location, showing some of the surroundings",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Location, showing some of the surroundings\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "5dd345d5-89fc-4db5-a60c-31599a7fdf5c": {
+      "type": "Image",
+      "title": "Wall penetration, outside",
+      "parts": {
+        "401c890e-5d90-461d-98ee-d9b7073abbb9": {
+          "title": "Wall penetration, outside",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Wall penetration, outside\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "type": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "status": "filled",
+      "value": {
+        "partId": "2e520f79-7946-4b9f-84f2-a71b61f57381",
+        "text": "20-50 m"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 29,
+          "quote": "The next house is twenty-five metres from there.",
+          "speakerRole": "consultant",
+          "factId": "f_8ujz1xswbyhn",
+          "fact": "hp_neighbour_distance_m = 25"
+        }
+      ]
+    },
+    "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0": {
+      "type": "Freetext",
+      "title": "More information about the outdoor area",
+      "status": "filled",
+      "value": {
+        "text": "Outdoor unit planned behind the garage."
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 29,
+          "quote": "The outdoor unit would stand behind the garage.",
+          "speakerRole": "consultant",
+          "factId": "f_re5wlf5asbo1",
+          "fact": "hp_outdoor_location = behind the garage"
+        }
+      ]
+    },
+    "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3": {
+      "type": "Signature",
+      "title": "Consultant's signature",
+      "status": "needs_human",
+      "note": "Signatures are left for a person."
+    },
+    "04111cdb-40ae-4417-a193-33ded8e28e7d": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "filled",
+      "value": {
+        "text": "1988-02-29"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 31,
+          "quote": "Twenty-ninth of February 1988.",
+          "speakerRole": "homeowner",
+          "factId": "f_5v021m9xacas",
+          "fact": "customer_date_of_birth = 1988-02-29"
+        }
+      ]
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "0c08e347-ba0f-481b-875a-622e45450818": {
+      "type": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "status": "conflict",
+      "value": {
+        "partId": "3ce3e0ff-d955-4e79-ab40-d9734e8a7678",
+        "text": "Yes"
+      },
+      "confidence": 0.6,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_v326hkkb86c8",
+          "factId": "f_3o4v1526rbpw",
+          "fact": "existing_pv = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "That's our balcony solar.",
+          "speakerRole": "homeowner",
+          "factId": "f_19s88t94zw5e",
+          "fact": "existing_pv = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_oco5oe0zjqe8",
+          "factId": "f_a87lwvaq6pm1",
+          "fact": "existing_pv = no"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_q25d5kpsif42",
+          "factId": "f_9551lxidt12v",
+          "fact": "existing_pv = no"
+        }
+      ],
+      "note": "Sources disagree on existing pv: a photo shows yes, but a photo shows no. Pre-selected: yes, because a photo usually beats a spoken statement.",
+      "alternatives": [
+        {
+          "value": {
+            "partId": "92e943e4-8bda-4f45-8e41-292590318975",
+            "text": "No"
+          },
+          "evidence": [
+            {
+              "type": "photo",
+              "photoId": "p_oco5oe0zjqe8",
+              "factId": "f_a87lwvaq6pm1",
+              "fact": "existing_pv = no"
+            },
+            {
+              "type": "photo",
+              "photoId": "p_q25d5kpsif42",
+              "factId": "f_9551lxidt12v",
+              "fact": "existing_pv = no"
+            }
+          ]
+        }
+      ]
+    },
+    "f730f804-c238-4e42-aa2e-a58745297225": {
+      "type": "Freetext",
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "status": "filled",
+      "value": {
+        "text": "Balcony solar, 2 modules, 800 W, installed 2023, connected to an outdoor socket"
+      },
+      "confidence": 0.92,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_v326hkkb86c8",
+          "factId": "f_77ip0tyb5vo2",
+          "fact": "existing_pv_details = Balcony solar system with two PV modules connected to an outdoor socket"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "That's our balcony solar. Two modules, eight hundred watts, we put them up in 2023.",
+          "speakerRole": "homeowner",
+          "factId": "f_dfa8mt2vza81",
+          "fact": "existing_pv_details = balcony solar, 2 modules, 800 W, installed 2023"
+        }
+      ]
+    },
+    "02312763-1094-45f4-89a8-7df62a843f2e": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": "filled",
+      "value": {
+        "text": "1 ESY 1160 482 913"
+      },
+      "confidence": 0.99,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_7l76yuh3cx1u",
+          "factId": "f_boa3coqo34a7",
+          "fact": "meter_number = 1 ESY 1160 482 913"
+        }
+      ]
+    },
+    "28e68255-1c6f-4cec-93a1-f13444060f26": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+      "type": "Radio",
+      "title": "Meters need merging?",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "4e92c68d-178d-421d-bfe0-e730784e6feb": {
+      "type": "Freetext",
+      "title": "If meters are merged: both meter numbers",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "95a7efc3-2acd-4307-a42a-d973f618f6bc": {
+      "type": "Radio",
+      "title": "Property type",
+      "status": "filled",
+      "value": {
+        "partId": "a26318e2-382e-40e9-a795-680e89ef7f04",
+        "text": "Single-family house"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_oco5oe0zjqe8",
+          "factId": "f_rpvr0w75cjxx",
+          "fact": "property_type = single_family_house"
+        }
+      ]
+    },
+    "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+      "type": "Radio",
+      "title": "Meter change needed?",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "parts": {
+        "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "filled",
+          "photoIds": [
+            "p_hxmv1s7zxvmr"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "05b94107-b12a-45c5-9682-a538d7f8a6e4": {
+      "type": "Image",
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)",
+      "parts": {
+        "c7fb337b-54fe-4fa1-80a9-39bf2db2740b": {
+          "title": "Meter 2.8.0",
+          "status": "filled",
+          "photoIds": [
+            "p_7l76yuh3cx1u"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "type": "Image",
+      "title": "Photo of the service connection box",
+      "parts": {
+        "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": {
+          "title": "Service connection box",
+          "status": "filled",
+          "photoIds": [
+            "p_9ri84vc34a9w"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "c53e0089-f574-4d16-87e6-12e4046ac946": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Power of attorney\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "148134d0-069e-402e-8098-3799af32c279": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "6e3005da-1499-4a57-91de-79d6f15719b5": {
+      "type": "Freetext",
+      "title": "Customer's date of birth",
+      "status": "filled",
+      "value": {
+        "text": "1988-02-29"
+      },
+      "confidence": 0.9,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 31,
+          "quote": "Twenty-ninth of February 1988.",
+          "speakerRole": "homeowner",
+          "factId": "f_5v021m9xacas",
+          "fact": "customer_date_of_birth = 1988-02-29"
+        }
+      ]
+    },
+    "493519fa-c6eb-463f-bc3b-1585317f8716": {
+      "type": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "562091a5-de37-4c4a-93a9-500f85b53a52": {
+      "type": "Radio",
+      "title": "Connection to the control box",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+      "type": "Freetext",
+      "title": "Meter number",
+      "status": "filled",
+      "value": {
+        "text": "1 ESY 1160 482 913"
+      },
+      "confidence": 0.99,
+      "source": "ai",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_7l76yuh3cx1u",
+          "factId": "f_boa3coqo34a7",
+          "fact": "meter_number = 1 ESY 1160 482 913"
+        }
+      ]
+    },
+    "56a5c6e3-8b48-4181-9015-1ba7b54b6282": {
+      "type": "Freetext",
+      "title": "Meter location",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "3f99f655-a4fe-4fc8-87d0-411c9d5083c7": {
+      "type": "Radio",
+      "title": "Apply for a meter?",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    },
+    "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+      "type": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "parts": {
+        "c2cc9f8f-e808-45d9-aae5-762d7e284408": {
+          "title": "Meter 1.8.0 (readable meter number and reading)",
+          "status": "filled",
+          "photoIds": [
+            "p_hxmv1s7zxvmr"
+          ],
+          "source": "ai"
+        }
+      }
+    },
+    "ddae4772-80e2-452f-b0a7-d32d8fc084e9": {
+      "type": "Image",
+      "title": "Photo or file of the power of attorney",
+      "parts": {
+        "90b82921-6619-43ba-a147-0b9f91d87485": {
+          "title": "Power of attorney",
+          "status": "missing",
+          "photoIds": [],
+          "source": "ai",
+          "note": "No photo for \"Power of attorney\". Take one or ask the homeowner."
+        }
+      }
+    },
+    "025b3032-678d-4113-828c-ac733e37f1cf": {
+      "type": "Checkbox",
+      "title": "Photo quality check",
+      "status": "missing",
+      "value": null,
+      "confidence": 0,
+      "source": "ai",
+      "evidence": []
+    }
+  },
+  "flags": [
+    {
+      "ruleId": "possible_asbestos",
+      "level": "high",
+      "text": "Possible asbestos: the roof is corrugated fibre cement (Eternit). Have it checked before anyone works on the roof.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_q25d5kpsif42",
+          "factId": "f_qlc36j2c13ir",
+          "fact": "roof_material = fibre_cement"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_qlc36j2c13ir"
+      ],
+      "sourceUrl": "https://www.baua.de/DE/Themen/Chemikalien-Biostoffe/Gefahrstoffe/Informationsportal-Asbest/Asbest_Dossier/Asbest_Planung_dossier?pos=2"
+    },
+    {
+      "ruleId": "weak_main_fuse",
+      "level": "medium",
+      "text": "Weak main fuse: 35 A is below 50 A, and a heat pump is planned.",
+      "evidence": [
+        {
+          "type": "transcript",
+          "segment": 25,
+          "quote": "Thirty-five amps, I'm fairly sure.",
+          "speakerRole": "homeowner",
+          "factId": "f_oky4a9ixas0x",
+          "fact": "main_fuse_rating_a = 35"
+        },
+        {
+          "type": "transcript",
+          "segment": 3,
+          "quote": "PV on the big roof and a heat pump.",
+          "speakerRole": "homeowner",
+          "factId": "f_7xcsfn1un900",
+          "fact": "heat_pump_planned = yes"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_oky4a9ixas0x",
+        "f_7xcsfn1un900"
+      ],
+      "sourceUrl": "https://www.adac.de/rund-ums-haus/energie/versorgung/stromanschluss-beantragen"
+    },
+    {
+      "ruleId": "existing_pv_or_solar_thermal",
+      "level": "info",
+      "text": "Existing system: there is already a PV system. It changes the roof layout and the grid registration.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_v326hkkb86c8",
+          "factId": "f_3o4v1526rbpw",
+          "fact": "existing_pv = yes"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "That's our balcony solar.",
+          "speakerRole": "homeowner",
+          "factId": "f_19s88t94zw5e",
+          "fact": "existing_pv = yes"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_v326hkkb86c8",
+          "factId": "f_77ip0tyb5vo2",
+          "fact": "existing_pv_details = Balcony solar system with two PV modules connected to an outdoor socket"
+        },
+        {
+          "type": "transcript",
+          "segment": 5,
+          "quote": "That's our balcony solar. Two modules, eight hundred watts, we put them up in 2023.",
+          "speakerRole": "homeowner",
+          "factId": "f_dfa8mt2vza81",
+          "fact": "existing_pv_details = balcony solar, 2 modules, 800 W, installed 2023"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_3o4v1526rbpw",
+        "f_19s88t94zw5e",
+        "f_77ip0tyb5vo2",
+        "f_dfa8mt2vza81"
+      ],
+      "sourceUrl": "https://www.verbraucherzentrale.de/wissen/energie/erneuerbare-energien/marktstammdatenregister-das-muessen-sie-bei-solaranlage-und-co-wissen-33124"
+    }
+  ],
+  "keyFactConflicts": [
+    {
+      "key": "heating_fuel",
+      "preferredValue": "oil",
+      "note": "Sources disagree on heating fuel: a photo shows oil, but the homeowner said gas. Pre-selected: oil, because a photo usually beats a spoken statement.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_qbvij4m33vrc",
+          "factId": "f_9dd4tciov4lj",
+          "fact": "heating_fuel = oil"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_ezmtepnuzkvv",
+          "factId": "f_iy3g397fzgyz",
+          "fact": "heating_fuel = oil"
+        },
+        {
+          "type": "transcript",
+          "segment": 21,
+          "quote": "A gas boiler in the cellar.",
+          "speakerRole": "homeowner",
+          "factId": "f_efa9x9t4jnoj",
+          "fact": "heating_fuel = gas"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_9dd4tciov4lj",
+        "f_iy3g397fzgyz",
+        "f_efa9x9t4jnoj"
+      ]
+    },
+    {
+      "key": "roof_material",
+      "preferredValue": "fibre cement",
+      "note": "Sources disagree on roof material: a photo shows fibre cement, but a photo shows concrete tile. Pre-selected: fibre cement, because a photo usually beats a spoken statement.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_q25d5kpsif42",
+          "factId": "f_qlc36j2c13ir",
+          "fact": "roof_material = fibre_cement"
+        },
+        {
+          "type": "photo",
+          "photoId": "p_oco5oe0zjqe8",
+          "factId": "f_ilbbr87te5zq",
+          "fact": "roof_material = concrete_tile"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_qlc36j2c13ir",
+        "f_ilbbr87te5zq"
+      ]
+    },
+    {
+      "key": "main_fuse_rating_a",
+      "preferredValue": "63 A",
+      "note": "Sources disagree on main fuse rating: a photo shows 63 A, but the homeowner guessed 35 A. Pre-selected: 63 A, because a photo usually beats a spoken statement.",
+      "evidence": [
+        {
+          "type": "photo",
+          "photoId": "p_9ri84vc34a9w",
+          "factId": "f_yba6yi2b6h76",
+          "fact": "main_fuse_rating_a = 63"
+        },
+        {
+          "type": "transcript",
+          "segment": 25,
+          "quote": "Thirty-five amps, I'm fairly sure.",
+          "speakerRole": "homeowner",
+          "factId": "f_oky4a9ixas0x",
+          "fact": "main_fuse_rating_a = 35"
+        }
+      ],
+      "evidenceFactIds": [
+        "f_yba6yi2b6h76",
+        "f_oky4a9ixas0x"
+      ]
+    }
+  ],
+  "unsortedPhotoIds": [
+    "p_v326hkkb86c8"
+  ],
+  "photos": [
+    {
+      "photoId": "p_oco5oe0zjqe8",
+      "fileName": "IMG_1801.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_q25d5kpsif42",
+      "fileName": "IMG_1802.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_v326hkkb86c8",
+      "fileName": "IMG_1803.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_7l76yuh3cx1u",
+      "fileName": "IMG_1804.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_hxmv1s7zxvmr",
+      "fileName": "IMG_1805.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_9ri84vc34a9w",
+      "fileName": "IMG_1806.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_qbvij4m33vrc",
+      "fileName": "IMG_1807.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_ezmtepnuzkvv",
+      "fileName": "IMG_1808.jpg",
+      "usable": true
+    },
+    {
+      "photoId": "p_2zex7azjegy0",
+      "fileName": "IMG_1809.jpg",
+      "usable": false
+    }
+  ]
+}

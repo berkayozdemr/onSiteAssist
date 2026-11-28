@@ -1,0 +1,104 @@
+{
+  "visitId": "visit-17",
+  "title": "Night storage heaters, a Durchlauferhitzer and the neighbour's air conditioner",
+  "profile": "A rented-out house from the seventies, heated with electric night storage heaters, hot water from electric instantaneous heaters. The owner lives elsewhere. The camera roll holds two things that look like heat pump parts and are not: the air conditioner on the neighbouring apartment block, and a tumble dryer whose sticker says \"Waermepumpentrockner\". The service connection box carries a German label, 3 x 63 A. Three risks are real here (no hot water tank, a neighbour four metres away, a 75 cm door) and one is not (the main fuse).",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "owner, lives elsewhere"
+  },
+  "plantedCases": [
+    {
+      "id": "not_a_heat_pump",
+      "description": "An air conditioner on the neighbour's facade and a heat pump tumble dryer: neither goes into a slot, and the heating is not a heat pump."
+    },
+    {
+      "id": "german_label_fuse",
+      "description": "The label reads 3 x 63 A: no weak main fuse flag although a heat pump is planned."
+    },
+    {
+      "id": "instant_heater",
+      "description": "The Durchlauferhitzer on the photo and in the talk: instantaneous water heater, and the no-tank flag fires."
+    },
+    {
+      "id": "night_storage",
+      "description": "The night storage heater is the current heating system."
+    },
+    {
+      "id": "plain_answers",
+      "description": "As much as fits, as soon as possible, ten kilowatt hours, four metres, seventy-five centimetres: all filled."
+    },
+    {
+      "id": "marked_outdoor_spot",
+      "description": "The sprayed gravel spot is the outdoor unit location, the paved strip is the scaffolding area."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1701.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-10/IMG_0101.jpg.jpg",
+      "shows": "House from the street",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1702.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/night-storage-heater-1.jpg",
+      "shows": "Electric night storage heater under the living room window",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1703.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/instant-water-heater-2.jpg",
+      "shows": "Instantaneous water heater in the bathroom, label \"Durchlauferhitzer DHE 21 kW\"",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1704.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/aircon-balcony-3.jpg",
+      "shows": "Air conditioner unit on the facade of the neighbouring apartment block",
+      "quality": "sharp, but not this house and not a heat pump location"
+    },
+    {
+      "file": "IMG_1705.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/hp-spot-marked-1.jpg",
+      "shows": "Gravel strip by the light well, a rectangle sprayed in orange with pegs",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1706.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-01/IMG_1115.jpg.jpg",
+      "shows": "Paved strip along the side of the house: scaffolding area",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1707.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/hak-63a-label-2.jpg",
+      "shows": "Open service connection box, label \"Hausanschlusskasten 3 x 63 A NH00\"",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1708.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-07/IMG_7020.jpg.jpg",
+      "shows": "Meter cabinet in the hallway, door open",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1709.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/heatpump-dryer-1.jpg",
+      "shows": "Tumble dryer with the sticker \"Waermepumpentrockner A+++\"",
+      "quality": "sharp, but a household appliance"
+    }
+  ]
+}

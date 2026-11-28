@@ -12,6 +12,7 @@ import { createMemoryStore } from "../partners/memoryStore";
 import { createLocalStorage } from "../partners/storage";
 import { createTavilyClient } from "../partners/tavily";
 import { createVonageClient } from "../partners/vonage";
+import { createWhatsAppClient } from "../partners/vonageMessages";
 
 export type FetchCall = { url: string; init: RequestInit };
 type Responder = (call: FetchCall) => Response | Promise<Response>;
@@ -69,6 +70,7 @@ export function fakeDeps(options: { env?: Record<string, string>; fetch?: Respon
     storage: createLocalStorage(mkdtempSync(join(tmpdir(), "photos-"))),
     gradium: createGradiumClient(config.gradium, fetchFn),
     vonage: createVonageClient(config.vonage, fetchFn),
+    whatsapp: createWhatsAppClient(config.whatsapp, fetchFn),
     tavily: createTavilyClient(config.tavily, fetchFn),
   };
   return { config, partners, store, gemini, calls };

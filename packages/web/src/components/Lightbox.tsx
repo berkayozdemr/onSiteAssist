@@ -13,9 +13,9 @@ export function Lightbox({ visitId, photo, photoId, onClose, actions }: { visitI
   const problems = photo?.quality ? [photo.quality.blur && "blurry", photo.quality.dark && "dark", photo.quality.glare && "glare", photo.quality.obstruction && "partly covered"].filter(Boolean) : [];
 
   return (
-    <div className="sheet-fade fixed inset-0 z-50 flex flex-col bg-slate-950/95 text-white" role="dialog" aria-modal="true" aria-label="Photo">
+    <div className="sheet-fade fixed inset-0 z-50 flex flex-col bg-ink/95 text-white" role="dialog" aria-modal="true" aria-label="Photo">
       <div className="flex items-center justify-between px-3 py-2">
-        <p className="truncate px-1 text-sm text-slate-300">{photo?.fileName ?? photoId}</p>
+        <p className="truncate px-1 text-sm text-zinc-300">{photo?.fileName ?? photoId}</p>
         <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-white/10" aria-label="Close">
           <Icon name="x" className="size-6" />
         </button>
@@ -32,7 +32,7 @@ export function Lightbox({ visitId, photo, photoId, onClose, actions }: { visitI
           </p>
         )}
         {photo && photo.readableText.length > 0 && (
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-zinc-300">
             Read from the photo: {photo.readableText.map((entry) => entry.text).join(" · ")}
           </p>
         )}

@@ -13,6 +13,7 @@ import { ApiError, GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import type { PipelineStep } from "@onsite/shared";
 import { z } from "zod";
 import type { Config } from "../config";
+import { log } from "../log";
 
 /** fast: per-photo vision and camera hints. strong: transcript and item filling. Names live in config.ts. */
 export type GeminiModelTier = "fast" | "strong";
@@ -22,7 +23,7 @@ export type GeminiImage = { mimeType: string; data: Uint8Array };
 export type GeminiUsage = {
   visitId: string | null;
   /** The pipeline step, or the feature for calls outside the pipeline. */
-  step: PipelineStep | "camera_hint" | "outreach" | "eval";
+  step: PipelineStep | "camera_hint" | "outreach" | "eval" | "measure";
   model: string;
   inputTokens: number;
   /** Includes thinking tokens, because they are billed as output. */
@@ -60,6 +61,8 @@ export interface GeminiClient {
   generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }>;
   /** Test photos for the eval harness only. */
   generateImage(request: { prompt: string }): Promise<GeminiImage>;
+  /** One tiny call to a model by name. Throws when the model does not answer. Used before a model name is saved in the settings. */
+  probe?(model: string): Promise<void>;
 }
 
 export class GeminiNotConfiguredError extends Error {
@@ -100,6 +103,8 @@ export type GeminiClientDeps = {
   transport?: GeminiTransport;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
+  /** Runs before every JSON call and may refuse it by throwing. The cost limits use it (budget.ts). */
+  beforeCall?: (visitId: string | null) => Promise<void>;
 };
 
 /** Attempts per call for rate-limit and busy errors, including the first one. */
@@ -206,6 +211,21 @@ export function isRetryableGeminiError(error: unknown): boolean {
   return false;
 }
 
+/** What went wrong, in a few fixed words. The log-based metrics and the alerts count by this. */
+export type GeminiErrorKind = "timeout" | "rate_limit" | "unavailable" | "schema" | "not_configured" | "other";
+
+export function geminiErrorKind(error: unknown): GeminiErrorKind {
+  if (error instanceof GeminiSchemaError) return "schema";
+  if (error instanceof GeminiNotConfiguredError) return "not_configured";
+  if (!error || typeof error !== "object") return "other";
+  const { status, name, code, message } = error as { status?: unknown; name?: unknown; code?: unknown; message?: unknown };
+  const text = typeof message === "string" ? message : "";
+  if (name === "AbortError" || name === "TimeoutError" || status === 408 || status === 504 || code === "ETIMEDOUT" || code === "UND_ERR_CONNECT_TIMEOUT" || /timed? ?out|DEADLINE_EXCEEDED/i.test(text)) return "timeout";
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(text)) return "rate_limit";
+  if ((typeof status === "number" && status >= 500) || /UNAVAILABLE|overloaded|fetch failed|socket hang up/i.test(text) || code === "ECONNRESET" || code === "EAI_AGAIN" || code === "UND_ERR_SOCKET") return "unavailable";
+  return "other";
+}
+
 /** Pulls the JSON out of a reply, tolerating a Markdown code fence around it. */
 export function parseJsonReply(text: string): unknown {
   const trimmed = text.trim();
@@ -263,17 +283,25 @@ export function createGeminiClient(
   }
 
   /** One request with retries for rate-limit and busy errors. The wait doubles each time, with some randomness. */
-  async function callWithRetry(request: GeminiTransportRequest): Promise<GeminiTransportReply> {
+  async function callWithRetry(request: GeminiTransportRequest, step: GeminiUsage["step"]): Promise<GeminiTransportReply> {
     const send = getTransport();
     for (let attempt = 1; ; attempt += 1) {
       try {
         return await send(request);
       } catch (error) {
         if (attempt >= MAX_ATTEMPTS || !isRetryableGeminiError(error)) throw error;
-        const wait = Math.min(MAX_WAIT_MS, BASE_WAIT_MS * 2 ** (attempt - 1));
-        await sleep(Math.round(wait * (0.5 + random() * 0.5)));
+        const wait = Math.round(Math.min(MAX_WAIT_MS, BASE_WAIT_MS * 2 ** (attempt - 1)) * (0.5 + random() * 0.5));
+        log.warn(`Gemini call failed (${geminiErrorKind(error)}), retrying in ${wait}ms`, { event: "gemini_retry", step, model: request.model, attempt, errorKind: geminiErrorKind(error), waitMs: wait, error });
+        await sleep(wait);
       }
     }
+  }
+
+  /** One line per call, also for failed ones. The dashboard and the alerts are built on these lines. */
+  function logCall(usage: GeminiUsage, failure?: unknown): void {
+    const fields = { event: "gemini_call", step: usage.step, model: usage.model, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, durationMs: usage.durationMs, ...(usage.visitId ? { visitId: usage.visitId } : {}) };
+    if (failure === undefined) log.info(`Gemini ${usage.step} ok in ${usage.durationMs}ms`, { ...fields, outcome: "ok" });
+    else log.error(`Gemini ${usage.step} failed (${geminiErrorKind(failure)}) after ${usage.durationMs}ms`, { ...fields, outcome: "error", errorKind: geminiErrorKind(failure), error: failure });
   }
 
   async function report(usage: GeminiUsage): Promise<void> {
@@ -281,12 +309,13 @@ export function createGeminiClient(
     try {
       await onUsage(usage);
     } catch (error) {
-      console.warn(`[gemini] could not store the usage record: ${error instanceof Error ? error.message : String(error)}`);
+      log.warn("Could not store the Gemini usage record", { event: "usage_write_failed", error });
     }
   }
 
   return {
     async generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }> {
+      await deps.beforeCall?.(request.visitId);
       const model = config.models[request.tier];
       const jsonSchema = z.toJSONSchema(request.schema, { target: "draft-7", io: "input", unrepresentable: "any" });
       delete (jsonSchema as { $schema?: unknown }).$schema;
@@ -297,19 +326,24 @@ export function createGeminiClient(
         let outputTokens = 0;
         let prompt = request.prompt;
         let lastProblem = "";
+        let failure: unknown;
+        let succeeded = false;
         try {
           // Two tries: the second one tells the model what was wrong with its first reply.
           for (let attempt = 1; attempt <= 2; attempt += 1) {
-            const reply = await callWithRetry({
-              model,
-              system: request.system,
-              prompt,
-              images: request.images,
-              jsonSchema,
-              thinkingBudget: request.thinkingBudget,
-              thinkingLevel: request.thinkingLevel,
-              maxOutputTokens: request.maxOutputTokens,
-            });
+            const reply = await callWithRetry(
+              {
+                model,
+                system: request.system,
+                prompt,
+                images: request.images,
+                jsonSchema,
+                thinkingBudget: request.thinkingBudget,
+                thinkingLevel: request.thinkingLevel,
+                maxOutputTokens: request.maxOutputTokens,
+              },
+              request.step,
+            );
             inputTokens += reply.inputTokens;
             outputTokens += reply.outputTokens;
 
@@ -324,26 +358,34 @@ export function createGeminiClient(
             const checked = request.schema.safeParse(parsed);
             if (checked.success) {
               const usage: GeminiUsage = { visitId: request.visitId, step: request.step, model, inputTokens, outputTokens, durationMs: Date.now() - started };
+              succeeded = true;
               return { data: checked.data, usage };
             }
             lastProblem = z.prettifyError(checked.error).slice(0, 600);
             prompt = `${request.prompt}\n\nYour previous reply did not match the required JSON schema:\n${lastProblem}\nReply again and follow the schema exactly.`;
           }
           throw new GeminiSchemaError(`Gemini reply did not match the schema for step ${request.step}: ${lastProblem}`);
+        } catch (error) {
+          failure = error;
+          throw error;
         } finally {
+          const usage: GeminiUsage = { visitId: request.visitId, step: request.step, model, inputTokens, outputTokens, durationMs: Date.now() - started };
+          logCall(usage, succeeded ? undefined : (failure ?? new Error("The call ended without a result.")));
           // Tokens are reported for failed calls too, because they were still paid for.
-          if (inputTokens + outputTokens > 0) {
-            await report({ visitId: request.visitId, step: request.step, model, inputTokens, outputTokens, durationMs: Date.now() - started });
-          }
+          if (inputTokens + outputTokens > 0) await report(usage);
         }
       });
+    },
+
+    async probe(model: string): Promise<void> {
+      await getTransport()({ model, prompt: "Reply with the word ok." });
     },
 
     async generateImage(request: { prompt: string }): Promise<GeminiImage> {
       const model = config.models.image;
       return limited(null, async () => {
         const started = Date.now();
-        const reply = await callWithRetry({ model, prompt: request.prompt, wantImage: true });
+        const reply = await callWithRetry({ model, prompt: request.prompt, wantImage: true }, "eval");
         await report({ visitId: null, step: "eval", model, inputTokens: reply.inputTokens, outputTokens: reply.outputTokens, durationMs: Date.now() - started });
         if (!reply.image) throw new Error("Gemini returned no image.");
         return reply.image;

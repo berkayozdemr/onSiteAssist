@@ -8,31 +8,69 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Handler } from "hono";
-import { logger } from "hono/logger";
+import { addressSearchRoute } from "./address/search";
+import { createAuth } from "./auth";
+import { createVerifyClient } from "./partners/vonageVerify";
 import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
-import { NotImplementedError } from "./errors";
+import { bodySizeLimit, rateLimit, securityHeaders } from "./httpGuards";
+import { errorHandler, requestLogging } from "./httpLog";
+import { bridgeConsole, configureLogging, log, type Severity } from "./log";
+import { createMeasureRoutes } from "./measure/routes";
+import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
+import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
+import { createSettings, createSettingsRoutes } from "./settings";
+import { createUserDirectory, createUserRoutes } from "./users";
+import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
+configureLogging({ json: config.log.format === "json", minSeverity: config.log.level.toUpperCase() as Severity, projectId: config.storage.projectId });
+bridgeConsole();
 const partners = createPartners(config);
+// What an admin saved in the app is written over the config, now and every 30 seconds. See settings.ts.
+await createSettings({ config, partners }).start();
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
+const leave = createLeaveRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
+// Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
+// The users table is among them: until it exists, only the numbers in ADMIN_PHONES and LOGIN_PHONE_ALLOWLIST sign in.
+void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns and tables could not be added", { event: "schema_update_failed", error }));
 
 export const app = new Hono();
-app.use(logger());
+app.use(securityHeaders());
+app.use(requestLogging());
+// Both guards sit behind the request log, so a refused request is still one log line.
+app.use("/api/*", rateLimit(), bodySizeLimit());
+app.use("/webhooks/*", rateLimit(), bodySizeLimit());
 
-app.onError((error, c) => {
-  if (error instanceof NotImplementedError) return c.json({ error: "not_implemented", message: error.message }, 501);
-  console.error(error);
-  return c.json({ error: "internal_error", message: "Something went wrong." }, 500);
+// --- signing in: a code by SMS, or the shared access code. Behind the rate limit, so guessing is slowed down.
+const users = createUserDirectory({ store: partners.store, adminPhones: config.adminPhones, installerPhones: config.loginPhones });
+const auth = createAuth({
+  accessCode: config.accessCode,
+  adminCode: config.adminAccessCode,
+  sms: { verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
+  users,
+  secureCookie: config.isProduction,
 });
+const userRoutes = createUserRoutes({ users, identify: auth.identify });
+const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify, users });
+app.use("/api/*", auth.guard);
+// Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
+for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
+app.post("/api/auth/login", auth.login);
+app.post("/api/auth/sms/request", auth.requestCode);
+app.post("/api/auth/sms/check", auth.checkCode);
+app.get("/api/auth/session", auth.session);
+app.post("/api/auth/logout", auth.logout);
+app.get("/api/app-settings", settingsRoutes.client);
+app.onError(errorHandler);
 
 const todo = (owner: string): Handler => (c) =>
   c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
@@ -46,6 +84,7 @@ app.get("/api/health", async (c) =>
 // --- visits
 app.post("/api/visits", visits.create);
 app.get("/api/visits", visits.list);
+app.get("/api/address/search", addressSearchRoute({ config }));
 app.get("/api/visits/:id", visits.get);
 app.post("/api/visits/:id/photos", uploadPhotosRoute(partners));
 app.post("/api/visits/:id/transcript", postTranscript({ partners }));
@@ -62,20 +101,40 @@ app.get("/api/visits/:id/export", pipeline.exportOutput);
 app.patch("/api/visits/:id/items/:itemId", visits.editItem);
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", visits.removeSlotPhoto);
+app.post("/api/visits/:id/finish", leave.finish);
+app.post("/api/visits/:id/reopen", leave.reopen);
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
 app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 
+// --- measuring: distances from a photo, roof data, values typed in
+const measure = createMeasureRoutes({ config, partners });
+app.post("/api/visits/:id/photos/:photoId/measure", measure.propose);
+app.post("/api/visits/:id/measurements", measure.save);
+app.post("/api/visits/:id/roof-data", measure.roofData);
+
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", partnerRoutes.outreach);
+app.post("/api/visits/:id/previsit", partnerRoutes.previsit);
 app.get("/api/h/:token", partnerRoutes.homeownerView);
 app.post("/api/h/:token/photo", partnerRoutes.homeownerPhoto);
 app.post("/api/h/:token/answer", partnerRoutes.homeownerAnswer);
+app.post("/api/h/:token/hint", partnerRoutes.homeownerHint);
 app.on(["GET", "POST"], "/webhooks/vonage/inbound", partnerRoutes.vonageInbound);
 app.on(["GET", "POST"], "/webhooks/vonage/status", partnerRoutes.vonageStatus);
 
 // --- web lookups
 app.get("/api/rule-sources", partnerRoutes.ruleSources);
 app.post("/api/visits/:id/nameplate-check", partnerRoutes.nameplateCheck);
+
+// --- ops: runs, failures, step timings, tokens and cost
+app.get("/api/ops/summary", opsSummaryRoute({ config, partners }));
+
+// --- users: who may sign in, and with which role
+app.get("/api/admin/users", userRoutes.list);
+app.put("/api/admin/users", userRoutes.save);
+app.delete("/api/admin/users/:phone", userRoutes.remove);
+app.get("/api/admin/settings", settingsRoutes.get);
+app.put("/api/admin/settings", settingsRoutes.save);
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));
@@ -97,6 +156,22 @@ if (existsSync(webDist)) {
   app.get("*", serveStatic({ root: webDist, path: "index.html", onFound: (_path, c) => c.header("Cache-Control", "no-cache") }));
 }
 
-serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
-  console.log(`Site Visit Copilot server on http://localhost:${info.port}`);
+const server = serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
+  log.info(`Site Visit Copilot server on http://localhost:${info.port}`, { event: "server_started", port: info.port, revision: config.log.revision, signIn: auth.enabled ? (auth.smsLogin ? "sms" : "code") : "off", partners: configuredPartners(config) });
 });
+
+// A promise nobody caught is a bug, but not a reason to drop the runs that are in progress.
+process.on("unhandledRejection", (reason) => log.error("Unhandled promise rejection", { event: "unhandled_rejection", error: reason }));
+process.on("uncaughtException", (error) => {
+  log.critical("Uncaught exception, the server stops", { event: "uncaught_exception", error });
+  process.exit(1);
+});
+// Cloud Run sends SIGTERM about ten seconds before it stops a copy. Open requests may finish, new ones go elsewhere.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    const runs = activeRunCount();
+    (runs > 0 ? log.warn : log.info)(`${signal} received, shutting down`, { event: "shutdown", signal, activeRuns: runs });
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}

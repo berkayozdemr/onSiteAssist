@@ -7,6 +7,7 @@
  *
  *   new photo for a slot   step 2 for that photo, the photo goes into its slot, step 5 for the slot's segment, then 6, 7, 8
  *   human edit             show/hide again, then 6, 7, 8. Step 5 only for segments where an item became visible
+ *   new facts              facts stored outside a run (measurements): step 5 for the segments they touch, then 6, 7, 8
  *   new text               step 4 for the new segments unless their facts already exist, step 5 for the
  *                          segments the new facts touch, then 6, 7, 8
  *
@@ -18,6 +19,7 @@
  */
 import { answerKey, newId, type Answer, type Checklist, type Fact, type Flag, type FlatChecklist, type Output, type PhotoRecord, type PipelineStep, type TranscriptSegment } from "@onsite/shared";
 import type { Config } from "../config";
+import { log, withLogContext } from "../log";
 import type { Partners } from "../partners";
 import { checkNameplate } from "../weblookup/nameplate";
 import { ruleSourceUrl } from "../weblookup/ruleSources";
@@ -56,24 +58,33 @@ export class VisitNotFoundError extends Error {
  */
 const running = new Set<string>();
 
+/** How many runs this server copy is working on. Logged when the copy is asked to stop. */
+export const activeRunCount = (): number => running.size;
+
 /** Starts a run and returns at once. Progress arrives through the stored progress events. */
 export function startRun(deps: Deps, request: RunRequest): RunHandle {
   if (running.has(request.visitId)) throw new RunInProgressError(request.visitId);
   const handle = { visitId: request.visitId, runId: newId("r") };
-  // runPipeline has already stored run_failed by the time this catch runs.
-  runPipeline(deps, request, { runId: handle.runId }).catch((error) => console.error(`Run ${handle.runId} failed:`, error));
+  // runPipeline has already stored and logged run_failed by the time this catch runs.
+  runPipeline(deps, request, { runId: handle.runId }).catch(() => undefined);
   return handle;
 }
 
 /** Runs to the end and returns the output. Used by the eval runner and by startRun. */
 export async function runPipeline(deps: Deps, request: RunRequest, options: { runId?: string } = {}): Promise<Output> {
+  const runId = options.runId ?? newId("r");
+  // Every log line and every token row written during the run carries the visit and the run.
+  return withLogContext({ visitId: request.visitId, runId }, () => runWithContext(deps, request, runId));
+}
+
+async function runWithContext(deps: Deps, request: RunRequest, runId: string): Promise<Output> {
   const { visitId } = request;
   if (running.has(visitId)) throw new RunInProgressError(visitId);
   running.add(visitId);
 
   const { store } = deps.partners;
-  const runId = options.runId ?? newId("r");
   const startedAt = Date.now();
+  const triggerKind = request.scope === "partial" ? request.trigger.type : "full";
   let seq = 0;
   let currentStep: PipelineStep | undefined;
 
@@ -81,20 +92,25 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
     if (events.length === 0) return;
     const rows = events.map((event) => ({ ...event, visitId, runId, seq: ++seq, at: new Date().toISOString() }));
     // Progress is for the eyes only. A failed progress row must never fail the run.
-    await store.insert("progress_events", rows).catch((error) => console.warn("Could not store progress:", error));
+    await store.insert("progress_events", rows).catch((error) => log.warn("Could not store progress", { event: "progress_write_failed", error }));
   };
   const ctx: RunContext = { visitId, runId, scope: request.scope, config: deps.config, partners: deps.partners, emit: (event) => emitMany([event]) };
 
   const step = async <T>(name: PipelineStep, work: () => T | Promise<T>): Promise<T> => {
     currentStep = name;
-    const began = Date.now();
-    await ctx.emit({ type: "step_started", step: name });
-    const result = await work();
-    await ctx.emit({ type: "step_completed", step: name, durationMs: Date.now() - began });
-    return result;
+    return withLogContext({ step: name }, async () => {
+      const began = Date.now();
+      await ctx.emit({ type: "step_started", step: name });
+      const result = await work();
+      const durationMs = Date.now() - began;
+      await ctx.emit({ type: "step_completed", step: name, durationMs });
+      log.info(`Step ${name} completed in ${durationMs}ms`, { event: "step_completed", scope: request.scope, durationMs });
+      return result;
+    });
   };
 
   try {
+    log.info(`Run started (${triggerKind})`, { event: "run_started", scope: request.scope, trigger: triggerKind });
     await ctx.emit({ type: "run_started", scope: request.scope });
 
     const visit = await store.getVisit(visitId);
@@ -168,6 +184,9 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
         if (!hasFactsFor(indexes)) await readText(segments.filter((segment) => indexes.has(segment.segmentIndex)), facts);
         const newFacts = facts.filter((fact) => fact.source.type === "transcript" && indexes.has(fact.source.segmentIndex));
         segmentKeys = segmentsTouchedBy(flat, existingAnswers, newFacts, facts);
+      } else if (trigger.type === "new_facts") {
+        const ids = new Set(trigger.factIds);
+        segmentKeys = segmentsTouchedBy(flat, existingAnswers, facts.filter((fact) => ids.has(fact.factId)), facts);
       }
 
       // Items that a changed answer made visible have never been filled, so their segments are filled now.
@@ -204,9 +223,34 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
     });
 
     const output = await step("output", () => buildOutput({ visitId, runId, flat, answers, flags, facts, photos, matching }));
-    await ctx.emit({ type: "run_completed", durationMs: Date.now() - startedAt });
+    const durationMs = Date.now() - startedAt;
+    await ctx.emit({ type: "run_completed", durationMs });
+    log.info(`Run completed in ${durationMs}ms`, {
+      event: "run_completed",
+      scope: request.scope,
+      trigger: triggerKind,
+      durationMs,
+      photos: photos.length,
+      facts: facts.length,
+      answers: answers.length,
+      flags: flags.length,
+    });
+    // After every run the messages for what is still missing or unsure are written ahead, so asking the
+    // homeowner is instant. It is an extra on the side: the run is done, and a failure here only means drafting
+    // on demand. Loaded here and not at the top, because the outreach code itself starts runs.
+    void import("../outreach/prepare")
+      .then(({ prepareDrafts }) => prepareDrafts(deps, visitId, answers))
+      .catch((error) => log.warn("Homeowner messages could not be prepared", { event: "outreach_prepare_failed", error }));
     return output;
   } catch (error) {
+    log.error(`Run failed${currentStep ? ` in step ${currentStep}` : ""}`, {
+      event: "run_failed",
+      scope: request.scope,
+      trigger: triggerKind,
+      ...(currentStep ? { step: currentStep } : {}),
+      durationMs: Date.now() - startedAt,
+      error,
+    });
     await ctx.emit({ type: "run_failed", ...(currentStep ? { step: currentStep } : {}), error: error instanceof Error ? error.message : String(error) });
     throw error;
   } finally {

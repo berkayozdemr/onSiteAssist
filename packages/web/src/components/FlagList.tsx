@@ -26,9 +26,9 @@ export function FlagList({ flags, onOpenEvidence }: { flags: Flag[]; onOpenEvide
   const sorted = [...flags].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
   return (
     <section aria-labelledby="flags-title">
-      <h2 id="flags-title" className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold uppercase tracking-wide text-slate-500">
+      <h2 id="flags-title" className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">
         <Icon name="shield" /> Risks for the planner
-        <span className="rounded-full bg-slate-200 px-1.5 text-xs text-slate-700">{flags.length}</span>
+        <span className="rounded-full bg-zinc-200 px-1.5 text-xs text-zinc-700">{flags.length}</span>
       </h2>
       <ul className="grid gap-2 md:grid-cols-2">
         {sorted.map((flag) => {
@@ -40,18 +40,18 @@ export function FlagList({ flags, onOpenEvidence }: { flags: Flag[]; onOpenEvide
                 <Icon name={style.icon} className={`mt-0.5 size-5 ${style.iconClass}`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-slate-900">{title}</h3>
+                    <h3 className="font-semibold text-ink">{title}</h3>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${style.chip}`}>{style.label}</span>
                   </div>
-                  <p className="mt-1 text-sm leading-snug text-slate-800">{flag.text}</p>
+                  <p className="mt-1 text-sm leading-snug text-zinc-800">{flag.text}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
                     {flag.evidence.length > 0 && (
-                      <button type="button" onClick={() => onOpenEvidence(flag, title)} className="inline-flex items-center gap-1 text-slate-900 underline decoration-slate-400 underline-offset-2">
+                      <button type="button" onClick={() => onOpenEvidence(flag, title)} className="inline-flex items-center gap-1 text-ink underline decoration-zinc-400 underline-offset-2">
                         Show evidence ({flag.evidence.length})
                       </button>
                     )}
                     {flag.sourceUrl && (
-                      <a href={flag.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-700 underline decoration-slate-400 underline-offset-2">
+                      <a href={flag.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-zinc-700 underline decoration-zinc-400 underline-offset-2">
                         <Icon name="link" className="size-3.5" /> Guidance
                       </a>
                     )}

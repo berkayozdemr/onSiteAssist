@@ -2,6 +2,7 @@
  * What the visit routes answer with. Used by the server (packages/server/src/visits) and the checklist app.
  *
  *   POST  /api/visits                      CreateVisitBody in, VisitSummary out
+ *   GET   /api/address/search?q=           AddressSearchReply out (address.ts)
  *   GET   /api/visits                      VisitSummary[]
  *   GET   /api/visits/:id                  VisitDetail
  *   POST  /api/visits/:id/photos           multipart field "photos" (many files), UploadPhotosResult out
@@ -10,8 +11,14 @@
  *   GET   /api/visits/:id/events           Server-Sent Events, one ProgressEvent per message, id = seq
  *   PATCH /api/visits/:id/items/:itemId    HumanEdit in, ItemUpdate out
  *   DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId    ItemUpdate out
+ *   POST  /api/visits/:id/finish           FinishVisitBody in, VisitClosure out, 409 FinishRefused while must-haves are open
+ *   POST  /api/visits/:id/reopen           VisitClosure out
  */
 import { z } from "zod";
+import { VisitAddressSchema } from "./address";
+import { MeasurementSchema } from "./measure";
+import { FeasibilitySchema } from "./feasibility";
+import { VisitClosureSchema } from "./leaveGate";
 import {
   ItemStatusSchema,
   OutputItemSchema,
@@ -32,6 +39,8 @@ export const CreateVisitBodySchema = z.object({
   /** Shown in the visit list, for example the customer's name or the address. */
   name: z.string().trim().max(120).optional(),
   homeownerPhone: z.string().trim().max(40).optional(),
+  /** The house the visit is at, as picked from the address search (see address.ts). */
+  address: VisitAddressSchema.optional(),
   /** True loads the sample visit (photos, transcript and facts from the shared fixtures) instead of an empty one. */
   sample: z.boolean().optional(),
   /** A checklist template in Reonic's format. Left out, the example checklist is used. */
@@ -54,6 +63,8 @@ export type StatusCounts = z.infer<typeof StatusCountsSchema>;
 export const VisitSummarySchema = z.object({
   visitId: VisitIdSchema,
   name: z.string(),
+  /** Null or absent for a visit created without an address. */
+  address: VisitAddressSchema.nullable().optional(),
   createdAt: TimestampSchema,
   isSample: z.boolean(),
   photoCount: z.number().int(),
@@ -62,6 +73,8 @@ export const VisitSummarySchema = z.object({
   counts: StatusCountsSchema.nullable(),
   flagCounts: z.object({ high: z.number().int(), medium: z.number().int(), info: z.number().int() }),
   run: RunStateSchema.nullable(),
+  /** Set once the visit was marked done on the final check (see leaveGate.ts). Null or absent while it is open. */
+  closure: VisitClosureSchema.nullable().optional(),
 });
 export type VisitSummary = z.infer<typeof VisitSummarySchema>;
 
@@ -87,6 +100,10 @@ export const VisitDetailSchema = VisitSummarySchema.extend({
   homeownerPhone: z.string().nullable(),
   /** The current state of every homeowner request of the visit, newest first. */
   outreach: z.array(OutreachRequestSchema),
+  /** The current measurements of the visit, newest first. See measure.ts. */
+  measurements: z.array(MeasurementSchema).optional(),
+  /** The on-site feasibility verdict. Null until facts or answers exist. Only on `GET /api/visits/:id`. */
+  feasibility: FeasibilitySchema.nullable().optional(),
 });
 export type VisitDetail = z.infer<typeof VisitDetailSchema>;
 

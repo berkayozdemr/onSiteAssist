@@ -1,20 +1,30 @@
-import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, VisitDetail } from "@onsite/shared";
+import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, Measurement, MeasureKey, SaveMeasurementResult, VisitDetail } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { ApiError, editItem, getVisit, removeSlotPhoto, startRun } from "../api";
+import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
 import { cameraLink, type CameraResult } from "../camera/link";
 import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
+import { FeasibilityPanel } from "../components/FeasibilityPanel";
 import { FlagList } from "../components/FlagList";
 import { Icon, Spinner } from "../components/Icon";
+import { GuideDock } from "../components/GuideDock";
 import { ItemCard } from "../components/ItemCard";
 import { Lightbox } from "../components/Lightbox";
+import { MeasureSheet, type MeasureAsk } from "../components/MeasureSheet";
+import { MeasureTool } from "../components/MeasureTool";
 import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
 import { STATUS, StatusBadge, StatusBar } from "../components/StatusBadge";
 import { Thumb } from "../components/Thumb";
+import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
+import { enqueue, isOffline } from "../offline/outbox";
+import { applyPendingJobs, pendingPhotoCounts } from "../offline/overlay";
+import type { Job } from "../offline/queue";
+import { useOutbox, useVisitJobs } from "../offline/useOutbox";
+import { loadVisit } from "../offline/visitCache";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
 
 type Drawer =
@@ -32,12 +42,21 @@ export function Checklist() {
   const [searchParams] = useSearchParams();
   const cameraResult = (location.state as Partial<CameraResult> | null)?.camera;
 
-  const [visit, setVisit] = useState<VisitDetail | null>(null);
+  /** The visit as the server last gave it. `visit` below adds what is still waiting in the outbox. */
+  const [serverVisit, setVisit] = useState<VisitDetail | null>(null);
+  /** True when the server could not be reached and the page shows the copy saved on the phone. */
+  const [savedCopy, setSavedCopy] = useState(false);
+  const jobs = useVisitJobs(visitId);
+  const { sent } = useOutbox();
+  const visit = useMemo(() => (serverVisit ? applyPendingJobs(serverVisit, jobs) : null), [serverVisit, jobs]);
+  const pendingPhotos = useMemo(() => pendingPhotoCounts(jobs), [jobs]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [openPhoto, setOpenPhoto] = useState<OpenPhoto>(null);
+  const [measuring, setMeasuring] = useState<{ photoId: string; existing?: Measurement; key?: MeasureKey } | null>(null);
+  const [measureAsk, setMeasureAsk] = useState<MeasureAsk | null>(null);
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [runId, setRunId] = useState<string | null>(cameraResult?.runId ?? null);
   const [starting, setStarting] = useState(false);
@@ -48,14 +67,23 @@ export function Checklist() {
 
   const reload = useCallback(async () => {
     try {
-      const detail = await getVisit(visitId);
+      const { data: detail, saved } = await loadVisit(visitId);
       setVisit(detail);
+      setSavedCopy(saved);
       setLoadError(null);
       // Pick up a run that is going: after a page reload, or one started by the camera, a voice note or an SMS reply.
       if (detail.run?.status === "running") setRunId((current) => current ?? detail.run!.runId);
       return detail;
     } catch (error) {
-      setLoadError(error instanceof ApiError && error.status === 404 ? "This visit does not exist." : error instanceof Error ? error.message : "Could not load the visit.");
+      setLoadError(
+        error instanceof ApiError && error.status === 404
+          ? "This visit does not exist."
+          : isOffline(error)
+            ? "You are offline and this visit was never opened on this phone, so there is no saved copy of it."
+            : error instanceof Error
+              ? error.message
+              : "Could not load the visit.",
+      );
       return null;
     }
   }, [visitId]);
@@ -63,6 +91,16 @@ export function Checklist() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // Something from the outbox reached the server: read the visit again. The server has started its own re-check
+  // for an answer, a slot photo or a voice note, and `reload` picks that run up.
+  const sentBefore = useRef(sent);
+  useEffect(() => {
+    if (sent === sentBefore.current) return;
+    sentBefore.current = sent;
+    setQuietRun(false);
+    void reload();
+  }, [sent, reload]);
 
   const reloadSoon = useRef<number | undefined>(undefined);
   const progress = useRun(visitId, runId, {
@@ -72,7 +110,9 @@ export function Checklist() {
     },
     onFinished: (status) => {
       void reload();
-      window.setTimeout(() => setRunId(null), status === "completed" ? 1800 : 8000);
+      // Only this run is let go. Another one may have started in the meantime.
+      const finished = runId;
+      window.setTimeout(() => setRunId((current) => (current === finished ? null : current)), status === "completed" ? 1800 : 8000);
     },
   });
   const running = progress?.status === "running";
@@ -119,11 +159,14 @@ export function Checklist() {
       return { ...current, output, counts: countOutput(output) };
     });
 
-  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string]; runId?: string | null }>) => {
+  const SAVED_ON_PHONE = "Saved on this phone. It is sent when you are back online.";
+
+  /** `offlineJob` is what goes to the outbox when the server cannot be reached. The answer still shows at once. */
+  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string]; runId?: string | null }>, offlineJob: Job) => {
     setSaving((current) => new Set(current).add(itemId));
     try {
       const update = await action();
-      if (visit?.output) applyItem(update.itemId, update.item);
+      if (serverVisit?.output) applyItem(update.itemId, update.item);
       // Flags and hidden items can change with an answer, so the visit is read again, now or when the re-check is done.
       if (update.runId) {
         setQuietRun(true);
@@ -132,7 +175,11 @@ export function Checklist() {
       setFlashItem(itemId);
       window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 2500);
     } catch (error) {
-      setToast(error instanceof Error ? error.message : "The change could not be saved.");
+      if (isOffline(error)) {
+        await enqueue(offlineJob)
+          .then(() => setToast(SAVED_ON_PHONE))
+          .catch(() => setToast("The change could not be saved, and the phone's storage did not take it either."));
+      } else setToast(error instanceof Error ? error.message : "The change could not be saved.");
     }
     setSaving((current) => {
       const next = new Set(current);
@@ -141,7 +188,19 @@ export function Checklist() {
     });
   };
 
-  const onEdit = (itemId: string, edit: HumanEdit) => void withSaving(itemId, () => editItem(visitId, itemId, edit));
+  const onEdit = (itemId: string, edit: HumanEdit) => void withSaving(itemId, () => editItem(visitId, itemId, edit), { kind: "edit", visitId, itemId, edit });
+
+  /** A measurement was stored. The run that brings it into the checklist is followed like a camera photo's. */
+  const onMeasured = (result: SaveMeasurementResult, message: string) => {
+    setMeasuring(null);
+    setMeasureAsk(null);
+    setToast(result.runId || !visit?.output ? message : "Saved. It shows in the checklist after the next run.");
+    if (result.runId) {
+      setQuietRun(false);
+      setRunId(result.runId);
+    }
+    void reload();
+  };
 
   const onRun = async () => {
     setStarting(true);
@@ -151,9 +210,27 @@ export function Checklist() {
       setRunId(run.runId);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      setToast(error instanceof Error ? error.message : "The run could not be started.");
+      if (isOffline(error)) {
+        await enqueue({ kind: "run", visitId })
+          .then(() => setToast("You are offline. The checklist is filled as soon as you are back online."))
+          .catch(() => setToast("The run could not be started."));
+      } else setToast(error instanceof Error ? error.message : "The run could not be started.");
     }
     setStarting(false);
+  };
+
+  /** Jumps to a checklist item, for example from "capture before you leave" in the verdict. */
+  const goToItem = (itemId: string) => {
+    setFilter("all");
+    // The scroll happens here, so the "back from the camera" scroll must not run for this item.
+    scrolled.current = true;
+    setFlashItem(itemId);
+    // Below the sticky bar and well above the guide, which covers the lower part of the screen.
+    window.setTimeout(() => {
+      const top = document.getElementById(`item-${itemId}`)?.getBoundingClientRect().top;
+      if (top !== undefined) window.scrollTo({ top: window.scrollY + top - 150, behavior: "smooth" });
+    }, 50);
+    window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 3500);
   };
 
   const download = () => {
@@ -169,12 +246,12 @@ export function Checklist() {
   if (loadError && !visit) {
     return (
       <div className="mx-auto max-w-md py-16 text-center">
-        <p className="text-slate-700">{loadError}</p>
+        <p className="text-zinc-700">{loadError}</p>
         <div className="mt-4 flex justify-center gap-3">
-          <button type="button" onClick={() => void reload()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+          <button type="button" onClick={() => void reload()} className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
             Try again
           </button>
-          <Link to="/" className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300">
+          <Link to="/" className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 ring-1 ring-inset ring-zinc-300">
             All visits
           </Link>
         </div>
@@ -183,7 +260,7 @@ export function Checklist() {
   }
   if (!visit) {
     return (
-      <div className="flex justify-center py-24 text-slate-400">
+      <div className="flex justify-center py-24 text-zinc-400">
         <Spinner className="size-6" />
       </div>
     );
@@ -206,26 +283,26 @@ export function Checklist() {
   const slotPhoto = openPhoto?.slot;
 
   return (
-    <div className="pb-16">
+    <div className="pb-96">
       {/* Sticky bar: where you are, how far along, and the filters. */}
-      <div className="sticky top-0 z-20 -mx-4 -mt-3 border-b border-slate-200 bg-white/95 px-4 pb-2 pt-2 backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-4 -mt-3 border-b border-zinc-200 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
         <div className="flex items-center gap-2">
-          <Link to="/" className="-ml-2 rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="All visits">
+          <Link to="/" className="-ml-2 rounded-full p-2 text-zinc-600 hover:bg-zinc-100" aria-label="All visits">
             <Icon name="chevronLeft" className="size-5" />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-semibold leading-tight text-slate-900">{visit.name}</h1>
+            <h1 className="truncate text-base font-semibold leading-tight text-ink">{visit.name}</h1>
             {counts ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-zinc-500">
                 {counts.filled} of {total} filled{attention > 0 ? ` · ${attention} to fix` : " · all done"}
               </p>
             ) : (
-              <p className="text-xs text-slate-500">Not filled yet</p>
+              <p className="text-xs text-zinc-500">Not filled yet</p>
             )}
           </div>
-          {visit.isSample && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Sample</span>}
+          {visit.isSample && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Sample</span>}
           {output && (
-            <button type="button" onClick={download} className="rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Download the checklist as JSON" title="Download the checklist as JSON">
+            <button type="button" onClick={download} className="rounded-full p-2 text-zinc-600 hover:bg-zinc-100" aria-label="Download the checklist as JSON" title="Download the checklist as JSON">
               <Icon name="download" className="size-5" />
             </button>
           )}
@@ -241,11 +318,11 @@ export function Checklist() {
                   role="tab"
                   aria-selected={filter === entry.key}
                   onClick={() => setFilter(entry.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${filter === entry.key ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${filter === entry.key ? "bg-ink text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"}`}
                 >
                   {entry.status && <span className={`size-2 rounded-full ${STATUS[entry.status].dot}`} />}
                   {entry.label}
-                  <span className={`tabular-nums ${filter === entry.key ? "text-slate-300" : "text-slate-500"}`}>{entry.count}</span>
+                  <span className={`tabular-nums ${filter === entry.key ? "text-zinc-300" : "text-zinc-500"}`}>{entry.count}</span>
                 </button>
               ))}
             </div>
@@ -254,19 +331,27 @@ export function Checklist() {
       </div>
 
       <div className="mt-4 space-y-4">
+        {savedCopy && (
+          <p className="flex items-center gap-2 rounded-xl bg-zinc-100 px-3.5 py-2.5 text-sm text-zinc-700" data-testid="saved-copy">
+            <Icon name="cloudOff" /> This is the copy saved on this phone. You can answer items, take photos and record voice notes.
+          </p>
+        )}
         {progress && !partialRun && <RunProgress progress={progress} />}
         {partialRun && !quietRun && progress.status !== "completed" && (
-          <p className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium ${progress.status === "failed" ? "bg-rose-50 text-rose-800" : "bg-teal-50 text-teal-900"}`}>
+          <p className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium ${progress.status === "failed" ? "bg-rose-50 text-rose-800" : "bg-zinc-100 text-zinc-800"}`}>
             {progress.status === "failed" ? <Icon name="alert" /> : <Spinner />}
             {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
-        <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
+        <PrevisitCard visit={visit} onChanged={() => void reload()} />
+        <UploadPanel key={String(output !== null)} visit={visit} pendingPhotos={pendingPhotos.get("") ?? 0} runQueued={jobs.some((entry) => entry.error === undefined && entry.job.kind === "run")} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
+
+        {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}
 
         {!output && !running && (
-          <p className="px-1 text-sm text-slate-500">
+          <p className="px-1 text-sm text-zinc-500">
             The checklist below is empty until the first run. You can already answer items by hand.
           </p>
         )}
@@ -281,10 +366,10 @@ export function Checklist() {
                   key={block.key}
                   type="button"
                   onClick={() => document.getElementById(`block-${block.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="flex shrink-0 flex-col items-start rounded-xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm hover:border-slate-300"
+                  className="flex shrink-0 flex-col items-start rounded-xl border border-zinc-200 bg-white px-3 py-2 text-left shadow-sm hover:border-zinc-300"
                 >
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Block {index + 1}</span>
-                  <span className="max-w-44 truncate text-sm font-semibold text-slate-900">{block.label}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Block {index + 1}</span>
+                  <span className="max-w-44 truncate text-sm font-semibold text-ink">{block.label}</span>
                   {blockCounts && <span className={`text-xs ${open ? "text-rose-600" : "text-emerald-600"}`}>{open ? `${open} to fix` : "Complete"}</span>}
                 </button>
               );
@@ -300,19 +385,19 @@ export function Checklist() {
           return (
             <section key={block.key} id={`block-${block.key}`} className="scroll-mt-32 space-y-3">
               <div className="flex items-baseline gap-2 px-1 pt-2">
-                <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Block {blockIndex + 1}</span>
-                <h2 className="text-lg font-semibold text-slate-900">{block.name}</h2>
+                <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Block {blockIndex + 1}</span>
+                <h2 className="text-lg font-semibold text-ink">{block.name}</h2>
               </div>
               {segments.map(({ segment, items }) => {
                 const segmentCounts = output ? countItems(segment.items, output) : null;
                 return (
                   <div key={segment.key} className="space-y-2.5">
                     <div className="flex items-center gap-3 px-1">
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{segment.name}</h3>
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{segment.name}</h3>
                       {segmentCounts && (
                         <>
                           <StatusBar counts={segmentCounts} className="h-1 max-w-24 flex-1" />
-                          <span className="text-xs tabular-nums text-slate-500">
+                          <span className="text-xs tabular-nums text-zinc-500">
                             {segmentCounts.filled}/{segmentCounts.filled + ATTENTION.reduce((sum, status) => sum + segmentCounts[status], 0)}
                           </span>
                         </>
@@ -328,14 +413,25 @@ export function Checklist() {
                         segment={segment}
                         context={context}
                         saving={saving.has(item.id)}
+                        pendingPhotos={pendingPhotos}
                         flash={flashItem === item.id}
                         onEdit={(edit) => onEdit(item.id, edit)}
                         onOpenEvidence={(title, evidence, other) => setDrawer({ kind: "evidence", title, evidence, other })}
                         onOpenSlotPhoto={(itemId, partId, photoId) => setOpenPhoto({ photoId, slot: { itemId, partId } })}
                         onFix={(title, targets) => setDrawer({ kind: "fix", title, targets })}
                         onAsk={(target) => setDrawer({ kind: "ask", target })}
-                        onVoiceNote={(heard) => {
-                          setToast(heard ? `Heard: “${heard}”` : "Nothing was heard. Try again a little closer to the phone.");
+                        onMeasure={(mode, keys) => {
+                          const slot = segment.items.flatMap((entry) => (entry.type === "Image" ? entry.parts.map((part) => ({ itemId: entry.id, part })) : []))[0];
+                          setMeasureAsk({ mode, keys, title: item.title, camera: slot && cameraLink({ visitId, itemId: slot.itemId, partId: slot.part.id, title: slot.part.title, description: slot.part.description || undefined }) });
+                        }}
+                        onVoiceNote={(heard, answer) => {
+                          setToast(
+                            !heard
+                              ? "Nothing was heard. Try again a little closer to the phone."
+                              : answer
+                                ? `Heard: “${heard}”. Set to: ${answer}`
+                                : `Heard: “${heard}”. That did not clearly answer this item, so please choose it by hand.`,
+                          );
                           setQuietRun(false);
                           void reload();
                           window.setTimeout(() => void reload(), 1500);
@@ -352,19 +448,19 @@ export function Checklist() {
         })}
 
         {output && filter !== "all" && blocks.every((block) => block.segments.every((segment) => segment.items.every((item) => !matchesFilter(item, output, filter)))) && (
-          <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center">
+          <div className="rounded-2xl border border-dashed border-zinc-300 px-4 py-10 text-center">
             <Icon name="check" className="mx-auto size-8 text-emerald-500" />
-            <p className="mt-2 font-medium text-slate-800">Nothing here.</p>
-            <button type="button" onClick={() => setFilter("all")} className="mt-1 text-sm font-medium text-teal-700 underline underline-offset-2">
+            <p className="mt-2 font-medium text-zinc-800">Nothing here.</p>
+            <button type="button" onClick={() => setFilter("all")} className="mt-1 text-sm font-medium text-ink underline underline-offset-2">
               Show all items
             </button>
           </div>
         )}
 
         {output && output.unsortedPhotoIds.length > 0 && filter === "all" && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <h2 className="font-semibold text-slate-900">Photos that fit no slot</h2>
-            <p className="text-sm text-slate-500">These were looked at but not used in the checklist.</p>
+          <section className="rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+            <h2 className="font-semibold text-ink">Photos that fit no slot</h2>
+            <p className="text-sm text-zinc-500">These were looked at but not used in the checklist.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {output.unsortedPhotoIds.map((photoId) => (
                 <Thumb key={photoId} visitId={visitId} photoId={photoId} photo={context.photos.get(photoId)} onClick={() => setOpenPhoto({ photoId })} className="size-20" />
@@ -388,18 +484,18 @@ export function Checklist() {
 
       {drawer?.kind === "fix" && (
         <Sheet title="Fix with a photo" subtitle={drawer.title} onClose={() => setDrawer(null)}>
-          <p className="mb-3 text-sm text-slate-600">Pick what to photograph. The camera guides you, and the checklist updates when the photo is in.</p>
+          <p className="mb-3 text-sm text-zinc-600">Pick what to photograph. The camera guides you, and the checklist updates when the photo is in.</p>
           <ul className="space-y-2">
             {drawer.targets.map((target) => (
               <li key={`${target.itemId}:${target.partId}`}>
                 <Link
                   to={cameraLink({ visitId, itemId: target.itemId, partId: target.partId, title: target.title, problem: target.status === "missing" ? "No photo yet" : undefined })}
-                  className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 hover:border-slate-300 hover:bg-slate-50"
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 hover:border-zinc-300 hover:bg-zinc-50"
                 >
-                  <span className="flex size-9 items-center justify-center rounded-full bg-slate-900 text-white">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-ink text-white">
                     <Icon name="camera" />
                   </span>
-                  <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-slate-900">{target.title}</span>
+                  <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink">{target.title}</span>
                   <StatusBadge status={target.status} />
                 </Link>
               </li>
@@ -410,7 +506,12 @@ export function Checklist() {
 
       {drawer?.kind === "ask" && (
         <Sheet title="Ask the homeowner" subtitle={drawer.target.title} onClose={() => setDrawer(null)}>
-          <AskHomeowner visitId={visitId} target={drawer.target} phone={visit.homeownerPhone} onSent={() => void reload()} />
+          <AskHomeowner
+            visitId={visitId}
+            target={drawer.target}
+            phone={visit.homeownerPhone}
+            prepared={asked.get(drawer.target.partId ? `${drawer.target.itemId}:${drawer.target.partId}` : drawer.target.itemId)}
+            onSent={() => void reload()} />
         </Sheet>
       )}
 
@@ -421,24 +522,73 @@ export function Checklist() {
           photo={context.photos.get(openPhoto.photoId)}
           onClose={() => setOpenPhoto(null)}
           actions={
-            slotPhoto && (
+            <>
               <button
                 type="button"
                 onClick={() => {
-                  void withSaving(slotPhoto.itemId, () => removeSlotPhoto(visitId, slotPhoto.itemId, slotPhoto.partId, openPhoto.photoId));
+                  setMeasuring({ photoId: openPhoto.photoId });
                   setOpenPhoto(null);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-zinc-100"
+              >
+                <Icon name="ruler" /> Measure in this photo
+              </button>
+              {slotPhoto && (
+              <button
+                type="button"
+                onClick={() => {
+                  void withSaving(slotPhoto.itemId, () => removeSlotPhoto(visitId, slotPhoto.itemId, slotPhoto.partId, openPhoto.photoId), {
+                    kind: "removeSlotPhoto",
+                    visitId,
+                    itemId: slotPhoto.itemId,
+                    partId: slotPhoto.partId,
+                    photoId: openPhoto.photoId,
+                  });
+                  setOpenPhoto(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
               >
                 <Icon name="trash" /> Wrong slot, remove it here
               </button>
-            )
+              )}
+            </>
           }
         />
       )}
 
+      <GuideDock visit={visit} onShowItem={goToItem} />
+
+      {measureAsk && (
+        <MeasureSheet
+          visitId={visitId}
+          visitAddress={visit.address}
+          ask={measureAsk}
+          photos={visit.photos}
+          measurements={visit.measurements ?? []}
+          onMeasurePhoto={(photoId, key) => {
+            setMeasureAsk(null);
+            setMeasuring({ photoId, key });
+          }}
+          onSaved={onMeasured}
+          onClose={() => setMeasureAsk(null)}
+        />
+      )}
+
+      {measuring && (
+        <MeasureTool
+          key={measuring.photoId}
+          initialKey={measuring.key}
+          visitId={visitId}
+          photoId={measuring.photoId}
+          photo={context.photos.get(measuring.photoId)}
+          existing={measuring.existing}
+          onClose={() => setMeasuring(null)}
+          onSaved={(result) => onMeasured(result, visit.output ? "Measurement saved. The checklist is being updated." : "Measurement saved. It fills the checklist on the first run.")}
+        />
+      )}
+
       {toast && (
-        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg" role="alert">
+        <div className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg" role="alert">
           {toast}
         </div>
       )}

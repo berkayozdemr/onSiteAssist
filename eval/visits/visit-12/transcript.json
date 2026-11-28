@@ -1,0 +1,200 @@
+{
+  "meetingName": "Site visit visit-12",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning, Mr and Mrs Castellano. Miriam Falk, Sonnwerk."
+    },
+    {
+      "timeSeconds": 8.31,
+      "speaker": "Speaker 2",
+      "text": "Morning, morning. Sit down. Maria, the lady from the solar company is here."
+    },
+    {
+      "timeSeconds": 14.77,
+      "speaker": "Speaker 1",
+      "text": "Thank you. So what would you like, roughly?"
+    },
+    {
+      "timeSeconds": 18.94,
+      "speaker": "Speaker 2",
+      "text": "Solar on the roof with a battery, and a heat pump, because the gas boiler is from around the millennium."
+    },
+    {
+      "timeSeconds": 27.47,
+      "speaker": "Speaker 1",
+      "text": "A wallbox as well?"
+    },
+    {
+      "timeSeconds": 29.86,
+      "speaker": "Speaker 3",
+      "text": "No, no wallbox. We don't drive much any more."
+    },
+    {
+      "timeSeconds": 34.17,
+      "speaker": "Speaker 1",
+      "text": "How big should the PV be?"
+    },
+    {
+      "timeSeconds": 37.06,
+      "speaker": "Speaker 2",
+      "text": "Oh, somewhere between eight and nine kilowatt peak. Call it eight and a half. That's what the fellow next door reckoned."
+    },
+    {
+      "timeSeconds": 46.73,
+      "speaker": "Speaker 1",
+      "text": "And the battery?"
+    },
+    {
+      "timeSeconds": 48.97,
+      "speaker": "Speaker 2",
+      "text": "Ten-ish kilowatt hours, maybe a touch more. It should go in the utility room, next to the washing machine."
+    },
+    {
+      "timeSeconds": 57.64,
+      "speaker": "Speaker 1",
+      "text": "When should we build?"
+    },
+    {
+      "timeSeconds": 60.24,
+      "speaker": "Speaker 3",
+      "text": "No hurry, but not next year either. In a quarter of a year or so?"
+    },
+    {
+      "timeSeconds": 65.99,
+      "speaker": "Speaker 1",
+      "text": "Would you like smart energy management?"
+    },
+    {
+      "timeSeconds": 69.87,
+      "speaker": "Speaker 2",
+      "text": "Yeah, why not. Yes."
+    },
+    {
+      "timeSeconds": 72.33,
+      "speaker": "Speaker 1",
+      "text": "Do you have another offer?"
+    },
+    {
+      "timeSeconds": 75.29,
+      "speaker": "Speaker 3",
+      "text": "No. Our daughter said we should get three, but no, not yet."
+    },
+    {
+      "timeSeconds": 80.6,
+      "speaker": "Speaker 1",
+      "text": "And you own the house and live here."
+    },
+    {
+      "timeSeconds": 84.27,
+      "speaker": "Speaker 2",
+      "text": "Forty years now. Ours, paid off, and we live in it. Not listed, before you ask."
+    },
+    {
+      "timeSeconds": 91.01,
+      "speaker": "Speaker 1",
+      "text": "Do you know the roof pitch?"
+    },
+    {
+      "timeSeconds": 94.04,
+      "speaker": "Speaker 2",
+      "text": "Forty, forty-five degrees, something like that. It's steep, I can tell you that from cleaning the gutter."
+    },
+    {
+      "timeSeconds": 102.64,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding all round is no problem, I've seen the garden."
+    },
+    {
+      "timeSeconds": 107.89,
+      "speaker": "Speaker 3",
+      "text": "No problem at all, there's room everywhere."
+    },
+    {
+      "timeSeconds": 112.06,
+      "speaker": "Speaker 1",
+      "text": "Hot water comes from the tank beside the boiler?"
+    },
+    {
+      "timeSeconds": 116.59,
+      "speaker": "Speaker 2",
+      "text": "From the tank, yes. A hundred and fifty litres or so."
+    },
+    {
+      "timeSeconds": 121.47,
+      "speaker": "Speaker 1",
+      "text": "No solar on the roof yet, no solar thermal?"
+    },
+    {
+      "timeSeconds": 125.64,
+      "speaker": "Speaker 2",
+      "text": "Nothing. No PV and no solar thermal."
+    },
+    {
+      "timeSeconds": 129.31,
+      "speaker": "Speaker 1",
+      "text": "The indoor unit would go in the cellar. Do you know how wide the cellar door is?"
+    },
+    {
+      "timeSeconds": 136.13,
+      "speaker": "Speaker 2",
+      "text": "Eighty-ish, give or take. I've never measured it. Height is two metres, easily."
+    },
+    {
+      "timeSeconds": 142.87,
+      "speaker": "Speaker 1",
+      "text": "I'll measure it properly later, eighty would be right at the limit."
+    },
+    {
+      "timeSeconds": 148.76,
+      "speaker": "Speaker 1",
+      "text": "And the outdoor unit on the lawn by the cellar window. How far is the neighbour's house from there?"
+    },
+    {
+      "timeSeconds": 156.93,
+      "speaker": "Speaker 2",
+      "text": "Well, the fence is a couple of metres from the wall, and their house is maybe six or seven metres beyond the fence. So call it eight or nine metres all in all."
+    },
+    {
+      "timeSeconds": 169.39,
+      "speaker": "Speaker 1",
+      "text": "So under ten metres. We'll have to look at the noise then."
+    },
+    {
+      "timeSeconds": 174.63,
+      "speaker": "Speaker 1",
+      "text": "Do you know your main fuse?"
+    },
+    {
+      "timeSeconds": 177.66,
+      "speaker": "Speaker 2",
+      "text": "Three times thirty-five, I believe. The electrician said that once."
+    },
+    {
+      "timeSeconds": 183.54,
+      "speaker": "Speaker 1",
+      "text": "And for the forms, your date of birth, Mr Castellano?"
+    },
+    {
+      "timeSeconds": 188.43,
+      "speaker": "Speaker 2",
+      "text": "The seventh of the eleventh, fifty-eight."
+    },
+    {
+      "timeSeconds": 192.46,
+      "speaker": "Speaker 1",
+      "text": "Seventh of November 1958, thank you."
+    },
+    {
+      "timeSeconds": 196.13,
+      "speaker": "Speaker 3",
+      "text": "Will you have another coffee?"
+    },
+    {
+      "timeSeconds": 199.3,
+      "speaker": "Speaker 1",
+      "text": "Gladly. Then I'll take my photos."
+    }
+  ]
+}

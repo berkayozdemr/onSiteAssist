@@ -1,0 +1,37 @@
+{
+  "displayName": "Site Visit Copilot: server errors (5xx)",
+  "combiner": "OR",
+  "enabled": true,
+  "severity": "ERROR",
+  "conditions": [
+    {
+      "displayName": "More than 5 server errors in 5 minutes",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/svc_http_requests\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"__SERVICE__\" AND metric.label.status_class=\"5xx\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 5,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "__CHANNEL__"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "The API answered more than 5 requests with a 5xx status within 5 minutes. Open the logs, filter on `jsonPayload.event=\"unhandled_error\"` and read the stack trace. The `requestId` ties the lines of one request together.\n\nService: __URL__\nOps page: __URL__/ops\nRunbook: docs/runbook.md in the repository."
+  }
+}

@@ -51,7 +51,7 @@ function problemsOf(visit: TestVisit): string[] {
     const wanted = [exp.value?.partId, ...(exp.value?.partIds ?? []), ...(exp.acceptPartIds ?? []), ...(exp.mustInclude ?? []).map((p) => p.partId), ...(exp.mustExclude ?? []).map((p) => p.partId), ...Object.keys(exp.parts ?? {})];
     for (const partId of wanted) if (partId && !partIds.has(partId)) problems.push(`${where}: part ${partId} is not in the checklist`);
     for (const part of Object.values(exp.parts ?? {}))
-      for (const file of [...part.photos, ...part.alsoOk]) if (!files.has(file)) problems.push(`${where}: photo ${file} does not exist`);
+      for (const file of [...part.photos, ...part.alsoOk, ...(part.anyOf ?? [])]) if (!files.has(file)) problems.push(`${where}: photo ${file} does not exist`);
     checkEvidence(where, exp.evidence);
     useCase(exp.case);
   }
@@ -60,6 +60,11 @@ function problemsOf(visit: TestVisit): string[] {
     useCase(flag.case);
   }
   for (const flag of expected.flags.forbidden ?? []) useCase(flag.case);
+  for (const conflict of expected.keyConflicts?.required ?? []) {
+    checkEvidence(`key conflict ${conflict.key}`, conflict.evidence);
+    useCase(conflict.case);
+  }
+  for (const conflict of expected.keyConflicts?.forbidden ?? []) useCase(conflict.case);
   for (const bad of expected.badPhotos) {
     if (!files.has(bad.file)) problems.push(`bad photo ${bad.file} does not exist`);
     useCase(bad.case);
@@ -95,7 +100,7 @@ function problemsOf(visit: TestVisit): string[] {
   const perfect = summarize(scoreVisit(visit, oracleOutput(visit, fileList), fileList));
   if (perfect.overall.correct !== perfect.overall.total) problems.push(`oracle output scores ${perfect.overall.correct}/${perfect.overall.total}, expected a perfect score`);
   const floor = summarize(scoreVisit(visit, emptyOutput(visit, fileList), fileList));
-  if (floor.overall.accuracy > 0.6) problems.push(`empty output already scores ${(floor.overall.accuracy * 100).toFixed(0)} %, the visit is too easy`);
+  if (floor.overall.accuracy > 0.6 && !visit.meta.emptyIsNearlyRight) problems.push(`empty output already scores ${(floor.overall.accuracy * 100).toFixed(0)} %, the visit is too easy`);
   return problems;
 }
 

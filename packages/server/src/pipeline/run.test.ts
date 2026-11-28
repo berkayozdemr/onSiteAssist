@@ -1,4 +1,4 @@
-import { OutputSchema, ProgressEventSchema, type Answer, type TranscriptSegment } from "@onsite/shared";
+import { OutputSchema, ProgressEventSchema, type Answer, type Fact, type TranscriptSegment } from "@onsite/shared";
 import { exampleChecklist, sampleFacts, samplePhotos } from "@onsite/shared/fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Partners } from "../partners";
@@ -12,6 +12,10 @@ const steps = vi.hoisted(() => ({ analyzePhotos: vi.fn(), matchPhotosToSlots: vi
 vi.mock("./02-photo-vision", () => ({ analyzePhotos: steps.analyzePhotos }));
 vi.mock("./03-slot-matching", () => ({ matchPhotosToSlots: steps.matchPhotosToSlots }));
 vi.mock("./04-transcript", async (original) => ({ ...(await original<typeof import("./04-transcript")>()), understandTranscript: steps.understandTranscript }));
+
+// Writing the homeowner messages ahead is an extra that runs on the side after every run. It has tests of its own.
+const prepare = vi.hoisted(() => ({ prepareDrafts: vi.fn(async () => 0) }));
+vi.mock("../outreach/prepare", () => prepare);
 
 const config = testConfig();
 const flat = flattenChecklist(testChecklist);
@@ -139,7 +143,10 @@ describe("run.ts: partial runs for the fix loop", () => {
     humanEdit(db, "distance", "distance._5_m", "< 5 m");
     const rows = db.tables.answers.length;
 
+    prepare.prepareDrafts.mockClear();
     const output = await runPipeline(deps, { scope: "partial", visitId: "v_test", trigger: { type: "human_edit", itemId: "tile" } });
+    // A partial run prepares the homeowner messages too, not only a full one.
+    await vi.waitFor(() => expect(prepare.prepareDrafts).toHaveBeenCalledWith(deps, "v_test", expect.any(Array)));
     expect(gemini.prompts).toHaveLength(0);
     expect(steps.matchPhotosToSlots).not.toHaveBeenCalled();
     expect(output.items.tile).toMatchObject({ status: "filled", source: "human", value: { text: "Flat tile" } });
@@ -210,6 +217,28 @@ describe("run.ts: partial runs for the fix loop", () => {
     expect(steps.understandTranscript.mock.calls[0]![1]).toEqual([sms]);
     // The stored facts go along so the new statement can replace an earlier one.
     expect(steps.understandTranscript.mock.calls[0]![2].priorFacts.length).toBeGreaterThan(0);
+    expect(output.flags.map((flag) => flag.ruleId)).toContain("tight_access");
+  });
+
+  it("new facts (a measurement): only the segment they touch is filled again, and the measurement is the evidence", async () => {
+    const { deps, db, gemini } = await afterFullRun();
+    const measured: Fact = {
+      ...saidFact("narrowest_passage_width_cm", "71"),
+      confidence: 0.84,
+      source: { type: "measurement", method: "photo_reference", tolerance: 0.06, photoId: "p_misc", reference: { kind: "folding_rule", label: "Folding rule, fully open", lengthCm: 200, line: { a: { x: 0.1, y: 0.8 }, b: { x: 0.9, y: 0.8 } } }, line: { a: { x: 0.3, y: 0.5 }, b: { x: 0.6, y: 0.5 } }, placedBy: "human" },
+    };
+    db.tables.facts.push(measured);
+    gemini.prompts.length = 0;
+    const filler = fakeGemini({ ...script, "Narrowest passage": { text: "71 cm wide.", factIds: [measured.factId] } });
+    const world = { ...deps, partners: { ...deps.partners, gemini: filler.client } };
+
+    const output = OutputSchema.parse(await runPipeline(world, { scope: "partial", visitId: "v_test", trigger: { type: "new_facts", factIds: [measured.factId] } }));
+    expect(steps.understandTranscript).not.toHaveBeenCalled();
+    expect(steps.analyzePhotos).not.toHaveBeenCalled();
+    expect(output.items.passage).toMatchObject({ status: "filled", confidence: 0.84, value: { text: "71 cm wide." }, evidence: [{ type: "measurement", method: "photo_reference", photoId: "p_misc", fact: "narrowest_passage_width_cm = 71" }] });
+    expect(filler.prompts.join("\n")).toContain("measurement: Measured in a photo against folding rule, fully open (200 cm), within about 6 percent");
+    expect(db.tables.answers.filter((answer) => answer.runId === output.runId).map((answer) => answer.itemId)).toEqual(["passage"]);
+    // 71 cm is below the 80 cm line, so the measurement alone raises the access flag.
     expect(output.flags.map((flag) => flag.ruleId)).toContain("tight_access");
   });
 

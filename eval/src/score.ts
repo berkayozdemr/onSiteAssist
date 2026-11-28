@@ -15,7 +15,9 @@
  */
 import type {
   ActualEvidence,
+  ActualFlag,
   ActualItem,
+  ActualKeyConflict,
   ActualOutput,
   Check,
   ChecklistItem,
@@ -34,7 +36,8 @@ export const SEGMENT_TOLERANCE = 1;
 
 export function normalizeStatus(raw: unknown): Status | "absent" | "invalid" {
   if (raw === undefined || raw === null) return "absent";
-  const s = String(raw)
+  if (typeof raw !== "string") return "invalid";
+  const s = raw
     .replace(/([a-z])([A-Z])/g, "$1_$2")
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
@@ -49,14 +52,58 @@ export function squash(text: string): string {
   return text.toLowerCase().replace(/,/g, ".").replace(/[^a-z0-9.À-ɏ]/g, "");
 }
 
-/** True when `fact` appears in `text`. Numbers must not be glued to other digits ("15" is not in "1975"). */
+const MONTHS: Record<string, number> = {
+  january: 1, jan: 1, januar: 1, february: 2, feb: 2, februar: 2, march: 3, mar: 3, "märz": 3, maerz: 3, mrz: 3, april: 4, apr: 4,
+  may: 5, mai: 5, june: 6, jun: 6, juni: 6, july: 7, jul: 7, juli: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9,
+  october: 10, oct: 10, oktober: 10, okt: 10, november: 11, nov: 11, december: 12, dec: 12, dezember: 12, dez: 12,
+};
+const MONTH_NAMES = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
+
+function isoDate(year: number, month: number, day: number): string | null {
+  const y = year < 100 ? 1900 + year + (year < 30 ? 100 : 0) : year;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || y < 1000) return null;
+  const date = new Date(Date.UTC(y, month - 1, day));
+  if (date.getUTCMonth() !== month - 1) return null; // 31.02. and friends
+  return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * Every calendar date written in `text`, as ISO dates. Reads 1978-03-14, 14.03.1978, 14/3/78, 14 March 1978,
+ * 14th of March 1978, March 14, 1978 and 14. März 1978. A slash date that could be read both ways
+ * (03/04/1978) counts as both, because the scorer cannot know which convention the writer used.
+ */
+export function datesIn(text: string): string[] {
+  const found = new Set<string>();
+  const add = (date: string | null) => void (date && found.add(date));
+  const t = text.toLowerCase();
+  for (const m of t.matchAll(/(?<![0-9])(\d{4})-(\d{1,2})-(\d{1,2})(?![0-9])/g)) add(isoDate(Number(m[1]), Number(m[2]), Number(m[3])));
+  for (const m of t.matchAll(/(?<![0-9])(\d{1,2})\s*([./-])\s*(\d{1,2})\s*\2\s*(\d{4}|\d{2})(?![0-9])/g)) {
+    add(isoDate(Number(m[4]), Number(m[3]), Number(m[1])));
+    if (m[2] === "/") add(isoDate(Number(m[4]), Number(m[1]), Number(m[3])));
+  }
+  const dayMonth = new RegExp(`(?<![0-9])(\\d{1,2})(?:st|nd|rd|th|\\.)?\\s*(?:of\\s+)?(${MONTH_NAMES})\\.?,?\\s*(\\d{4})(?![0-9])`, "g");
+  for (const m of t.matchAll(dayMonth)) add(isoDate(Number(m[3]), MONTHS[m[2]!]!, Number(m[1])));
+  const monthDay = new RegExp(`(?<![a-zà-ɏ])(${MONTH_NAMES})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?![0-9])`, "g");
+  for (const m of t.matchAll(monthDay)) add(isoDate(Number(m[3]), MONTHS[m[1]!]!, Number(m[2])));
+  return [...found];
+}
+
+/**
+ * True when `fact` appears in `text`. Numbers must not be glued to other digits ("15" is not in "1975").
+ * A fact written as an ISO date (1978-03-14) matches the same day in any common format.
+ */
 export function containsFact(text: string, fact: string): boolean {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fact.trim())) return datesIn(text).includes(fact.trim());
   const hay = squash(text);
   const needle = squash(fact);
   if (!needle) return false;
-  if (/^[0-9.]+$/.test(needle)) {
+  if (/^[0-9]+(\.[0-9]+)?$/.test(needle)) {
+    // Compare as numbers first, so 1.9 is found in "1,90 m" and 78 is not found in "0.78" or "78.5".
+    const numbers = text.replace(/(\d),(\d)/g, "$1.$2").match(/\d+(?:\.\d+)?/g) ?? [];
+    if (numbers.some((n) => Number(n) === Number(needle))) return true;
+    // Then as digits, for numbers written with spaces ("4 407 192"), but never as part of another number.
     const escaped = needle.replace(/\./g, "\\.");
-    return new RegExp(`(?<![0-9])${escaped}(?![0-9])`).test(hay);
+    return new RegExp(`(?<![0-9])(?<![0-9]\\.)${escaped}(?![0-9])(?!\\.[0-9])`).test(hay);
   }
   return hay.includes(needle);
 }
@@ -74,7 +121,8 @@ export class PhotoNames {
 
   constructor(output: ActualOutput, files: string[]) {
     this.known = new Set(files);
-    for (const photo of output.photos ?? []) {
+    for (const photo of Array.isArray(output.photos) ? output.photos : []) {
+      if (!photo || typeof photo.photoId !== "string" || typeof photo.fileName !== "string") continue;
       this.byId.set(photo.photoId, photo.fileName);
       const usable = photo.usable ?? photo.quality?.usable;
       if (typeof usable === "boolean") this.usable.set(photo.fileName, usable);
@@ -93,11 +141,13 @@ export class PhotoNames {
 
 function evidenceOf(item: ActualItem | undefined): ActualEvidence[] {
   if (!item) return [];
-  return [...(item.evidence ?? []), ...(item.alternatives ?? []).flatMap((a) => a.evidence ?? [])];
+  const list = (value: unknown): ActualEvidence[] => (Array.isArray(value) ? value.filter((e) => e && typeof e === "object") : []);
+  return [...list(item.evidence), ...(Array.isArray(item.alternatives) ? item.alternatives : []).flatMap((a) => list(a?.evidence))];
 }
 
 function matchEvidence(expected: ExpectedEvidence, actual: ActualEvidence[], names: PhotoNames) {
-  const photos = actual.filter((e) => e.type === "photo" && e.photoId).map((e) => names.file(e.photoId!));
+  actual = Array.isArray(actual) ? actual.filter((e) => e && typeof e === "object") : [];
+  const photos = actual.filter((e) => e.type === "photo" && typeof e.photoId === "string" && e.photoId).map((e) => names.file(e.photoId!));
   const segments = actual.filter((e) => e.type === "transcript" && typeof e.segment === "number").map((e) => e.segment!);
   const photoHit = (expected.photos ?? []).some((file) => photos.includes(file));
   const segmentHit = (expected.segments ?? []).some((want) => segments.some((got) => Math.abs(got - want) <= SEGMENT_TOLERANCE));
@@ -157,7 +207,27 @@ export function scoreVisit(visit: TestVisit, output: ActualOutput, photoFileName
   const placements = new Map<string, string[]>(); // file -> ["itemId:partId", ...]
   const slotFiles = new Map<string, string[]>(); // "itemId:partId" -> files
   const slotStatus = new Map<string, string>();
-  for (const [itemId, item] of Object.entries(output.items ?? {})) {
+  // A pipeline output is untrusted input: anything that is not shaped like an item is treated as absent.
+  const isObject = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null && !Array.isArray(value);
+  const outputItems: Record<string, ActualItem> = {};
+  if (isObject(output.items)) {
+    for (const [itemId, raw] of Object.entries(output.items)) {
+      if (!isObject(raw)) continue;
+      const value = isObject(raw.value)
+        ? {
+            ...(typeof raw.value.partId === "string" ? { partId: raw.value.partId } : {}),
+            ...(Array.isArray(raw.value.partIds) ? { partIds: raw.value.partIds.filter((p: unknown) => typeof p === "string") } : {}),
+            ...(typeof raw.value.text === "string" ? { text: raw.value.text } : {}),
+          }
+        : null;
+      const parts: Record<string, { status?: string; photoIds?: string[] }> = {};
+      if (isObject(raw.parts))
+        for (const [partId, part] of Object.entries(raw.parts))
+          if (isObject(part)) parts[partId] = { status: part.status, photoIds: Array.isArray(part.photoIds) ? part.photoIds.filter((p: unknown) => typeof p === "string") : [] };
+      outputItems[itemId] = { ...raw, value, parts };
+    }
+  }
+  for (const [itemId, item] of Object.entries(outputItems)) {
     for (const [partId, part] of Object.entries(item.parts ?? {})) {
       const key = `${itemId}:${partId}`;
       const files = (part.photoIds ?? []).map((id) => names.file(id));
@@ -176,7 +246,7 @@ export function scoreVisit(visit: TestVisit, output: ActualOutput, photoFileName
   };
 
   for (const [itemId, exp] of Object.entries(expected.items)) {
-    const actual = output.items?.[itemId];
+    const actual = outputItems[itemId];
 
     if (exp.type === "Image") {
       for (const [partId, part] of Object.entries(exp.parts ?? {})) {
@@ -188,8 +258,13 @@ export function scoreVisit(visit: TestVisit, output: ActualOutput, photoFileName
           const here = files.includes(file);
           add(itemId, partExp, "slot", file, here ? file : whereIs(file), here, placements.has(file) ? "photo_in_wrong_slot" : "photo_not_sorted", partId);
         }
+        if (part.anyOf?.length) {
+          const hit = part.anyOf.find((file) => files.includes(file));
+          const somewhere = part.anyOf.some((file) => placements.has(file));
+          add(itemId, partExp, "slot", `one of: ${part.anyOf.join(", ")}`, hit ?? (somewhere ? part.anyOf.map(whereIs).join(", ") : "in no slot"), Boolean(hit), somewhere ? "photo_in_wrong_slot" : "photo_not_sorted", partId);
+        }
         for (const file of files) {
-          if (part.photos.includes(file) || part.alsoOk.includes(file)) continue;
+          if (part.photos.includes(file) || part.alsoOk.includes(file) || part.anyOf?.includes(file)) continue;
           add(itemId, partExp, "slot", "(not this photo)", file, false, "misplaced_photo", partId);
         }
       }
@@ -263,8 +338,30 @@ export function scoreVisit(visit: TestVisit, output: ActualOutput, photoFileName
     add(`photo:${bad.file}`, exp, "photo_quality", `${bad.file} treated as unusable`, actualText, ok, "bad_photo_accepted");
   }
 
+  // key facts on which the sources disagree, with no checklist item of their own
+  const reported = (Array.isArray(output.keyFactConflicts) ? output.keyFactConflicts : []).filter(isObject) as ActualKeyConflict[];
+  for (const want of expected.keyConflicts?.required ?? []) {
+    const exp = { type: "KeyFact", title: `Sources disagree on ${want.key}`, case: want.case };
+    const got = reported.find((c) => c?.key === want.key);
+    add(`key:${want.key}`, exp, "status", "conflict", got ? "conflict" : "(no conflict reported)", Boolean(got), "key_conflict_not_reported");
+    if (got && want.preferred?.length) {
+      const text = String(got.preferredValue ?? "");
+      add(`key:${want.key}`, exp, "value", `pre-selected: ${want.preferred.join(" | ")}`, text || "(empty)", want.preferred.some((p) => containsFact(text, p)), "wrong_side_preselected");
+    }
+    if (got && want.evidence) {
+      const m = matchEvidence(want.evidence, got.evidence ?? [], names);
+      const needBoth = Boolean(want.evidence.photos?.length && want.evidence.segments?.length);
+      const ok = needBoth ? m.photoHit && m.segmentHit : m.photoHit || m.segmentHit;
+      add(`key:${want.key}`, exp, "evidence", `${needBoth ? "both: " : ""}${describeExpectedEvidence(want.evidence)}`, m.describe, ok, !m.any ? "no_evidence" : needBoth && (m.photoHit || m.segmentHit) ? "one_sided_conflict_evidence" : "wrong_evidence");
+    }
+  }
+  for (const not of expected.keyConflicts?.forbidden ?? []) {
+    const got = reported.find((c) => c?.key === not.key);
+    add(`key:${not.key}`, { type: "KeyFact", title: `Sources agree on ${not.key}`, case: not.case }, "status", "(no conflict)", got ? `conflict, pre-selected ${got.preferredValue ?? "?"}` : "(no conflict)", !got, "false_conflict");
+  }
+
   // flags
-  const flags = output.flags ?? [];
+  const flags = (Array.isArray(output.flags) ? output.flags : []).filter(isObject) as ActualFlag[];
   const forbidden = expected.flags.forbidden ?? [];
   for (const want of expected.flags.required) {
     const exp = { type: "Flag", title: want.ruleId, case: want.case };

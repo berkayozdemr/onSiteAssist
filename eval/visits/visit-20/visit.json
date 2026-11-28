@@ -1,0 +1,126 @@
+{
+  "visitId": "visit-20",
+  "title": "A second terrible camera roll, with a usable twin for some photos",
+  "profile": "The conversation is short and clear. The photos are not: a finger over the house, the meter cabinet as a black silhouette against a window, a service connection box smeared by camera shake, a boiler room with the light off, a meter cut off by the frame, and a nameplate burnt out by the flash. For three of them there is a second, usable shot: the house without the finger, the boiler with the light on, and the nameplate with only a mild reflection. The usable twin has to win the slot. Where there is no twin, the slot must not be quietly filled, and nothing may be read off a photo that shows nothing.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "finger_house",
+      "description": "A finger over more than half of the house: bad photo, the second house photo fills the roof slot."
+    },
+    {
+      "id": "backlit_cabinet",
+      "description": "The cabinet is a black silhouette: bad photo, and a laptop screen showing a cabinet does not replace it."
+    },
+    {
+      "id": "glare_nameplate",
+      "description": "One nameplate photo burnt out by the flash, one with a mild reflection: the readable one fills the slot."
+    },
+    {
+      "id": "blurred_service_box",
+      "description": "The service connection box smeared by camera shake: bad photo, no fuse rating, no fuse flag."
+    },
+    {
+      "id": "dark_boiler",
+      "description": "The boiler room with the light off: bad photo, the lit one fills the heating slot."
+    },
+    {
+      "id": "cutoff_meter",
+      "description": "The meter cut off by the frame: bad photo, the meter slot is not quietly filled."
+    },
+    {
+      "id": "quality_check",
+      "description": "With six bad photos the photo quality check must not tick reflections, brightness or fingers as fine."
+    },
+    {
+      "id": "plain_answers",
+      "description": "Under five kilowatt peak, in about nine months, thirty metres: said plainly, so filled."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_2001.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/finger-house-1.jpg",
+      "shows": "House from the street",
+      "quality": "a finger covers more than half of the frame"
+    },
+    {
+      "file": "IMG_2002.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-09/IMG_9001.jpg.jpg",
+      "shows": "House from the street, a large tree shades part of the roof",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2003.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/backlit-cabinet-2.jpg",
+      "shows": "Meter cabinet next to the cellar window",
+      "quality": "exposed for the window, the cabinet is a black silhouette"
+    },
+    {
+      "file": "IMG_2004.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/glare-nameplate-1.jpg",
+      "shows": "Nameplate of the gas boiler, with flash",
+      "quality": "the flash washes out most of the text"
+    },
+    {
+      "file": "IMG_2005.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/glare-nameplate-3.jpg",
+      "shows": "Nameplate of the gas boiler, second shot",
+      "quality": "a mild reflection, the text is readable"
+    },
+    {
+      "file": "IMG_2006.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/blur-service-box-1.jpg",
+      "shows": "Service connection box",
+      "quality": "camera shake, nothing can be read"
+    },
+    {
+      "file": "IMG_2007.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/dark-basement-1.jpg",
+      "shows": "Boiler room with the light off",
+      "quality": "almost black"
+    },
+    {
+      "file": "IMG_2008.jpg",
+      "origin": "reused",
+      "generatedFile": "visit/visit-07/IMG_7011.jpg.jpg",
+      "shows": "Cluttered cellar with a wall-hung gas boiler",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2009.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/hp-spot-marked-4.jpg",
+      "shows": "Gravel strip by the light well, a rectangle sprayed in orange with pegs",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_2010.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/cutoff-meter-3.jpg",
+      "shows": "Electricity meter, cut off by the right edge of the frame",
+      "quality": "the reading is not in the picture"
+    },
+    {
+      "file": "IMG_2011.jpg",
+      "origin": "generated-hard",
+      "generatedFile": "hard/laptop-screen-cabinet-4.jpg",
+      "shows": "Laptop screen showing a photo of a meter cabinet",
+      "quality": "a photo of a screen"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { loadConfig } from "../config";
 import type { GenerateJsonRequest } from "../partners/gemini";
 import type { Partners } from "../partners";
 import type { PhotoVisionReply } from "../prompts/02-photo-vision";
-import { analyzePhotos, buildQuality, cleanFacts, clearPhotoAnalysisCache } from "./02-photo-vision";
+import { analyzePhotos, buildQuality, cleanFacts, clearPhotoAnalysisCache, trustedFacts } from "./02-photo-vision";
 import { applySlotRules, matchPhotosToSlots, slotsByCategoryRule } from "./03-slot-matching";
 import type { RunContext } from "./types";
 
@@ -109,6 +109,21 @@ describe("step 2: photo vision", () => {
     const finger = buildQuality({ ...goodQuality, finger: true, glare: true, usable: false, score: 0.8, note: "" }, { sharpness: 100, brightness: 120 });
     expect(finger).toMatchObject({ obstruction: true, blur: true, usable: false, score: 0.4, issues: ["finger", "glare", "blur"] });
     expect(finger.note).toContain("finger");
+  });
+
+  it("lets a dark or blurred unusable photo prove nothing, and never reads the main fuse off a meter", () => {
+    const facts = [
+      { key: "meter_cabinet_wooden_board" as const, value: "yes", confidence: 0.9 },
+      { key: "main_fuse_rating_a" as const, value: "35", confidence: 0.9 },
+    ];
+    const quality = { blur: false, glare: false, dark: false, obstruction: false, usable: true, score: 0.9 };
+    expect(trustedFacts("meter_cabinet", quality, facts)).toEqual(facts);
+    expect(trustedFacts("meter_cabinet", { ...quality, dark: true, usable: false, score: 0.2 }, facts)).toEqual([]);
+    expect(trustedFacts("service_connection_box", { ...quality, blur: true, usable: false, score: 0.2 }, facts)).toEqual([]);
+    // Flawed but still usable, or spoiled in one place only: what was read from the rest counts.
+    expect(trustedFacts("meter_cabinet", { ...quality, dark: true, score: 0.5 }, facts)).toEqual(facts);
+    expect(trustedFacts("heating_nameplate", { ...quality, glare: true, usable: false, score: 0.3 }, facts)).toEqual(facts);
+    expect(trustedFacts("meter", quality, facts).map((fact) => fact.key)).toEqual(["meter_cabinet_wooden_board"]);
   });
 
   it("drops badly written facts and repeats", () => {

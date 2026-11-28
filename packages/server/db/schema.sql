@@ -26,6 +26,10 @@ ORDER BY visit_id;
 -- The name shown in the visit list. Added after the first version of the table.
 ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS name Nullable(String);
 
+-- The house the visit is at: VisitAddress (street, house number, postal code, town, country, latitude, longitude)
+-- as JSON. Null for a visit created without an address.
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS address_json Nullable(String);
+
 -- PhotoRecord. A photo gets a second row once step 2 has analysed it; read the latest by analyzed_at.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.photos
 (
@@ -75,7 +79,7 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.facts
     key         LowCardinality(String),
     value       String,
     confidence  Float32,
-    source_type LowCardinality(String),                     -- photo, transcript, web
+    source_type LowCardinality(String),                     -- photo, transcript, web, measurement
     source_ref  String,                                     -- photo_id, segment_index or url
     quote       Nullable(String),                           -- transcript facts only
     source_json String,                                     -- the full FactSource
@@ -171,6 +175,41 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.outreach
 ENGINE = MergeTree
 ORDER BY (visit_id, request_id, updated_at);
 
+-- WhatsApp chatbot: the channel a request went out on (whatsapp or sms) and the chat state as JSON
+-- (OutreachChat). The server also adds these two columns itself when it starts.
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS channel Nullable(String);
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String);
+-- Pre-visit prep: the place of a request in the questions asked before the visit, as JSON (OutreachPrep).
+-- Added by the server itself as well.
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String);
+
+-- The people who may sign in with their phone, and their roles (users.ts). Rows are only added: the newest
+-- row of a phone number counts, and removed = true takes the number out. The server also creates this table
+-- itself when it starts.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.users
+(
+    phone      String,                                      -- digits only, with country code
+    name       Nullable(String),
+    role       LowCardinality(String),                      -- admin, installer, consultant
+    removed    Bool DEFAULT false,
+    updated_by Nullable(String),                            -- the admin's phone, or "admin-code"
+    updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (phone, updated_at);
+
+-- Settings an admin can change in the app (settings.ts). Rows are only added: the newest row of a key counts,
+-- and the rows together are the record of who changed what. The server also creates this table itself when it starts.
+CREATE TABLE IF NOT EXISTS site_visit_copilot.settings
+(
+    key        String,                                      -- a key of AppSettingsSchema (packages/shared/settingsApi.ts)
+    value      String,                                      -- JSON, or {"$reset":true} for "back to the default"
+    updated_by Nullable(String),
+    updated_at DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (key, updated_at);
+
 -- One row per Gemini call: tokens and cost per visit and per step.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls
 (
@@ -227,3 +266,17 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.eval_item_results
 )
 ENGINE = MergeTree
 ORDER BY (eval_run_id, test_visit, item_id, part_id, metric);
+
+-- The leave-site gate: one row each time a visit is marked done or opened again. The newest row counts.
+-- override_reason is set when the consultant left with must-haves open; open_gaps_json lists those (LeaveGap[]).
+-- The server also creates this table on start (NEWER_COLUMNS in partners/clickhouse.ts).
+CREATE TABLE IF NOT EXISTS site_visit_copilot.visit_closures
+(
+    visit_id        String,
+    status          LowCardinality(String),                 -- done, open
+    override_reason Nullable(String),
+    open_gaps_json  String DEFAULT '[]',
+    at              DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, at);

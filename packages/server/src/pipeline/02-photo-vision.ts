@@ -7,7 +7,7 @@
  *
  * This step only returns its results. Storing the photo rows and facts is the job of run.ts.
  */
-import { isValidFactValue, newId, type Fact, type PhotoIssue, type PhotoQuality, type PhotoRecord } from "@onsite/shared";
+import { PHOTO_STRICTNESS, isValidFactValue, newId, type Fact, type PhotoIssue, type PhotoQuality, type PhotoRecord } from "@onsite/shared";
 import { NEAR_DUPLICATE_MAX_DISTANCE, fingerprintDistance, prepareImage, type PreparedImage } from "./photo/local-checks";
 import { PhotoVisionReplySchema, photoVisionPrompt, photoVisionSystem, type PhotoVisionReply } from "../prompts/02-photo-vision";
 import type { PhotoAnalysis, RunContext } from "./types";
@@ -71,9 +71,9 @@ async function findCached(ctx: RunContext, fileHash: string): Promise<CachedAnal
 // ---------------------------------------------------------------------------------------------------------
 
 /** Merges the model's verdict with the local sharpness and brightness check. Exported for tests. */
-export function buildQuality(reply: PhotoVisionReply["quality"], local: Pick<PreparedImage, "sharpness" | "brightness"> | null): PhotoQuality {
-  const blur = reply.blur || (local !== null && local.sharpness < LOCAL_BLUR_BELOW);
-  const dark = reply.dark || (local !== null && local.brightness < LOCAL_DARK_BELOW);
+export function buildQuality(reply: PhotoVisionReply["quality"], local: Pick<PreparedImage, "sharpness" | "brightness"> | null, strictness = 1): PhotoQuality {
+  const blur = reply.blur || (local !== null && local.sharpness < LOCAL_BLUR_BELOW * strictness);
+  const dark = reply.dark || (local !== null && local.brightness < LOCAL_DARK_BELOW * strictness);
   const obstruction = reply.finger || reply.partlyHidden;
 
   // Most serious first: what hides the subject, then what makes it hard to read.
@@ -123,6 +123,18 @@ export function cleanFacts(raw: PhotoVisionReply["facts"]): CachedAnalysis["fact
     facts.push({ key: fact.key, value, confidence: fact.confidence });
   }
   return facts;
+}
+
+/**
+ * What a photo is allowed to prove, whatever the model wrote. Exported for tests.
+ * - A photo that is not usable because it is too dark or blurred shows nothing for certain, so it carries no
+ *   facts. The model still tends to "see" a wooden board or a closed cover in a silhouette. (A photo spoiled
+ *   only in one place, by glare or a finger, keeps the facts read from the rest.)
+ * - The current printed on a meter is not the main fuse, so a meter close-up never gives a main fuse rating.
+ */
+export function trustedFacts(category: PhotoRecord["category"], quality: PhotoQuality, facts: CachedAnalysis["facts"]): CachedAnalysis["facts"] {
+  if (!quality.usable && (quality.dark || quality.blur)) return [];
+  return category === "meter" ? facts.filter((fact) => fact.key !== "main_fuse_rating_a") : facts;
 }
 
 function toAnalysis(ctx: RunContext, photo: PhotoRecord, cached: CachedAnalysis, extra: { duplicateOfPhotoId?: string } = {}): PhotoAnalysis {
@@ -180,13 +192,14 @@ async function askGemini(ctx: RunContext, prepared: PreparedImage): Promise<Cach
     }
   }
 
+  const quality = buildQuality(data.quality, prepared, PHOTO_STRICTNESS[ctx.config.photos.strictness].factor);
   return {
     category: data.category,
     caption: data.caption.trim(),
-    quality: buildQuality(data.quality, prepared),
+    quality,
     readableText: data.readableText.map((entry) => ({ kind: entry.kind, text: entry.text.trim() })).filter((entry) => entry.text.length > 0),
     model,
-    facts: cleanFacts(data.facts),
+    facts: trustedFacts(data.category, quality, cleanFacts(data.facts)),
   };
 }
 

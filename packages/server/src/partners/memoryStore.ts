@@ -20,6 +20,9 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     outreach: [],
     llm_calls: [],
     web_lookups: [],
+    users: [],
+    settings: [],
+    visit_closures: [],
   };
   const webLookupTimes = new WeakMap<object, string>();
 
@@ -48,6 +51,7 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     query: async () => {
       throw new Error("The in-memory store has no SQL. Set CLICKHOUSE_URL, or use the typed read methods.");
     },
+    ensureColumns: async () => {},
     getVisit: async (visitId) => tables.visits.findLast((v) => v.visitId === visitId) ?? null,
     listVisits: async () => latestBy(tables.visits, (v) => v.visitId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     listPhotos: async (visitId) =>
@@ -88,9 +92,18 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
       const ids = new Set(tables.outreach.filter(matches(by)).map((o) => o.requestId));
       return latestOutreach().filter((o) => ids.has(o.requestId));
     },
+    latestClosure: async (visitId) => {
+      const row = tables.visit_closures.findLast((c) => c.visitId === visitId);
+      if (!row) return null;
+      const { visitId: _visitId, ...closure } = row;
+      return closure;
+    },
     getWebLookup: async (cacheKey) => {
       const row = tables.web_lookups.findLast((w) => w.cacheKey === cacheKey);
       return row ? { ...row, at: webLookupTimes.get(row) ?? new Date().toISOString() } : null;
     },
+    listUsers: async () => latestBy(tables.users, (u) => u.phone),
+    listSettings: async () => latestBy(tables.settings, (s) => s.key),
+    listSettingChanges: async (limit) => [...tables.settings].reverse().slice(0, limit),
   };
 }

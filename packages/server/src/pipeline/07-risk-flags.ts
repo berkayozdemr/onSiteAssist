@@ -10,8 +10,8 @@ import type { Answer, Fact, FactKey, Flag, FlagLevel, FlagRuleId, FlatChecklist 
 import type { Config } from "../config";
 import { currentFacts, optionRange, toEvidence, unique } from "./evidence";
 
-/** Below this distance to the neighbour the outdoor unit's noise needs a closer look. */
-const NEIGHBOUR_DISTANCE_LIMIT_M = 10;
+/** Below this distance to the neighbour the outdoor unit's noise needs a closer look. Used when the threshold is not configured. */
+const DEFAULT_NEIGHBOUR_DISTANCE_M = 10;
 
 type RuleInput = {
   /** Current facts with this key, optionally with this value only. */
@@ -95,8 +95,9 @@ export const RISK_RULES: Rule[] = [
     ruleId: "heat_pump_near_neighbours",
     level: "medium",
     check: (input) => {
+      const limit = input.thresholds.neighbourDistanceM ?? DEFAULT_NEIGHBOUR_DISTANCE_M;
       const measured = input.lowest("hp_neighbour_distance_m");
-      if (measured && measured.value < NEIGHBOUR_DISTANCE_LIMIT_M) {
+      if (measured && measured.value < limit) {
         return { text: `Heat pump close to neighbours: about ${measured.value} m to the nearest building. Check the noise limits.`, evidence: measured.facts };
       }
       // The same rule on the checklist answer, so it also fires when a person picked the option by hand.
@@ -104,7 +105,7 @@ export const RISK_RULES: Rule[] = [
         if (answer.type !== "Radio" || !answer.value || answer.status === "hidden") continue;
         const item = input.flat.items.find((candidate) => candidate.itemId === answer.itemId);
         const range = optionRange(answer.value.text);
-        if (!item || !/neighbou?r/i.test(item.title) || !range || range.max > NEIGHBOUR_DISTANCE_LIMIT_M) continue;
+        if (!item || !/neighbou?r/i.test(item.title) || !range || range.max > limit) continue;
         return {
           text: `Heat pump close to neighbours: the distance is given as "${answer.value.text.trim()}". Check the noise limits.`,
           evidence: answer.evidenceFactIds.flatMap((id) => input.factsById.get(id) ?? []),

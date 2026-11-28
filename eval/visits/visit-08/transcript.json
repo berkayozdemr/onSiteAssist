@@ -1,0 +1,245 @@
+{
+  "meetingName": "Site visit visit-08",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good afternoon, Mr and Mrs Hartwig. Tobias Brandl, Sonnwerk."
+    },
+    {
+      "timeSeconds": 8.39,
+      "speaker": "Speaker 2",
+      "text": "Afternoon. Come through to the kitchen."
+    },
+    {
+      "timeSeconds": 12.27,
+      "speaker": "Speaker 1",
+      "text": "So what are we planning today?"
+    },
+    {
+      "timeSeconds": 15.51,
+      "speaker": "Speaker 2",
+      "text": "PV on the roof, a battery in the cellar, and a heat pump instead of the gas boiler. No wallbox, we both drive diesel."
+    },
+    {
+      "timeSeconds": 24.97,
+      "speaker": "Speaker 1",
+      "text": "How big do you want the PV?"
+    },
+    {
+      "timeSeconds": 28.0,
+      "speaker": "Speaker 2",
+      "text": "Ten kilowatt peak. That's what my colleague has and he's happy with it."
+    },
+    {
+      "timeSeconds": 34.17,
+      "speaker": "Speaker 1",
+      "text": "And when?"
+    },
+    {
+      "timeSeconds": 35.91,
+      "speaker": "Speaker 2",
+      "text": "Soon. In two or three months would be good."
+    },
+    {
+      "timeSeconds": 40.09,
+      "speaker": "Speaker 1",
+      "text": "Any other offers?"
+    },
+    {
+      "timeSeconds": 42.4,
+      "speaker": "Speaker 3",
+      "text": "Yes, one, from a firm in town. We'd like to compare."
+    },
+    {
+      "timeSeconds": 47.21,
+      "speaker": "Speaker 1",
+      "text": "Sure. You own the house and live in it, it's a single-family house, not listed?"
+    },
+    {
+      "timeSeconds": 53.96,
+      "speaker": "Speaker 2",
+      "text": "All correct. We own it, we live here, detached house, no heritage protection."
+    },
+    {
+      "timeSeconds": 60.56,
+      "speaker": "Speaker 1",
+      "text": "Do you want smart energy management?"
+    },
+    {
+      "timeSeconds": 64.23,
+      "speaker": "Speaker 3",
+      "text": "No. No gadgets, please. It should just run."
+    },
+    {
+      "timeSeconds": 68.4,
+      "speaker": "Speaker 1",
+      "text": "Any existing PV, a balcony panel, solar thermal?"
+    },
+    {
+      "timeSeconds": 72.93,
+      "speaker": "Speaker 2",
+      "text": "None of that. No PV, no solar thermal."
+    },
+    {
+      "timeSeconds": 76.74,
+      "speaker": "Speaker 1",
+      "text": "And hot water comes from the tank next to the boiler, I saw that downstairs."
+    },
+    {
+      "timeSeconds": 83.27,
+      "speaker": "Speaker 2",
+      "text": "Right, the hot water tank in the cellar. Three hundred litres."
+    },
+    {
+      "timeSeconds": 88.8,
+      "speaker": "Speaker 3",
+      "text": "Can I say something? I've looked at the heat pump prices again. It's too much money at once. Let's leave the heat pump out."
+    },
+    {
+      "timeSeconds": 98.69,
+      "speaker": "Speaker 2",
+      "text": "Hm. Okay. Then forget the heat pump, only PV and battery."
+    },
+    {
+      "timeSeconds": 103.86,
+      "speaker": "Speaker 1",
+      "text": "I'll note that. Just so you know, there's a subsidy of up to half the cost if the gas boiler goes, and your boiler is twenty-two years old."
+    },
+    {
+      "timeSeconds": 114.89,
+      "speaker": "Speaker 3",
+      "text": "Half? That changes it. Then put the heat pump back in."
+    },
+    {
+      "timeSeconds": 119.84,
+      "speaker": "Speaker 2",
+      "text": "Agreed. Heat pump is back in."
+    },
+    {
+      "timeSeconds": 123.01,
+      "speaker": "Speaker 1",
+      "text": "Good. Then I need the way to the cellar. The cellar door is 82 centimetres wide."
+    },
+    {
+      "timeSeconds": 129.83,
+      "speaker": "Speaker 1",
+      "text": "Sorry, I read the tape wrong. It's 78 centimetres wide, not 82. And one metre ninety high."
+    },
+    {
+      "timeSeconds": 137.36,
+      "speaker": "Speaker 2",
+      "text": "Is that a problem?"
+    },
+    {
+      "timeSeconds": 139.74,
+      "speaker": "Speaker 1",
+      "text": "Under eighty it gets tight for the indoor unit, our planner has to look at that."
+    },
+    {
+      "timeSeconds": 146.56,
+      "speaker": "Speaker 1",
+      "text": "The roof: Frankfurt pan tiles, concrete, in good shape. Scaffolding is no problem on the street side and in the garden."
+    },
+    {
+      "timeSeconds": 156.16,
+      "speaker": "Speaker 2",
+      "text": "Yes, scaffolding can go up anywhere."
+    },
+    {
+      "timeSeconds": 159.83,
+      "speaker": "Speaker 3",
+      "text": "About the size again. If the heat pump comes, ten is not enough, is it? Then make it as much as the roof takes."
+    },
+    {
+      "timeSeconds": 168.86,
+      "speaker": "Speaker 1",
+      "text": "Then I plan the roof full, as much as possible."
+    },
+    {
+      "timeSeconds": 173.31,
+      "speaker": "Speaker 2",
+      "text": "Then I'd rather save on the battery. Leave the battery out, we can retrofit one later."
+    },
+    {
+      "timeSeconds": 180.56,
+      "speaker": "Speaker 1",
+      "text": "Okay: no battery for now, prepared for a retrofit."
+    },
+    {
+      "timeSeconds": 185.23,
+      "speaker": "Speaker 3",
+      "text": "And not in two months, Martin. The kitchen is being redone until summer. Autumn at the earliest, so in eight or nine months."
+    },
+    {
+      "timeSeconds": 195.19,
+      "speaker": "Speaker 2",
+      "text": "Fine. Autumn."
+    },
+    {
+      "timeSeconds": 197.21,
+      "speaker": "Speaker 1",
+      "text": "The outdoor unit goes on the lawn by the house wall. The next house is twenty-five metres away, I measured from the wall."
+    },
+    {
+      "timeSeconds": 206.96,
+      "speaker": "Speaker 1",
+      "text": "For the grid operator I need the date of birth of the contract holder."
+    },
+    {
+      "timeSeconds": 213.06,
+      "speaker": "Speaker 2",
+      "text": "Fifth of June, 1969."
+    },
+    {
+      "timeSeconds": 215.59,
+      "speaker": "Speaker 3",
+      "text": "The electricity contract is in my name, Martin. Take mine: third of February, 1972."
+    },
+    {
+      "timeSeconds": 222.61,
+      "speaker": "Speaker 1",
+      "text": "So the contract holder is Mrs Hartwig, third of February 1972."
+    },
+    {
+      "timeSeconds": 228.14,
+      "speaker": "Speaker 2",
+      "text": "One more thing. I get a new company car in March and it will be electric. So we do need a wallbox after all."
+    },
+    {
+      "timeSeconds": 236.96,
+      "speaker": "Speaker 1",
+      "text": "Good that you say it. Where should the wallbox go?"
+    },
+    {
+      "timeSeconds": 241.63,
+      "speaker": "Speaker 2",
+      "text": "In the carport, on the house wall."
+    },
+    {
+      "timeSeconds": 245.16,
+      "speaker": "Speaker 1",
+      "text": "There is only a normal socket in the carport, that's not a supply for a wallbox. So no power supply there yet."
+    },
+    {
+      "timeSeconds": 254.11,
+      "speaker": "Speaker 1",
+      "text": "The cable would run from the meter cabinet in the cellar through the outside wall into the carport, about twelve metres."
+    },
+    {
+      "timeSeconds": 263.79,
+      "speaker": "Speaker 2",
+      "text": "Fine."
+    },
+    {
+      "timeSeconds": 265.24,
+      "speaker": "Speaker 1",
+      "text": "Then to sum up: PV as much as possible, heat pump, wallbox in the carport, no battery, in autumn."
+    },
+    {
+      "timeSeconds": 273.27,
+      "speaker": "Speaker 3",
+      "text": "Exactly."
+    }
+  ]
+}

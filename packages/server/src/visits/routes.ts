@@ -7,6 +7,7 @@ import {
   CreateVisitBodySchema,
   HumanEditSchema,
   SAMPLE_VISIT_ID,
+  addressStreetLine,
   answerKey,
   newId,
   type Answer,
@@ -20,11 +21,16 @@ import {
 import { exampleChecklist } from "@onsite/shared/fixtures";
 import type { Context, Handler } from "hono";
 import { streamSSE } from "hono/streaming";
+import { BudgetReachedError } from "../budget";
 import type { Config } from "../config";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
+import { feasibilityVerdict } from "../feasibility/verdict";
+import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
+import { measurementsOf } from "../measure/save";
+import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
@@ -40,21 +46,29 @@ const badRequest = (c: Context, message: string) => c.json({ error: "bad_request
 
 function visitName(visit: VisitRow): string {
   if (visit.name?.trim()) return visit.name.trim();
+  // No name typed: the house says which visit it is. The full address is shown next to it.
+  if (visit.address) return `${addressStreetLine(visit.address)}, ${visit.address.city}`;
   const date = new Date(visit.createdAt);
   return `Visit of ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}, ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}`;
 }
 
-async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
+export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, run, outreach] = await Promise.all([
+  const [photos, segments, answers, run, outreach, closure, measuredFacts] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
     latestRun(store, visitId),
     store.listOutreach(visitId).catch(() => []),
+    // A table newer than the first deploy: until it exists the visit simply reads as open.
+    store.latestClosure(visitId).catch(() => null),
+    store.listFacts(visitId).catch(() => []),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
+  // A visit whose open items have no homeowner message yet (it ran before messages were written ahead, or a
+  // draft has expired) gets them now, on the side, so they are ready by the time the consultant wants to ask.
+  prepareDraftsSoon(deps, visit, answers, outreach);
   // The same output the export route gives, with flags worked out again from the latest answers.
   let output: Output | null = null;
   if (answers.length > 0) {
@@ -69,6 +83,7 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   return {
     visitId,
     name: visitName(visit),
+    address: visit.address ?? null,
     createdAt: new Date(visit.createdAt).toISOString(),
     isSample: visitId === SAMPLE_VISIT_ID,
     photoCount: photos.length,
@@ -76,17 +91,19 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
     counts: output ? countStatuses(output) : null,
     flagCounts,
     run,
+    closure: closure?.status === "done" ? closure : null,
     checklist,
     output,
     photos: photos.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.photoId.localeCompare(b.photoId)),
     segments: segments.map(({ visitId: _visitId, ...segment }) => segment),
     homeownerPhone: visit.homeownerPhone,
     outreach,
+    measurements: measurementsOf(measuredFacts),
   };
 }
 
 function summaryOf(detail: VisitDetail): VisitSummary {
-  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, ...summary } = detail;
+  const { checklist: _checklist, output: _output, photos: _photos, segments: _segments, homeownerPhone: _phone, outreach: _outreach, measurements: _measurements, ...summary } = detail;
   return summary;
 }
 
@@ -109,6 +126,7 @@ export function createVisitRoutes(deps: Deps) {
       name: body.data.name || null,
       checklistJson: JSON.stringify(checklist),
       homeownerPhone: body.data.homeownerPhone || null,
+      address: body.data.address ?? null,
       createdAt: new Date().toISOString(),
     };
     await store.insert("visits", [visit]);
@@ -124,7 +142,15 @@ export function createVisitRoutes(deps: Deps) {
   const get: Handler = async (c) => {
     const visit = await store.getVisit(c.req.param("id")!);
     if (!visit) return notFound(c);
-    return c.json(await loadVisit(deps, visit));
+    const detail = await loadVisit(deps, visit);
+    // The verdict is worked out fresh on every read, like the flags, so an edit made a moment ago already counts.
+    const feasibility = await Promise.all([store.listFacts(visit.visitId), store.latestAnswers(visit.visitId)])
+      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk, limits: deps.config.feasibility }))
+      .catch((error) => {
+        console.error("Could not work out the feasibility verdict:", error);
+        return null;
+      });
+    return c.json({ ...detail, feasibility } satisfies VisitDetail);
   };
 
   /** Starts a full pipeline run and returns at once. The pipeline itself is behind pipeline/run.ts. */
@@ -137,6 +163,12 @@ export function createVisitRoutes(deps: Deps) {
     // Without a Gemini key the pipeline cannot run. The sample visit then plays back the fixture results instead.
     if (visitId === SAMPLE_VISIT_ID && !deps.config.gemini.apiKey) {
       return c.json(startSampleRun(deps.partners) satisfies StartRunResult, 202);
+    }
+    try {
+      await deps.partners.budget?.check(visitId);
+    } catch (error) {
+      if (error instanceof BudgetReachedError) return c.json({ error: "budget_reached", message: error.message }, 409);
+      throw error;
     }
     let handle: RunHandle;
     try {

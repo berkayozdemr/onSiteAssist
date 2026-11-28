@@ -36,7 +36,10 @@ const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", pn
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function call(base: string, path: string, init?: RequestInit): Promise<{ status: number; body: any }> {
-  const res = await fetch(new URL(path, base), init);
+  // A deployed server asks for the shared access code. ACCESS_CODE comes from the same .env the server uses.
+  const code = process.env.ACCESS_CODE;
+  const headers = { ...(init?.headers as Record<string, string> | undefined), ...(code ? { "X-Access-Code": code } : {}) };
+  const res = await fetch(new URL(path, base), { ...init, headers });
   const text = await res.text();
   let body: unknown = text;
   try {
@@ -54,11 +57,11 @@ function must(step: string, res: { status: number; body: any }) {
 }
 
 /**
- * Drives the HTTP API from architecture section 9. The routes were still stubs when this was written, so
- * the request bodies below are the obvious reading of that section. Adjust here if the server settles on
- * something else: this function is the only place the eval runner talks to the server.
+ * Drives the HTTP API from architecture section 9: create a visit, upload, start a run, then poll.
+ * This function is the only place the eval runner talks to the server.
+ * A run that fails on the server (a run_failed event) is reported at once, not after the timeout.
  */
-async function runThroughApi(visit: TestVisit, base: string, timeoutMs: number): Promise<ActualOutput> {
+export async function runThroughApi(visit: TestVisit, base: string, timeoutMs: number, firstWaitMs = 2000): Promise<ActualOutput> {
   const created = must(
     "create visit",
     await call(base, "/api/visits", {
@@ -89,10 +92,16 @@ async function runThroughApi(visit: TestVisit, base: string, timeoutMs: number):
 
   // The run returns at once. Poll the export until it carries this run's answers.
   const deadline = Date.now() + timeoutMs;
-  let wait = 2000;
+  let wait = firstWaitMs;
   while (Date.now() < deadline) {
     await sleep(wait);
     wait = Math.min(wait * 1.5, 10000);
+    // A failed run never reaches the export, so ask for the run state first and stop at once when it failed.
+    const state = await call(base, `/api/visits/${visitId}`);
+    const run = state.status === 200 ? state.body?.run : null;
+    if (run?.status === "failed" && (!runId || !run.runId || run.runId === runId)) {
+      throw new Error(`run failed on the server: ${run.error ?? "no error message"}`);
+    }
     const res = await call(base, `/api/visits/${visitId}/export`);
     if (res.status === 200 && res.body?.items && (!runId || res.body.runId === runId)) return res.body as ActualOutput;
     if (res.status >= 500 && res.status !== 503) must("fetch export", res);

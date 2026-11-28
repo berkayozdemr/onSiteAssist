@@ -142,6 +142,7 @@ export async function crossCheck(
     | { kind: "draft"; item: FlatItem; resolved: Resolved }
     | { kind: "keep"; item: FlatItem; answer: Answer }
     | { kind: "empty"; item: FlatItem }
+    | { kind: "quality"; item: FlatItem; check: QualityCheck }
     | { kind: "signature"; item: FlatItem }
     | { kind: "slot"; item: FlatItem; partId: string; title: string; photoIds: string[]; human: boolean };
   const plans: Plan[] = [];
@@ -168,8 +169,15 @@ export async function crossCheck(
         value = before.value as Value | null;
       } else if (draft && draft.type === item.type) {
         const resolved = resolveDraft(item, draft, facts, photosById);
-        plans.push({ kind: "draft", item, resolved });
-        value = resolved.value;
+        // Nobody said anything about the quality of the photos: the photos themselves answer it.
+        const check = resolved.value === null ? photoQualityCheck(item, input.photos) : null;
+        if (check) {
+          plans.push({ kind: "quality", item, check });
+          value = check.value;
+        } else {
+          plans.push({ kind: "draft", item, resolved });
+          value = resolved.value;
+        }
       } else if (before && before.type === item.type) {
         // A partial run did not refill this item, so its answer stays as it is.
         plans.push({ kind: "keep", item, answer: before });
@@ -285,6 +293,14 @@ export async function crossCheck(
         break;
       }
 
+      case "quality": {
+        const { check } = plan;
+        // When every listed point failed, nothing can be ticked and a person has to look at the photos.
+        const next = isHidden ? "hidden" : check.value === null ? "needs_human" : status({ hasValue: true, confidence: 1, evidenceCount: check.photoCount });
+        answers.push(versioned(item.itemId, { itemId: item.itemId, type: "Checkbox", value: isHidden ? null : check.value, status: next, confidence: isHidden ? 0 : QUALITY_CHECK_CONFIDENCE, evidenceFactIds: [], source: "ai", note: isHidden ? null : check.note }));
+        break;
+      }
+
       case "empty":
         answers.push(versioned(item.itemId, { itemId: item.itemId, type: item.type, value: null, status: status({ hasValue: false }), confidence: 0, evidenceFactIds: [], source: "ai", note: null }));
         break;
@@ -292,6 +308,48 @@ export async function crossCheck(
   }
 
   return { answers };
+}
+
+/** How sure the photo quality check is: it rests on the vision step's verdict on every photo, not on a statement. */
+const QUALITY_CHECK_CONFIDENCE = 0.8;
+
+type QualityCheck = { value: { partIds: string[]; texts: string[] } | null; note: string | null; photoCount: number };
+
+/** What each point of a "photo quality check" asks for, found by words in the option's text. */
+const QUALITY_POINTS: { words: RegExp; failedBy: (photo: PhotoRecord) => boolean; problem: string }[] = [
+  { words: /reflection|glare/i, failedBy: (photo) => photo.quality?.glare === true, problem: "glare" },
+  { words: /brightness|dark|light/i, failedBy: (photo) => photo.quality?.dark === true, problem: "too dark" },
+  { words: /finger|shadow|object/i, failedBy: (photo) => photo.quality?.obstruction === true, problem: "something in the way" },
+  { words: /sharp|blur|focus/i, failedBy: (photo) => photo.quality?.blur === true, problem: "blurred" },
+];
+
+/**
+ * The checklist's "Photo quality check" is a list of points like "No distracting reflections". When the
+ * conversation says nothing about it, the visit's photos decide: a point is ticked when no photo fails it.
+ * The check is about how the photos were taken, so every analysed photo of the visit counts, wherever it was
+ * sorted. A point the vision step cannot judge ("photographed from different angles") is left for a person.
+ * Null when the item is something else or the visit has no analysed photos yet.
+ */
+function photoQualityCheck(item: FlatItem, allPhotos: PhotoRecord[]): QualityCheck | null {
+  if (item.type !== "Checkbox" || !/photo quality/i.test(item.title)) return null;
+  // A near-duplicate is the same shot twice, and a photo step 2 could not analyse says nothing.
+  const photos = allPhotos.filter((photo) => photo.quality && photo.duplicateOfPhotoId === null);
+  if (photos.length === 0) return null;
+
+  const passed: { partId: string; text: string }[] = [];
+  const problems: string[] = [];
+  let judged = 0;
+  for (const option of item.options) {
+    const point = QUALITY_POINTS.find((candidate) => candidate.words.test(option.text));
+    if (!point) continue;
+    judged++;
+    const failing = photos.filter(point.failedBy);
+    if (failing.length === 0) passed.push(option);
+    else problems.push(`${point.problem} (${failing.map((photo) => photo.fileName ?? photo.photoId).join(", ")})`);
+  }
+  if (judged === 0) return null;
+  const note = problems.length > 0 ? `Not ticked: ${problems.join("; ")}. Retake these photos or tick the point by hand.` : null;
+  return { value: passed.length > 0 ? { partIds: passed.map((option) => option.partId), texts: passed.map((option) => option.text) } : null, note, photoCount: photos.length };
 }
 
 /** The fields that make an answer what it is, without the row bookkeeping. */

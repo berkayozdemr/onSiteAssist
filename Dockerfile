@@ -24,4 +24,5 @@ COPY --from=build /out/web web
 COPY --from=build /app/packages/server/assets assets
 USER node
 EXPOSE 8080
-CMD ["node", "dist/index.js"]
+# Source maps turn the stack traces in the logs back into TypeScript files and lines.
+CMD ["node", "--enable-source-maps", "dist/index.js"]

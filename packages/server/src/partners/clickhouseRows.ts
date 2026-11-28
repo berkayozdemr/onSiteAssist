@@ -9,7 +9,9 @@ import {
   OutreachRequestSchema,
   PhotoRecordSchema,
   ProgressEventSchema,
+  RoleSchema,
   TranscriptSegmentSchema,
+  VisitClosureSchema,
   type Answer,
   type Fact,
   type Flag,
@@ -17,14 +19,27 @@ import {
   type PhotoRecord,
   type ProgressEvent,
   type TranscriptSegment,
+  type VisitAddress,
+  type VisitClosure,
+  VisitAddressSchema,
 } from "@onsite/shared";
-import type { Tables, VisitRow, WebLookupRow } from "./clickhouse";
+import type { SettingRow, Tables, UserRow, VisitRow, WebLookupRow } from "./clickhouse";
 
 export type Row = Record<string, unknown>;
 
 const str = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
 const strOrNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 const json = (value: unknown): unknown => (typeof value === "string" && value !== "" ? JSON.parse(value) : null);
+/** The stored address of a visit. Null for an older row, and for text that is not an address. */
+const addressOf = (value: unknown): VisitAddress | null => {
+  if (typeof value !== "string" || value === "") return null;
+  try {
+    const parsed = VisitAddressSchema.safeParse(JSON.parse(value));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+};
 /** Float32 columns come back as 0.8999999761581421. Four decimals are plenty for a confidence. */
 const round = (value: unknown): number => Math.round(Number(value) * 10000) / 10000;
 
@@ -37,7 +52,7 @@ export function isoTime(value: unknown): string {
 const isoOrNull = (value: unknown): string | null => (value === null || value === undefined || value === "" ? null : isoTime(value));
 
 export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
-  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, created_at: v.createdAt }),
+  visits: (v) => ({ visit_id: v.visitId, name: v.name ?? null, checklist_json: v.checklistJson, homeowner_phone: v.homeownerPhone, address_json: v.address ? JSON.stringify(v.address) : null, created_at: v.createdAt }),
   photos: (p) => ({
     visit_id: p.visitId,
     photo_id: p.photoId,
@@ -73,7 +88,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     value: f.value,
     confidence: f.confidence,
     source_type: f.source.type,
-    source_ref: f.source.type === "photo" ? f.source.photoId : f.source.type === "transcript" ? String(f.source.segmentIndex) : f.source.url,
+    source_ref: f.source.type === "photo" ? f.source.photoId : f.source.type === "transcript" ? String(f.source.segmentIndex) : f.source.type === "web" ? f.source.url : (f.source.photoId ?? f.source.url ?? f.source.method),
     quote: f.source.type === "transcript" ? f.source.quote : null,
     source_json: JSON.stringify(f.source),
     supersedes: f.supersedes,
@@ -126,6 +141,9 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     status: o.status,
     homeowner_phone: o.homeownerPhone ?? null,
     vonage_message_id: o.vonageMessageId ?? null,
+    channel: o.channel ?? null,
+    chat_json: o.chat ? JSON.stringify(o.chat) : null,
+    prep_json: o.prep ? JSON.stringify(o.prep) : null,
     created_at: o.createdAt,
     expires_at: o.expiresAt,
     // Written by us, not by the column default, so two status changes in a row keep their order.
@@ -141,6 +159,9 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     duration_ms: Math.round(c.durationMs),
   }),
   web_lookups: (w) => ({ cache_key: w.cacheKey, query: w.query, results_json: w.resultsJson }),
+  users: (u) => ({ phone: u.phone, name: u.name, role: u.role, removed: u.removed, updated_by: u.updatedBy, updated_at: u.updatedAt }),
+  settings: (s) => ({ key: s.key, value: s.value, updated_by: s.updatedBy, updated_at: s.updatedAt }),
+  visit_closures: (c) => ({ visit_id: c.visitId, status: c.status, override_reason: c.overrideReason, open_gaps_json: JSON.stringify(c.openGaps), at: c.at }),
 };
 
 export const fromRow = {
@@ -149,6 +170,7 @@ export const fromRow = {
     name: strOrNull(r.name),
     checklistJson: str(r.checklist_json),
     homeownerPhone: strOrNull(r.homeowner_phone),
+    address: addressOf(r.address_json),
     createdAt: isoTime(r.created_at),
   }),
   photo: (r: Row): PhotoRecord =>
@@ -232,11 +254,27 @@ export const fromRow = {
       expiresAt: isoTime(r.expires_at),
       homeownerPhone: strOrNull(r.homeowner_phone),
       vonageMessageId: strOrNull(r.vonage_message_id),
+      // Both columns are newer than the table. Without them a request reads as an SMS request with no chat.
+      channel: strOrNull(r.channel),
+      chat: json(r.chat_json),
+      prep: json(r.prep_json),
     }),
+  closure: (r: Row): VisitClosure =>
+    VisitClosureSchema.parse({ status: r.status, at: isoTime(r.at), overrideReason: strOrNull(r.override_reason), openGaps: json(r.open_gaps_json) ?? [] }),
   webLookup: (r: Row): WebLookupRow & { at: string } => ({
     cacheKey: str(r.cache_key),
     query: str(r.query),
     resultsJson: str(r.results_json),
     at: isoTime(r.at),
   }),
+  /** A role this version does not know reads as an installer, the role with the fewest rights. */
+  user: (r: Row): UserRow => ({
+    phone: str(r.phone),
+    name: strOrNull(r.name),
+    role: RoleSchema.catch("installer").parse(r.role),
+    removed: r.removed === true || r.removed === 1 || r.removed === "true",
+    updatedBy: strOrNull(r.updated_by),
+    updatedAt: isoTime(r.updated_at),
+  }),
+  setting: (r: Row): SettingRow => ({ key: str(r.key), value: str(r.value), updatedBy: strOrNull(r.updated_by), updatedAt: isoTime(r.updated_at) }),
 };

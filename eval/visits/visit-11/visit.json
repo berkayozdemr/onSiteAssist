@@ -1,0 +1,76 @@
+{
+  "visitId": "visit-11",
+  "title": "A consultant who contradicts himself",
+  "profile": "The consultant is tired and dictates a summary at the end that does not match what he said and measured earlier. He measures four metres to the neighbour's house and later dictates twelve. He reads 35 amps off the main fuse and later talks about \"your 63 amp connection\". He calls the tiles beaver tails, as the photo shows, and dictates pantiles. He sums up the timing as \"as soon as possible\" although the owner said next summer. None of this is corrected by anyone. The pipeline must not pick one version in silence: a contradiction is a conflict or a human check, and the risk flags take the worse number. Two things are properly corrected and count as changed: a balcony panel turns up late, and a misheard date of birth is put right.",
+  "checklist": "../../checklists/conditional.en.json",
+  "photosDir": "./photos",
+  "transcript": "./transcript.json",
+  "language": "en",
+  "speakerRoles": {
+    "Speaker 1": "consultant",
+    "Speaker 2": "homeowner"
+  },
+  "plantedCases": [
+    {
+      "id": "distance_contradiction",
+      "description": "Measured four metres, dictated twelve: conflict or human check, and the neighbour flag fires on the four."
+    },
+    {
+      "id": "fuse_contradiction",
+      "description": "Read 35 A off the box, later speaks of a 63 A connection: key fact conflict, and the weak main fuse flag fires on the 35."
+    },
+    {
+      "id": "tile_contradiction",
+      "description": "Says beaver tails, dictates pantiles, the photo shows beaver tails: Beaver tail, as answer or as the pre-selected side."
+    },
+    {
+      "id": "timing_misquoted",
+      "description": "The owner says next summer, the consultant's summary says as soon as possible: the owner's own wish stands."
+    },
+    {
+      "id": "late_discovery",
+      "description": "No existing PV at first, then an 800 W balcony panel turns up and the consultant says it counts: Yes."
+    },
+    {
+      "id": "misheard_date",
+      "description": "The consultant reads the date of birth back wrong and is corrected: the corrected date is the answer."
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_1101.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_g965f0g965f0g965.jpeg",
+      "shows": "House from the garden: red tile roof, dormer, satellite dish",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1104.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg",
+      "shows": "Close-up of beaver tail tiles from the skylight",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1107.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_299wuk299wuk299w.jpeg",
+      "shows": "1980s meter cabinet with breakers and an old meter",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1113.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_b30evsb30evsb30e.jpeg",
+      "shows": "Cellar room with free floor next to an old boiler",
+      "quality": "ok"
+    },
+    {
+      "file": "IMG_1116.jpg",
+      "origin": "reonic",
+      "originalFile": "Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "shows": "Lawn next to the house with wooden stakes: outdoor unit location, fence nearby",
+      "quality": "ok"
+    }
+  ]
+}
