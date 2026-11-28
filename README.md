@@ -44,7 +44,10 @@ packages/
     src/prompts/           one file per Gemini prompt
     src/partners/          gemini, clickhouse, storage, gradium, vonage, tavily
     src/camera/hint.ts     live camera hint
-    src/outreach/          homeowner SMS loop
+    src/outreach/          homeowner SMS loop, and text replies turned into facts
+    src/voice/             consultant voice notes and spoken camera hints
+    src/weblookup/         guidance link per risk rule, nameplate lookup
+    src/partnerRoutes.ts   route handlers of the partners module
     db/schema.sql          ClickHouse tables
   web/
     src/pages/             VisitList, Checklist, Camera, HomeownerUpload, EvalDashboard
@@ -111,6 +114,16 @@ The server and the built web app ship as one container on Google Cloud Run (`Doc
 Live during the hackathon: https://site-visit-copilot-xb7tutvdia-ey.a.run.app (health: `/api/health`).
 
 The script prints the HTTPS address and the two Vonage webhook addresses. Cloud Run is set to keep the CPU on and one copy warm, because a pipeline run continues after the request that started it has returned.
+
+## Partner setup
+
+| Partner | What to set | Notes |
+| --- | --- | --- |
+| Vonage | `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_FROM` | In the Vonage dashboard, set the number's inbound SMS webhook to `<address>/webhooks/vonage/inbound` and the delivery receipt webhook to `<address>/webhooks/vonage/status`. GET, POST form and POST JSON all work. On a trial account the homeowner's number must be on the account's test number list. |
+| Gradium | `GRADIUM_API_KEY` | Voice notes must be WAV or Ogg Opus. The web helper `packages/web/src/voice/recordWav.ts` records WAV on every phone. |
+| Tavily | `TAVILY_API_KEY` | Optional. Open `GET /api/rule-sources` once after a deploy to look up and save the guidance link of each risk rule. |
+
+Vonage, Gradium and Tavily are called with plain `fetch`, so there is no SDK to keep up to date. Without a key the feature answers with a clear error and the rest of the app keeps working.
 
 ## Keys
 
