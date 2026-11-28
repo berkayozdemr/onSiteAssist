@@ -18,7 +18,7 @@ REGION="${GCP_REGION:-europe-west3}"
 SERVICE="${CLOUD_RUN_SERVICE:-site-visit-copilot}"
 
 # Keys go to Secret Manager and reach the container as secrets. Everything else is a plain environment variable.
-SECRET_KEYS="GEMINI_API_KEY CLICKHOUSE_PASSWORD VONAGE_API_SECRET VONAGE_SIGNATURE_SECRET GRADIUM_API_KEY TAVILY_API_KEY ACCESS_CODE"
+SECRET_KEYS="GEMINI_API_KEY CLICKHOUSE_PASSWORD VONAGE_API_SECRET VONAGE_SIGNATURE_SECRET GRADIUM_API_KEY TAVILY_API_KEY ACCESS_CODE LOGIN_PHONE_ALLOWLIST"
 is_secret() { case " $SECRET_KEYS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 ENV_FILE="$(mktemp)"

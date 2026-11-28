@@ -141,7 +141,7 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 | Logging | One JSON line per event in Cloud Logging's format, with severity, request id, trace, visit, run, step, duration, model and tokens. Errors carry stack traces. Phone numbers, emails, keys and homeowner link tokens are removed from every line (`packages/server/src/log.ts`). |
 | Monitoring | Log-based metrics, a Cloud Monitoring dashboard, an uptime check on `/api/health`, and email alerts for server errors, slow requests, Gemini failures and timeouts, failed runs and downtime. All defined in `scripts/setup-monitoring.sh` and `ops/monitoring/`. |
 | Ops page | `/ops` shows runs, failure rate, step timings, recent runs with their error, and tokens and cost per visit and per model, from ClickHouse. Cost uses the `GEMINI_PRICE_*` settings: $0.75 in and $3.75 out per million tokens for `gemini-3.8-flash` (through 31 Dec 2026, then $1.50 and $7.50), $3.00 in and $15.00 out for `gemini-4-neon`. Source: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing), paid tier, standard, read on 28 Nov 2026. |
-| Access | With `ACCESS_CODE` set, the app and its API ask for a shared code and keep the browser signed in for seven days with a signed, HTTP-only cookie (`packages/server/src/auth.ts`). Sign-in is limited to ten tries a minute. The homeowner's upload link, the health check and the Vonage webhooks stay open. |
+| Access | Two ways to sign in (`packages/server/src/auth.ts`). **Code by SMS:** with `LOGIN_PHONE_ALLOWLIST` and the Vonage keys set, a consultant types their phone number and gets a six-digit code from [Vonage Verify](https://developer.vonage.com/en/api/verify.v2); only listed numbers get one, a number may ask three times in ten minutes, and a client three times a minute. **Shared code:** with `ACCESS_CODE` set, one code for people without a listed number. Either way the browser stays signed in for seven days with a signed, HTTP-only cookie. Checking a code is limited to ten tries a minute. The homeowner's upload link, the health check and the Vonage webhooks stay open. Phone numbers are never logged. |
 | Keys | `./scripts/deploy.sh` stores the keys in Secret Manager and mounts them into the service as secrets. Only settings that are not secret are plain environment variables. |
 | Limits | Request bodies are capped before they are read (2 MB JSON, 32 MB uploads, 1 MB camera frames, 64 kB webhooks). Requests are rate limited per client, tightest on SMS and on routes that start model calls. Files are checked for type and size per route. |
 | Failures | Gemini calls time out after 180 seconds and retry rate-limit and busy errors with a growing wait. A failed run is stored, shown in the app and can be started again, since every step is safe to repeat. The server shuts down cleanly on SIGTERM. |
@@ -161,6 +161,7 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 
 ## Known limitations
 
-- One shared access code, no accounts. Without `ACCESS_CODE` anyone with the address can open the app.
+- No accounts: a session does not say who signed in, and the shared access code is one code for everybody. Without `ACCESS_CODE` and `LOGIN_PHONE_ALLOWLIST` anyone with the address can open the app.
+- SMS sign-in is not tried against the real Vonage account yet. A Vonage trial account only sends to its own test numbers.
 - English only, one consultant per visit.
 - The live address stops working when the hackathon Google account is deleted.

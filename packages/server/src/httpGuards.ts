@@ -45,7 +45,9 @@ export type RateRule = { name: string; perMinute: number };
 export function rateRuleFor(method: string, path: string): RateRule | null {
   if (path === "/api/health" || method === "OPTIONS") return null;
   // Ten guesses a minute make a long code impossible to find by trying.
-  if (path === "/api/auth/login") return { name: "login", perMinute: 10 };
+  // Asking for a code sends an SMS, which costs money and reaches a real person.
+  if (path === "/api/auth/sms/request") return { name: "login_code", perMinute: 3 };
+  if (path === "/api/auth/login" || path === "/api/auth/sms/check") return { name: "login", perMinute: 10 };
   // An SMS costs money and reaches a real person.
   if (method === "POST" && /^\/api\/visits\/[^/]+\/outreach$/.test(path)) return { name: "outreach", perMinute: 10 };
   // A run, a voice note and a nameplate check each start paid model calls.
