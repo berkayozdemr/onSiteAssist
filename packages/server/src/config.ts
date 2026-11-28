@@ -24,6 +24,10 @@ const EnvSchema = z.object({
   GEMINI_MODEL_STRONG: optional,
   GEMINI_MODEL_IMAGE: optional,
   GEMINI_PHOTO_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
+  GEMINI_PRICE_FAST_INPUT: optionalNumber,
+  GEMINI_PRICE_FAST_OUTPUT: optionalNumber,
+  GEMINI_PRICE_STRONG_INPUT: optionalNumber,
+  GEMINI_PRICE_STRONG_OUTPUT: optionalNumber,
   GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
   GEMINI_CONCURRENCY_TOTAL: numberOr(24),
 
@@ -56,6 +60,9 @@ const EnvSchema = z.object({
   RISK_PASSAGE_MIN_WIDTH_CM: numberOr(80),
 });
 
+const price = (input: number | undefined, output: number | undefined) =>
+  input !== undefined && output !== undefined && Number.isFinite(input) && Number.isFinite(output) ? { input, output } : null;
+
 export type Config = ReturnType<typeof loadConfig>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -86,6 +93,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       photoTier: e.GEMINI_PHOTO_TIER ?? ("strong" as const),
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
+    },
+    /**
+     * USD per million tokens per model tier, for the cost column of the ops page. There is no default on
+     * purpose: a made-up price would show a made-up cost. Without a price the page shows tokens only.
+     */
+    prices: {
+      fast: price(e.GEMINI_PRICE_FAST_INPUT, e.GEMINI_PRICE_FAST_OUTPUT),
+      strong: price(e.GEMINI_PRICE_STRONG_INPUT, e.GEMINI_PRICE_STRONG_OUTPUT),
     },
     clickhouse: {
       url: e.CLICKHOUSE_URL,

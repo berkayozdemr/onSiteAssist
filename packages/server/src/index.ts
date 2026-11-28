@@ -12,6 +12,7 @@ import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { errorHandler, requestLogging } from "./httpLog";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
+import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
 import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
@@ -74,6 +75,9 @@ app.on(["GET", "POST"], "/webhooks/vonage/status", partnerRoutes.vonageStatus);
 // --- web lookups
 app.get("/api/rule-sources", partnerRoutes.ruleSources);
 app.post("/api/visits/:id/nameplate-check", partnerRoutes.nameplateCheck);
+
+// --- ops: runs, failures, step timings, tokens and cost
+app.get("/api/ops/summary", opsSummaryRoute({ config, partners }));
 
 // --- evals
 app.post("/api/eval/runs", todo("test visits"));
