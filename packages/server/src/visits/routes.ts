@@ -24,6 +24,8 @@ import type { Config } from "../config";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
+import { feasibilityVerdict } from "../feasibility/verdict";
+import { flattenChecklist } from "../pipeline/01-flatten";
 import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
 import { latestRun } from "./repo";
 import { seedSampleVisit, startSampleRun } from "./sample";
@@ -127,7 +129,15 @@ export function createVisitRoutes(deps: Deps) {
   const get: Handler = async (c) => {
     const visit = await store.getVisit(c.req.param("id")!);
     if (!visit) return notFound(c);
-    return c.json(await loadVisit(deps, visit));
+    const detail = await loadVisit(deps, visit);
+    // The verdict is worked out fresh on every read, like the flags, so an edit made a moment ago already counts.
+    const feasibility = await Promise.all([store.listFacts(visit.visitId), store.latestAnswers(visit.visitId)])
+      .then(([facts, answers]) => feasibilityVerdict({ flat: flattenChecklist(detail.checklist as Checklist), facts, answers, photos: detail.photos, thresholds: deps.config.pipeline.risk }))
+      .catch((error) => {
+        console.error("Could not work out the feasibility verdict:", error);
+        return null;
+      });
+    return c.json({ ...detail, feasibility } satisfies VisitDetail);
   };
 
   /** Starts a full pipeline run and returns at once. The pipeline itself is behind pipeline/run.ts. */
