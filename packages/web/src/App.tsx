@@ -1,5 +1,5 @@
 import { Link, Route, Routes } from "react-router-dom";
-import { AccessGate } from "./components/AccessGate";
+import { AccessGate, SignOutButton } from "./components/AccessGate";
 import { Camera } from "./pages/Camera";
 import { Checklist } from "./pages/Checklist";
 import { EvalDashboard } from "./pages/EvalDashboard";
@@ -15,16 +15,17 @@ export function App() {
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
             <img src="/icon.svg" alt="" className="size-6 rounded-md" />
-            <span>Site Visit Copilot</span>
-            <span className="font-normal text-zinc-500">for Reonic</span>
+            <span className="whitespace-nowrap">Site Visit Copilot</span>
+            <span className="hidden whitespace-nowrap font-normal text-zinc-500 sm:inline">for Reonic</span>
           </Link>
           <nav className="flex items-center">
-            <Link to="/eval" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
+            <Link to="/eval" className="rounded-full px-2.5 py-1 text-sm font-medium text-zinc-600 sm:px-3 hover:bg-zinc-100 hover:text-ink">
               Evals
             </Link>
-            <Link to="/ops" className="rounded-full px-3 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink">
+            <Link to="/ops" className="rounded-full px-2.5 py-1 text-sm font-medium text-zinc-600 sm:px-3 hover:bg-zinc-100 hover:text-ink">
               Ops
             </Link>
+            <SignOutButton />
           </nav>
         </div>
       </header>
