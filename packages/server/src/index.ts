@@ -23,6 +23,7 @@ import { createIntegrationRoutes } from "./integrations/routes";
 import { createWebhooks } from "./integrations/webhooks";
 import { bridgeConsole, configureLogging, log, type Severity } from "./log";
 import { createMeasureRoutes } from "./measure/routes";
+import { evalSummaryRoute } from "./eval/routes";
 import { opsSummaryRoute } from "./ops/routes";
 import { createPartnerRoutes } from "./partnerRoutes";
 import { createPartners } from "./partners";
@@ -173,10 +174,8 @@ app.post("/api/admin/integrations/:id/rotate-key", integrationAdmin.rotateKey);
 app.delete("/api/admin/integrations/:id", integrationAdmin.remove);
 app.post("/api/admin/integrations/:id/test-webhook", integrationAdmin.testWebhook);
 
-// --- evals
-app.post("/api/eval/runs", todo("test visits"));
-app.get("/api/eval/runs", todo("test visits"));
-app.get("/api/eval/runs/:runId", todo("test visits"));
+// --- evals: what the test runs in eval/ scored, written by `node eval/summarize.ts`
+app.get("/api/eval/summary", evalSummaryRoute);
 
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 

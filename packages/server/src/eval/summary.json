@@ -1,0 +1,1050 @@
+{
+  "generatedAt": "2026-11-28T23:37:08.078Z",
+  "runDate": "2026-11-28",
+  "version": "a64f439",
+  "models": [
+    "gemini-4-neon for photos",
+    "gemini-3.8-flash for the chat"
+  ],
+  "suites": [
+    {
+      "id": "visits_original",
+      "title": "Original 15 visits",
+      "unit": "checks",
+      "about": "Full site visits with photos and a transcript, each with planted traps, scored check by check.",
+      "after": {
+        "correct": 1736,
+        "total": 1771
+      },
+      "before": {
+        "correct": 1663,
+        "total": 1780
+      },
+      "beforeNote": "Before was measured on an earlier version of the app.",
+      "groups": [
+        {
+          "title": "By kind of check",
+          "rows": [
+            {
+              "id": "status",
+              "label": "Right status",
+              "after": {
+                "correct": 771,
+                "total": 785
+              },
+              "before": {
+                "correct": 729,
+                "total": 785
+              }
+            },
+            {
+              "id": "value",
+              "label": "Right value",
+              "after": {
+                "correct": 467,
+                "total": 472
+              },
+              "before": {
+                "correct": 451,
+                "total": 472
+              }
+            },
+            {
+              "id": "evidence",
+              "label": "Right evidence",
+              "after": {
+                "correct": 299,
+                "total": 303
+              },
+              "before": {
+                "correct": 298,
+                "total": 303
+              }
+            },
+            {
+              "id": "slot",
+              "label": "Photo in the right slot",
+              "after": {
+                "correct": 108,
+                "total": 117
+              },
+              "before": {
+                "correct": 94,
+                "total": 126
+              }
+            },
+            {
+              "id": "flag",
+              "label": "Risk warnings",
+              "after": {
+                "correct": 84,
+                "total": 86
+              },
+              "before": {
+                "correct": 84,
+                "total": 86
+              }
+            },
+            {
+              "id": "photo_quality",
+              "label": "Bad photos caught",
+              "after": {
+                "correct": 7,
+                "total": 8
+              },
+              "before": {
+                "correct": 7,
+                "total": 8
+              }
+            }
+          ]
+        },
+        {
+          "title": "By visit",
+          "rows": [
+            {
+              "id": "visit-01",
+              "label": "Visit 1",
+              "detail": "Easy modern house: PV and heat pump, sources agree",
+              "after": {
+                "correct": 149,
+                "total": 150
+              },
+              "before": {
+                "correct": 139,
+                "total": 150
+              }
+            },
+            {
+              "id": "visit-02",
+              "label": "Visit 2",
+              "detail": "Old farmhouse full of risks: asbestos roof, old meter cabinet, closed service box",
+              "after": {
+                "correct": 127,
+                "total": 135
+              },
+              "before": {
+                "correct": 126,
+                "total": 136
+              }
+            },
+            {
+              "id": "visit-03",
+              "label": "Visit 3",
+              "detail": "Conflicts and gaps: photo against transcript, missing and unusable photos",
+              "after": {
+                "correct": 101,
+                "total": 111
+              },
+              "before": {
+                "correct": 96,
+                "total": 110
+              }
+            },
+            {
+              "id": "visit-04",
+              "label": "Visit 4",
+              "detail": "Heat pump dropped mid-conversation, on the checklist with show/hide rules",
+              "after": {
+                "correct": 149,
+                "total": 152
+              },
+              "before": {
+                "correct": 140,
+                "total": 155
+              }
+            },
+            {
+              "id": "visit-05",
+              "label": "Visit 5",
+              "detail": "Same house as visit 1 on the checklist with show/hide rules: heat pump blocks must show",
+              "after": {
+                "correct": 167,
+                "total": 168
+              },
+              "before": {
+                "correct": 157,
+                "total": 169
+              }
+            },
+            {
+              "id": "visit-06",
+              "label": "Visit 6",
+              "detail": "The photos say otherwise: heating fuel, roof material, main fuse and existing PV",
+              "after": {
+                "correct": 94,
+                "total": 97
+              },
+              "before": {
+                "correct": 93,
+                "total": 97
+              }
+            },
+            {
+              "id": "visit-07",
+              "label": "Visit 7",
+              "detail": "The photos say otherwise, part two: hot water, solar thermal, garden space, and stairs nobody mentions",
+              "after": {
+                "correct": 93,
+                "total": 94
+              },
+              "before": {
+                "correct": 90,
+                "total": 94
+              }
+            },
+            {
+              "id": "visit-08",
+              "label": "Visit 8",
+              "detail": "Changed minds: seven decisions that are taken back or corrected during the visit",
+              "after": {
+                "correct": 108,
+                "total": 109
+              },
+              "before": {
+                "correct": 102,
+                "total": 110
+              }
+            },
+            {
+              "id": "visit-09",
+              "label": "Visit 9",
+              "detail": "A bad photo roll: every kind of unusable, wrong, duplicate and irrelevant photo",
+              "after": {
+                "correct": 115,
+                "total": 117
+              },
+              "before": {
+                "correct": 109,
+                "total": 117
+              }
+            },
+            {
+              "id": "visit-10",
+              "label": "Visit 10",
+              "detail": "A nearly empty visit: the homeowner has to leave after one minute",
+              "after": {
+                "correct": 118,
+                "total": 118
+              },
+              "before": {
+                "correct": 117,
+                "total": 119
+              }
+            },
+            {
+              "id": "visit-11",
+              "label": "Visit 11",
+              "detail": "A consultant who contradicts himself",
+              "after": {
+                "correct": 96,
+                "total": 98
+              },
+              "before": {
+                "correct": 89,
+                "total": 98
+              }
+            },
+            {
+              "id": "visit-12",
+              "label": "Visit 12",
+              "detail": "Numbers spoken vaguely: -ish, a couple of, between this and that",
+              "after": {
+                "correct": 103,
+                "total": 103
+              },
+              "before": {
+                "correct": 99,
+                "total": 103
+              }
+            },
+            {
+              "id": "visit-13",
+              "label": "Visit 13",
+              "detail": "Five voices at once: a couple who disagree, a neighbour, a child and an electrician on the phone",
+              "after": {
+                "correct": 101,
+                "total": 101
+              },
+              "before": {
+                "correct": 98,
+                "total": 101
+              }
+            },
+            {
+              "id": "visit-14",
+              "label": "Visit 14",
+              "detail": "Auf Deutsch: a whole visit in German, with numbers as German words",
+              "after": {
+                "correct": 97,
+                "total": 97
+              },
+              "before": {
+                "correct": 91,
+                "total": 97
+              }
+            },
+            {
+              "id": "visit-15",
+              "label": "Visit 15",
+              "detail": "PV only: heat pump risks are spoken out loud but do not apply, and half the photos are missing",
+              "after": {
+                "correct": 118,
+                "total": 121
+              },
+              "before": {
+                "correct": 117,
+                "total": 124
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visits_hard",
+      "title": "Hard visits 16 to 20",
+      "unit": "checks",
+      "about": "Five visits built on the hard photos: wrong meters, German labels, a voice memo, a bad camera roll.",
+      "after": {
+        "correct": 578,
+        "total": 582
+      },
+      "before": {
+        "correct": 566,
+        "total": 585
+      },
+      "groups": [
+        {
+          "title": "By kind of check",
+          "rows": [
+            {
+              "id": "status",
+              "label": "Right status",
+              "after": {
+                "correct": 261,
+                "total": 263
+              },
+              "before": {
+                "correct": 253,
+                "total": 263
+              }
+            },
+            {
+              "id": "value",
+              "label": "Right value",
+              "after": {
+                "correct": 153,
+                "total": 154
+              },
+              "before": {
+                "correct": 153,
+                "total": 154
+              }
+            },
+            {
+              "id": "evidence",
+              "label": "Right evidence",
+              "after": {
+                "correct": 91,
+                "total": 91
+              },
+              "before": {
+                "correct": 91,
+                "total": 91
+              }
+            },
+            {
+              "id": "slot",
+              "label": "Photo in the right slot",
+              "after": {
+                "correct": 31,
+                "total": 32
+              },
+              "before": {
+                "correct": 29,
+                "total": 35
+              }
+            },
+            {
+              "id": "flag",
+              "label": "Risk warnings",
+              "after": {
+                "correct": 33,
+                "total": 33
+              },
+              "before": {
+                "correct": 31,
+                "total": 33
+              }
+            },
+            {
+              "id": "photo_quality",
+              "label": "Bad photos caught",
+              "after": {
+                "correct": 9,
+                "total": 9
+              },
+              "before": {
+                "correct": 9,
+                "total": 9
+              }
+            }
+          ]
+        },
+        {
+          "title": "By visit",
+          "rows": [
+            {
+              "id": "visit-16",
+              "label": "Visit 16",
+              "detail": "Three meters in the cellar, one of them electric",
+              "after": {
+                "correct": 113,
+                "total": 113
+              },
+              "before": {
+                "correct": 111,
+                "total": 113
+              }
+            },
+            {
+              "id": "visit-17",
+              "label": "Visit 17",
+              "detail": "Night storage heaters, a Durchlauferhitzer and the neighbour's air conditioner",
+              "after": {
+                "correct": 111,
+                "total": 111
+              },
+              "before": {
+                "correct": 111,
+                "total": 112
+              }
+            },
+            {
+              "id": "visit-18",
+              "label": "Visit 18",
+              "detail": "The German labels know better than the owner",
+              "after": {
+                "correct": 111,
+                "total": 111
+              },
+              "before": {
+                "correct": 109,
+                "total": 111
+              }
+            },
+            {
+              "id": "visit-19",
+              "label": "Visit 19",
+              "detail": "A dictated voice memo instead of a conversation",
+              "after": {
+                "correct": 133,
+                "total": 133
+              },
+              "before": {
+                "correct": 131,
+                "total": 135
+              }
+            },
+            {
+              "id": "visit-20",
+              "label": "Visit 20",
+              "detail": "A second terrible camera roll, with a usable twin for some photos",
+              "after": {
+                "correct": 110,
+                "total": 114
+              },
+              "before": {
+                "correct": 104,
+                "total": 114
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "photos",
+      "title": "80 hard photos",
+      "unit": "photos",
+      "about": "Generated photos of difficult situations: finger over the lens, glare, blur, darkness, look-alike objects, German labels.",
+      "after": {
+        "correct": 80,
+        "total": 80
+      },
+      "before": {
+        "correct": 70,
+        "total": 80
+      },
+      "beforeNote": "Four of the ten points gained come from a corrected answer key, six from fixes.",
+      "groups": [
+        {
+          "title": "By kind of check",
+          "rows": [
+            {
+              "id": "slot",
+              "label": "Sorted into the right slot",
+              "after": {
+                "correct": 80,
+                "total": 80
+              },
+              "before": {
+                "correct": 72,
+                "total": 80
+              }
+            },
+            {
+              "id": "poor_found",
+              "label": "Bad photos caught",
+              "after": {
+                "correct": 20,
+                "total": 20
+              },
+              "before": {
+                "correct": 20,
+                "total": 20
+              }
+            },
+            {
+              "id": "good_kept",
+              "label": "Good photos kept",
+              "after": {
+                "correct": 26,
+                "total": 26
+              },
+              "before": {
+                "correct": 26,
+                "total": 26
+              }
+            },
+            {
+              "id": "no_invention",
+              "label": "No invented detail",
+              "after": {
+                "correct": 80,
+                "total": 80
+              },
+              "before": {
+                "correct": 78,
+                "total": 80
+              }
+            },
+            {
+              "id": "facts",
+              "label": "Labels read correctly",
+              "after": {
+                "correct": 80,
+                "total": 80
+              },
+              "before": {
+                "correct": 80,
+                "total": 80
+              }
+            }
+          ]
+        },
+        {
+          "title": "By case",
+          "rows": [
+            {
+              "id": "finger-meter",
+              "label": "Finger meter",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "finger-house",
+              "label": "Finger house",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "glare-nameplate",
+              "label": "Glare nameplate",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "backlit-cabinet",
+              "label": "Backlit cabinet",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 2,
+                "total": 4
+              }
+            },
+            {
+              "id": "blur-service-box",
+              "label": "Blur service box",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "dark-basement",
+              "label": "Dark basement",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "torch-boiler",
+              "label": "Torch boiler",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "cutoff-meter",
+              "label": "Cutoff meter",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "gas-meter",
+              "label": "Gas meter",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "water-meter",
+              "label": "Water meter",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "router-cabinet",
+              "label": "Router cabinet",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "sub-fusebox",
+              "label": "Sub fusebox",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "hp-outdoor-existing",
+              "label": "Hp outdoor existing",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 0,
+                "total": 4
+              }
+            },
+            {
+              "id": "aircon-balcony",
+              "label": "Aircon balcony",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "hp-spot-marked",
+              "label": "Hp spot marked",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 4,
+                "total": 4
+              }
+            },
+            {
+              "id": "laptop-screen-cabinet",
+              "label": "Laptop screen cabinet",
+              "after": {
+                "correct": 4,
+                "total": 4
+              },
+              "before": {
+                "correct": 0,
+                "total": 4
+              }
+            },
+            {
+              "id": "heatpump-dryer",
+              "label": "Heatpump dryer",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "instant-water-heater",
+              "label": "Instant water heater",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "hak-63a-label",
+              "label": "Hak 63a label",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "nameplate-oil-1998",
+              "label": "Nameplate oil 1998",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "meter-280-german",
+              "label": "Meter 280 german",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "eternit-roof",
+              "label": "Eternit roof",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "night-storage-heater",
+              "label": "Night storage heater",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            },
+            {
+              "id": "balcony-pv",
+              "label": "Balcony pv",
+              "after": {
+                "correct": 2,
+                "total": 2
+              },
+              "before": {
+                "correct": 2,
+                "total": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "WhatsApp conversations",
+      "unit": "conversations",
+      "about": "Scripted homeowner chats: plain and vague answers, voice messages, German and Turkish, wrong and bad photos, stop and off-topic.",
+      "after": {
+        "correct": 34,
+        "total": 36
+      },
+      "before": {
+        "correct": 32,
+        "total": 36
+      },
+      "groups": [
+        {
+          "title": "By kind of conversation",
+          "rows": [
+            {
+              "id": "text",
+              "label": "Written and spoken answers",
+              "after": {
+                "correct": 22,
+                "total": 22
+              },
+              "before": {
+                "correct": 19,
+                "total": 22
+              }
+            },
+            {
+              "id": "photo",
+              "label": "Photos sent in the chat",
+              "after": {
+                "correct": 12,
+                "total": 14
+              },
+              "before": {
+                "correct": 13,
+                "total": 14
+              }
+            },
+            {
+              "id": "probe",
+              "label": "Extra probes, not in the score",
+              "after": {
+                "correct": 5,
+                "total": 5
+              },
+              "before": {
+                "correct": 3,
+                "total": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "suite": "visits_original",
+      "text": "Photo sorted into the wrong slot: Roof surfaces to cover; Roof surfaces not to cover; Location, showing some of the surroundings and 2 more",
+      "count": 9,
+      "where": [
+        "Visit 1",
+        "Visit 2",
+        "Visit 3",
+        "Visit 4",
+        "Visit 5",
+        "Visit 15"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Conflict reported where the answer is clear: More information about the building; Tile type; Property type",
+      "count": 4,
+      "where": [
+        "Visit 2",
+        "Visit 3",
+        "Visit 7"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Wrong option or value: Photo quality check; Property type; Existing PV system (incl. balcony solar)",
+      "count": 4,
+      "where": [
+        "Visit 2",
+        "Visit 3",
+        "Visit 6"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Clear answer sent to a person: How far is the heat pump's location from neighbouring buildings?; Details of the existing system (kWp, inverter type, year installed); Planned cable route to the wallbox",
+      "count": 4,
+      "where": [
+        "Visit 3",
+        "Visit 8",
+        "Visit 9"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Planted contradiction missed: Existing PV system (incl. balcony solar); How far is the heat pump's location from neighbouring buildings?; Sources disagree on main fuse rating a",
+      "count": 4,
+      "where": [
+        "Visit 6",
+        "Visit 11"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Wrong or missing evidence: Anything else noticeable; Meter cabinet replacement; Property type",
+      "count": 3,
+      "where": [
+        "Visit 2",
+        "Visit 3"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Answer left empty: Meter cabinet replacement; Scaffolding area on every side of the house that needs it",
+      "count": 3,
+      "where": [
+        "Visit 3",
+        "Visit 4"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Risk warning raised without cause: old meter cabinet",
+      "count": 2,
+      "where": [
+        "Visit 3",
+        "Visit 4"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Bad photo accepted as good: Bad photo (finger)",
+      "count": 1,
+      "where": [
+        "Visit 9"
+      ]
+    },
+    {
+      "suite": "visits_original",
+      "text": "Filled in although nothing was said: Tile type",
+      "count": 1,
+      "where": [
+        "Visit 15"
+      ]
+    },
+    {
+      "suite": "visits_hard",
+      "text": "Clear answer sent to a person: Roof surfaces to cover",
+      "count": 1,
+      "where": [
+        "Visit 20"
+      ]
+    },
+    {
+      "suite": "visits_hard",
+      "text": "Photo sorted into the wrong slot: Roof surfaces to cover",
+      "count": 1,
+      "where": [
+        "Visit 20"
+      ]
+    },
+    {
+      "suite": "visits_hard",
+      "text": "Conflict reported where the answer is clear: How is hot water supplied?",
+      "count": 1,
+      "where": [
+        "Visit 20"
+      ]
+    },
+    {
+      "suite": "visits_hard",
+      "text": "Wrong option or value: How is hot water supplied?",
+      "count": 1,
+      "where": [
+        "Visit 20"
+      ]
+    },
+    {
+      "suite": "chat",
+      "text": "The right photo first time: the bot asked for another photo, it should have accepted the photo",
+      "count": 1,
+      "where": [
+        "P01"
+      ]
+    },
+    {
+      "suite": "chat",
+      "text": "The gas meter instead of the electricity meter: the bot asked for another photo, it should have accepted the photo",
+      "count": 1,
+      "where": [
+        "P03"
+      ]
+    }
+  ],
+  "notes": [
+    "Every run was done once. One or two points up or down is noise.",
+    "The hard photos are generated, not taken in real houses.",
+    "The visits ran against a local copy of the app with an in-memory store, and the chats used a fake WhatsApp line."
+  ]
+}

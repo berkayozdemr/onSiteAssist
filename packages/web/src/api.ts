@@ -11,6 +11,7 @@ import {
   RoofLookupResultSchema,
   SaveMeasurementResultSchema,
   OpsSummarySchema,
+  EvalSummarySchema,
   OutreachReplySchema,
   PrevisitReplySchema,
   StartRunResultSchema,
@@ -144,6 +145,8 @@ export const startPrevisit = (visitId: string, body: PrevisitBody) => api(`${vis
 
 /** The ops page: runs, failures, step timings, tokens and cost over the last `hours`. */
 export const getOpsSummary = (hours: number) => api(`/api/ops/summary?hours=${hours}`, OpsSummarySchema);
+/** The accuracy page: what the test runs scored, before and after. */
+export const getEvalSummary = () => api("/api/eval/summary", EvalSummarySchema);
 
 /** Asks where the reference object and the distance are in a photo. Nothing is stored. */
 export const proposeMeasurement = (visitId: string, photoId: string, key?: MeasureKey) =>
