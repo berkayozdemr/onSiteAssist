@@ -50,6 +50,8 @@ export function rateRuleFor(method: string, path: string): RateRule | null {
   if (path === "/api/auth/login" || path === "/api/auth/sms/check") return { name: "login", perMinute: 10 };
   // An SMS costs money and reaches a real person.
   if (method === "POST" && /^\/api\/visits\/[^/]+\/outreach$/.test(path)) return { name: "outreach", perMinute: 10 };
+  // The live recording sends a piece of the talk about every 20 seconds, and now and then a call without audio.
+  if (method === "POST" && /^\/api\/visits\/[^/]+\/live-audio$/.test(path)) return { name: "live_audio", perMinute: 30 };
   // A run, a voice note and a nameplate check each start paid model calls.
   if (method === "POST" && /^\/api\/visits\/[^/]+\/(run|voice-notes|nameplate-check|transcript)$/.test(path)) return { name: "model", perMinute: 20 };
   if (method === "POST" && path === "/api/visits") return { name: "create_visit", perMinute: 20 };

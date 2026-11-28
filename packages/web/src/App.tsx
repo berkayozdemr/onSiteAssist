@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { AccessGate, AdminOnly, SignOutButton, useViewer } from "./components/AccessGate";
+import { LiveCoachMark } from "./live/LiveCoach";
 import { Admin } from "./pages/Admin";
 import { OfflineBar } from "./components/OfflineBar";
 import { Camera } from "./pages/Camera";
@@ -26,6 +27,7 @@ export function App() {
             <span className="hidden whitespace-nowrap font-normal text-zinc-500 sm:inline">for Reonic</span>
           </Link>
           <nav className="flex items-center">
+            <LiveCoachMark />
             {isAdmin && (
               <>
                 <Link to="/eval" className={NAV_LINK}>

@@ -20,6 +20,8 @@ import { Thumb } from "../components/Thumb";
 import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
+import { LiveCoach } from "../live/LiveCoach";
+import { useLiveCoach } from "../live/LiveCoachProvider";
 import { enqueue, isOffline } from "../offline/outbox";
 import { applyPendingJobs, pendingPhotoCounts } from "../offline/overlay";
 import type { Job } from "../offline/queue";
@@ -91,6 +93,17 @@ export function Checklist() {
     void reload();
   }, [reload]);
 
+  // The live coach starts a quiet run for each piece of the talk. Following it reloads the checklist as it fills.
+  const coach = useLiveCoach();
+  const coachRunId = coach.run?.visitId === visitId ? coach.run.runId : null;
+  const followedCoachRun = useRef<string | null>(coachRunId);
+  useEffect(() => {
+    if (!coachRunId || followedCoachRun.current === coachRunId) return;
+    followedCoachRun.current = coachRunId;
+    setQuietRun(true);
+    setRunId(coachRunId);
+  }, [coachRunId]);
+
   // Something from the outbox reached the server: read the visit again. The server has started its own re-check
   // for an answer, a slot photo or a voice note, and `reload` picks that run up.
   const sentBefore = useRef(sent);
@@ -109,7 +122,9 @@ export function Checklist() {
     },
     onFinished: (status) => {
       void reload();
-      window.setTimeout(() => setRunId(null), status === "completed" ? 1800 : 8000);
+      // Only this run is let go. Another one may have started in the meantime, for example from the live coach.
+      const finished = runId;
+      window.setTimeout(() => setRunId((current) => (current === finished ? null : current)), status === "completed" ? 1800 : 8000);
     },
   });
   const running = progress?.status === "running";
@@ -273,7 +288,7 @@ export function Checklist() {
   const slotPhoto = openPhoto?.slot;
 
   return (
-    <div className="pb-28">
+    <div className={coach.status === "recording" && coach.visitId === visitId ? "pb-96" : "pb-28"}>
       {/* Sticky bar: where you are, how far along, and the filters. */}
       <div className="sticky top-0 z-20 -mx-4 -mt-3 border-b border-zinc-200 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
         <div className="flex items-center gap-2">
@@ -333,6 +348,23 @@ export function Checklist() {
             {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
+        <LiveCoach
+          visitId={visitId}
+          checklist={visit.checklist as ChecklistTemplate}
+          output={output}
+          onShowItem={(itemId) => {
+            setFilter("all");
+            // The scroll happens here, so the "back from the camera" scroll must not run for this item.
+            scrolled.current = true;
+            setFlashItem(itemId);
+            // Below the sticky bar and well above the coach's dock, which covers the lower part of the screen.
+            window.setTimeout(() => {
+              const top = document.getElementById(`item-${itemId}`)?.getBoundingClientRect().top;
+              if (top !== undefined) window.scrollTo({ top: window.scrollY + top - 150, behavior: "smooth" });
+            }, 50);
+            window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 3500);
+          }}
+        />
         <PrevisitCard visit={visit} onChanged={() => void reload()} />
         <UploadPanel key={String(output !== null)} visit={visit} pendingPhotos={pendingPhotos.get("") ?? 0} runQueued={jobs.some((entry) => entry.error === undefined && entry.job.kind === "run")} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
 
@@ -550,7 +582,8 @@ export function Checklist() {
         />
       )}
 
-      <LeaveBar visit={visit} />
+      {/* While the live coach records, its dock takes the bottom of the screen. The bar is back once it stops. */}
+      {!(coach.status === "recording" && coach.visitId === visitId) && <LeaveBar visit={visit} />}
 
       {measuring && (
         <MeasureTool

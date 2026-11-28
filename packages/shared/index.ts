@@ -9,5 +9,6 @@ export * from "./ids";
 export * from "./camera";
 export * from "./partnerApi";
 export * from "./opsApi";
+export * from "./liveApi";
 export * from "./usersApi";
 export * from "./leaveGate";
