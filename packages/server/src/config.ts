@@ -1,8 +1,12 @@
 /**
  * All settings in one place, read from environment variables. See .env.example for what each one means.
  * Nothing else in the server reads process.env.
+ *
+ * Many of these are only the starting values: an admin can change them in the app (Admin page), and the saved
+ * value is then written over the one here while the server runs (settings.ts). So read a value from the config
+ * at the moment it is needed, and do not keep a copy.
  */
-import { DEFAULT_CONFIDENCE_THRESHOLD } from "@onsite/shared";
+import { DEFAULT_CONFIDENCE_THRESHOLD, HOMEOWNER_LANGUAGES, MessageChannelSchema, type MessageChannel, type MessageTone, type MustHaveOverrides, type PhotoStrictness } from "@onsite/shared";
 import { z } from "zod";
 
 const optional = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
@@ -52,6 +56,11 @@ const EnvSchema = z.object({
   VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
   OUTREACH_TTL_DAYS: numberOr(3),
   HOMEOWNER_CONTACT: optional,
+  COMPANY_NAME: optional,
+  HOMEOWNER_LANGUAGE: z.preprocess((value) => (value === "" || value === undefined ? undefined : String(value).toLowerCase()), z.enum(HOMEOWNER_LANGUAGES.map((language) => language.value) as [string, ...string[]]).optional()),
+  HOMEOWNER_CHANNEL: z.preprocess((value) => (value === "" ? undefined : value), MessageChannelSchema.optional()),
+  DAILY_COST_LIMIT_USD: optionalNumber,
+  VISIT_COST_LIMIT_USD: optionalNumber,
   VONAGE_WHATSAPP_FROM: optional,
   VONAGE_MESSAGES_URL: optional,
 
@@ -145,8 +154,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** How Vonage signs webhooks. Must match the account setting. md5hash is Vonage's default. */
       signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
     },
+    /** The company's name as homeowners see it. Null: messages say "your energy consultant". */
+    company: { name: e.COMPANY_NAME?.trim().replace(/^(["'])(.*)\1$/, "$2").trim() || null },
     outreach: {
       ttlDays: e.OUTREACH_TTL_DAYS,
+      /** The language the first message goes out in. The homeowner's own language takes over once they write. */
+      language: e.HOMEOWNER_LANGUAGE ?? "en",
+      tone: "friendly" as MessageTone,
+      /** One house rule for everything written to homeowners, for example "always say Sie". */
+      note: null as string | null,
+      channel: (e.HOMEOWNER_CHANNEL ?? "whatsapp_then_sms") as MessageChannel,
       /** How the homeowner can reach the company back: a phone number, an email address or both. Shown in every first message and on the homeowner page. */
       /** Quotes around the value are dropped: .env needs them for a value with spaces, and the deploy script passes them on. */
       contact: e.HOMEOWNER_CONTACT?.trim().replace(/^(["'])(.*)\1$/, "$2").trim() || null,
@@ -165,6 +182,34 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** Messages webhooks carry a JWT signed with the account's signature secret. Checked when the secret is set. */
       signatureSecret: e.VONAGE_SIGNATURE_SECRET,
     },
+    /** Pre-visit prep: how many questions at most, and how long they stay open when no visit date is given. */
+    previsit: { maxQuestions: 6, openDays: 14 },
+    photos: { strictness: "normal" as PhotoStrictness },
+    /** How many open items the guide shows at once. */
+    guide: { topN: 3 },
+    /** Must-haves an admin switched on or off for the leave-site gate. Empty: as the checklist says. */
+    leaveGate: { mustHaves: {} as MustHaveOverrides },
+    /**
+     * Rules of thumb behind the feasibility verdict (feasibility/verdict.ts). Provisional, to confirm with an
+     * expert, which is why an admin can change them in the app.
+     */
+    feasibility: {
+      /** kWp per m2 of usable roof. A 440 Wp module covers about 2 m2; edge distances and gaps take the rest. */
+      kwpPerM2Min: 0.16,
+      kwpPerM2Max: 0.21,
+      /** Things on the roof (dormer, chimney, skylight) lower the careful end of the estimate by this share. */
+      obstructionLossPct: 15,
+      /** Below this distance to the neighbour (m) a noise calculation is needed before a firm quote. */
+      neighbourBlockM: 3,
+      /** Below this width (cm) a standard indoor unit does not get through at all. */
+      passageBlockWidthCm: 60,
+      /** Below this height (cm) a tall tank has to be tilted or delivered in parts. */
+      passageMinHeightCm: 185,
+      /** Scaffolding needs about this much free width (cm). */
+      scaffoldingMinClearanceCm: 100,
+    },
+    /** USD. New Gemini calls are refused once today's spend, or one visit's spend, is above. Null: no limit. Needs prices. */
+    costLimits: { dailyUsd: (e.DAILY_COST_LIMIT_USD ?? null) as number | null, visitUsd: (e.VISIT_COST_LIMIT_USD ?? null) as number | null },
     gradium: {
       apiKey: e.GRADIUM_API_KEY,
       /** A voice from Gradium's library. The default is "Emma", the English voice used in Gradium's own examples. */
@@ -186,7 +231,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
        * Provisional thresholds, to confirm with a Reonic expert. A main fuse below 50 A flags the common 3 x 35 A
        * connection once a heat pump or wallbox is planned; a passage below 80 cm flags tight access.
        */
-      risk: { mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS as number | undefined, passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM as number | undefined },
+      risk: {
+        mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS as number | undefined,
+        passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM as number | undefined,
+        /** Below this distance to the neighbour (m) the outdoor unit's noise needs a closer look. */
+        neighbourDistanceM: 10 as number | undefined,
+      } as { mainFuseMinAmps: number | undefined; passageMinWidthCm: number | undefined; neighbourDistanceM?: number },
     },
     /**
      * The Cloud Tasks queue that carries full pipeline runs, so a run is a request of its own and is tried again

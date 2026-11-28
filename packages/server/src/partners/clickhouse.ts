@@ -108,6 +108,8 @@ export interface ClickHouseStore {
    * where rows are not only added. Safe to repeat.
    */
   deleteVisit(visitId: string): Promise<void>;
+  /** The newest rows of the settings table, newest first: who changed what. */
+  listSettingChanges(limit: number): Promise<SettingRow[]>;
 }
 
 /**
@@ -298,5 +300,6 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
       // The table name is one of the fixed names above, never user input. The visit id is bound.
       for (const table of VISIT_TABLES) await client.command({ query: `DELETE FROM ${table} WHERE visit_id = {visitId:String}`, query_params: { visitId } });
     },
+    listSettingChanges: async (limit) => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT {limit:UInt32}", { limit })).map(fromRow.setting),
   };
 }

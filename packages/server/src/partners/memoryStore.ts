@@ -110,5 +110,6 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
         (tables[table] as unknown[]).splice(0, Infinity, ...kept);
       }
     },
+    listSettingChanges: async (limit) => [...tables.settings].reverse().slice(0, limit),
   };
 }

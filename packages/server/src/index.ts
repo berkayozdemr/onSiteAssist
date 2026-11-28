@@ -28,7 +28,7 @@ import { pipelineRoutes } from "./pipeline/routes";
 import { createPrivacyRoutes } from "./privacy/erase";
 import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
-import { createSettingsRoutes } from "./settings";
+import { createSettings, createSettingsRoutes } from "./settings";
 import { createUserDirectory, createUserRoutes } from "./users";
 import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
@@ -41,6 +41,8 @@ const google = createGoogleIdentity();
 // With RUN_QUEUE set, full runs go through Cloud Tasks and survive a server copy that stops. See pipeline/queue.ts.
 partners.runQueue = createRunQueue(config, google) ?? undefined;
 const privacy = createPrivacyRoutes({ config, partners });
+// What an admin saved in the app is written over the config, now and every 30 seconds. See settings.ts.
+await createSettings({ config, partners }).start();
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
 const leave = createLeaveRoutes({ config, partners });
@@ -66,7 +68,7 @@ const auth = createAuth({
   secureCookie: config.isProduction,
 });
 const userRoutes = createUserRoutes({ users, identify: auth.identify });
-const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify });
+const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify, users });
 app.use("/api/*", auth.guard);
 // Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
@@ -75,6 +77,7 @@ app.post("/api/auth/sms/request", auth.requestCode);
 app.post("/api/auth/sms/check", auth.checkCode);
 app.get("/api/auth/session", auth.session);
 app.post("/api/auth/logout", auth.logout);
+app.get("/api/app-settings", settingsRoutes.client);
 app.onError(errorHandler);
 
 const todo = (owner: string): Handler => (c) =>

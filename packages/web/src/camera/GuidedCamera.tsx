@@ -1,3 +1,4 @@
+import { PHOTO_STRICTNESS, type PhotoStrictness } from "@onsite/shared";
 /**
  * The guided camera for one photo slot: outline overlay, on-phone brightness and blur checks, torch, Gemini
  * hints, shutter, upload. Owner: guided camera thread.
@@ -47,6 +48,8 @@ export type GuidedCameraProps = {
   problem?: string;
   shape: OverlayShape;
   thresholds?: Partial<CheckThresholds>;
+  /** The photo quality setting of the Admin page. Scales the thresholds that are not given. */
+  strictness?: PhotoStrictness;
   debug?: boolean;
   /** Takes the photo by itself once everything fits. The shutter still works. */
   autoCapture?: boolean;
@@ -90,15 +93,15 @@ function currentHint(local: LocalCheck | null, remote: Remote, torch: { supporte
   return { hint: null, ready: false };
 }
 
-export function GuidedCamera({ title, problem = "", shape, thresholds: overrides, debug = false, autoCapture = false, hintPolicy = DEFAULT_HINT_POLICY, requestHint, save, onClose }: GuidedCameraProps) {
+export function GuidedCamera({ title, problem = "", shape, thresholds: overrides, strictness = "normal", debug = false, autoCapture = false, hintPolicy = DEFAULT_HINT_POLICY, requestHint, save, onClose }: GuidedCameraProps) {
   const { minBrightness, minSharpness, maxMotion } = overrides ?? {};
   const thresholds = useMemo(() => {
     const given: Partial<CheckThresholds> = {};
     if (minBrightness !== undefined) given.minBrightness = minBrightness;
     if (minSharpness !== undefined) given.minSharpness = minSharpness;
     if (maxMotion !== undefined) given.maxMotion = maxMotion;
-    return thresholdsFor(shape, given);
-  }, [shape, minBrightness, minSharpness, maxMotion]);
+    return thresholdsFor(shape, given, PHOTO_STRICTNESS[strictness].factor);
+  }, [shape, minBrightness, minSharpness, maxMotion, strictness]);
   // The two senders are read through refs, so a parent that passes new functions on every render does not restart the camera loop.
   const requestHintRef = useRef(requestHint);
   requestHintRef.current = requestHint;

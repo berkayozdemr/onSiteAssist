@@ -150,7 +150,7 @@ export function Ops() {
 
           {unpriced.length > 0 && (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              No price is set for {unpriced.map((model) => model.model).join(" and ")}, so cost is not shown. Set the <code className="font-mono text-[13px]">GEMINI_PRICE_*</code> settings (see .env.example) and deploy.
+              No price is set for {unpriced.map((model) => model.model).join(" and ")}, so cost is not shown. Set the prices on the Admin page.
             </p>
           )}
 

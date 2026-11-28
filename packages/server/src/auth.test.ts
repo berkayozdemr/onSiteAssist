@@ -4,7 +4,7 @@ import { createAuth } from "./auth";
 import { configureLogging } from "./log";
 import { createMemoryStore } from "./partners/memoryStore";
 import { createVerifyClient, type VerifyClient } from "./partners/vonageVerify";
-import { createSettingsRoutes, homeownerContact } from "./settings";
+import { createSettings, createSettingsRoutes, homeownerContact } from "./settings";
 import { fakeFetch, jsonResponse, testConfig } from "./testing/fakes";
 import { createUserDirectory, createUserRoutes } from "./users";
 
@@ -230,7 +230,7 @@ function makeRolesApp(options: { accessCode?: string; adminCode?: string } = { a
   const auth = createAuth({ ...options, sms: { verify: fakeVerify().verify, secret: "vonage-secret" }, users, secureCookie: true, now: () => clock.now });
   const routes = createUserRoutes({ users, identify: auth.identify });
   const config = testConfig({ HOMEOWNER_CONTACT: "+49 30 1234567" });
-  const settings = createSettingsRoutes({ config, partners: { store }, identify: auth.identify });
+  const settings = createSettingsRoutes({ config, partners: { store }, identify: auth.identify, users });
   const app = new Hono();
   app.use("/api/*", auth.guard);
   for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
@@ -244,6 +244,7 @@ function makeRolesApp(options: { accessCode?: string; adminCode?: string } = { a
   app.get("/api/admin/users", routes.list);
   app.put("/api/admin/users", routes.save);
   app.delete("/api/admin/users/:phone", routes.remove);
+  app.get("/api/app-settings", settings.client);
   app.get("/api/admin/settings", settings.get);
   app.put("/api/admin/settings", settings.save);
   const signInBySms = async (phone: string) => {
@@ -358,21 +359,120 @@ describe("users and roles", () => {
 });
 
 describe("admin settings", () => {
+  type Reply = { values: Record<string, unknown>; defaults: Record<string, unknown>; changed: string[]; history: { key: string; label: string; value: string; by: string }[]; mustHaveOptions: { key: string; required: boolean }[] };
+
   it("uses the server's contact until an admin saves one, and leaves the line out when it is saved empty", async () => {
     const { signInBySms, as, store, config } = makeRolesApp();
     const deps = { config, partners: { store } };
     const admin = await signInBySms(ADMIN);
     expect(await homeownerContact(deps)).toBe("+49 30 1234567");
-    expect(await (await as(admin, "/api/admin/settings")).json()).toEqual({ homeownerContact: "+49 30 1234567", homeownerContactDefault: "+49 30 1234567" });
+    const first = (await (await as(admin, "/api/admin/settings")).json()) as Reply;
+    expect(first.values.homeownerContact).toBe("+49 30 1234567");
+    expect(first.changed).toEqual([]);
 
-    const saved = await as(admin, "/api/admin/settings", "PUT", { homeownerContact: " +49 152 0000001 or team@example.com " });
-    expect(await saved.json()).toEqual({ homeownerContact: "+49 152 0000001 or team@example.com", homeownerContactDefault: "+49 30 1234567" });
+    const saved = (await (await as(admin, "/api/admin/settings", "PUT", { values: { homeownerContact: " +49 152 0000001 or team@example.com " } })).json()) as Reply;
+    expect(saved.values.homeownerContact).toBe("+49 152 0000001 or team@example.com");
+    expect(saved.defaults.homeownerContact).toBe("+49 30 1234567");
+    expect(saved.changed).toEqual(["homeownerContact"]);
     expect(await homeownerContact(deps)).toBe("+49 152 0000001 or team@example.com");
 
-    expect((await as(admin, "/api/admin/settings", "PUT", { homeownerContact: "" })).status).toBe(200);
+    expect((await as(admin, "/api/admin/settings", "PUT", { values: { homeownerContact: "" } })).status).toBe(200);
     expect(await homeownerContact(deps)).toBeNull();
-    expect((await as(admin, "/api/admin/settings", "PUT", { homeownerContact: "two\nlines" })).status).toBe(400);
-    expect((await as(admin, "/api/admin/settings", "PUT", { homeownerContact: "x".repeat(201) })).status).toBe(400);
+    expect((await as(admin, "/api/admin/settings", "PUT", { values: { homeownerContact: "two\nlines" } })).status).toBe(400);
+    expect((await as(admin, "/api/admin/settings", "PUT", { values: { homeownerContact: "x".repeat(201) } })).status).toBe(400);
+
+    // Back to the server's own value.
+    const reset = (await (await as(admin, "/api/admin/settings", "PUT", { reset: ["homeownerContact"] })).json()) as Reply;
+    expect(reset.values.homeownerContact).toBe("+49 30 1234567");
+    expect(reset.changed).toEqual([]);
+  });
+
+  it("still reads a contact that was saved as plain text before the values were JSON", async () => {
+    const { signInBySms, as, store } = makeRolesApp();
+    await store.insert("settings", [{ key: "homeownerContact", value: "+49 30 7654321", updatedBy: null, updatedAt: new Date().toISOString() }]);
+    const reply = (await (await as(await signInBySms(ADMIN), "/api/admin/settings")).json()) as Reply;
+    expect(reply.values.homeownerContact).toBe("+49 30 7654321");
+  });
+
+  it("writes saved values over the config, says what is wrong by field, and saves nothing when one value is bad", async () => {
+    const { signInBySms, as, config, store } = makeRolesApp();
+    const admin = await signInBySms(ADMIN);
+
+    const bad = await as(admin, "/api/admin/settings", "PUT", { values: { companyName: "Sonnendach GmbH", linkDays: 0, pvKwpPerM2Min: 0.3, nonsense: 1 } });
+    expect(bad.status).toBe(400);
+    expect(Object.keys(((await bad.json()) as { fields: Record<string, string> }).fields).sort()).toEqual(["linkDays", "nonsense"]);
+    expect(config.company.name).toBeNull();
+    expect(store.tables.settings).toHaveLength(0);
+
+    // 0.3 alone is a valid number, but it is above the high end that is in use.
+    const crossed = await as(admin, "/api/admin/settings", "PUT", { values: { pvKwpPerM2Min: 0.3 } });
+    expect(((await crossed.json()) as { fields: Record<string, string> }).fields).toHaveProperty("pvKwpPerM2Max");
+    const halfPrice = await as(admin, "/api/admin/settings", "PUT", { values: { priceFastInput: 1 } });
+    expect(((await halfPrice.json()) as { fields: Record<string, string> }).fields).toHaveProperty("priceFastOutput");
+
+    const good = await as(admin, "/api/admin/settings", "PUT", {
+      values: { companyName: "Sonnendach GmbH", language: "de", tone: "formal", channel: "sms", linkDays: 5, prepMaxQuestions: 4, guideTopN: 5, photoStrictness: "strict", neighbourCheckM: 12, mainFuseMinAmps: 63, pvKwpPerM2Max: 0.25, dailyCostLimitUsd: 20, mustHaves: { "item-1": true, "item-2:part-1": false } },
+    });
+    expect(good.status).toBe(200);
+    expect(config.company.name).toBe("Sonnendach GmbH");
+    expect(config.outreach).toMatchObject({ language: "de", tone: "formal", channel: "sms", ttlDays: 5 });
+    expect(config.previsit.maxQuestions).toBe(4);
+    expect(config.guide.topN).toBe(5);
+    expect(config.photos.strictness).toBe("strict");
+    expect(config.pipeline.risk).toMatchObject({ neighbourDistanceM: 12, mainFuseMinAmps: 63 });
+    expect(config.feasibility.kwpPerM2Max).toBe(0.25);
+    expect(config.costLimits.dailyUsd).toBe(20);
+    expect(config.leaveGate.mustHaves).toEqual({ "item-1": true, "item-2:part-1": false });
+
+    // Saving the same values again adds no rows.
+    const rows = store.tables.settings.length;
+    await as(admin, "/api/admin/settings", "PUT", { values: { companyName: "Sonnendach GmbH", linkDays: 5 } });
+    expect(store.tables.settings).toHaveLength(rows);
+
+    // What the app itself reads, for every signed-in person.
+    expect(await (await as(await signInBySms(INSTALLER), "/api/app-settings")).json()).toEqual({ companyName: "Sonnendach GmbH", guideTopN: 5, photoStrictness: "strict", mustHaves: { "item-1": true, "item-2:part-1": false } });
+    expect((await as(await signInBySms(INSTALLER), "/api/admin/settings")).status).toBe(403);
+  });
+
+  it("records who changed what, newest first", async () => {
+    const { signInBySms, as, store } = makeRolesApp();
+    const admin = await signInBySms(ADMIN);
+    await as(admin, "/api/admin/settings", "PUT", { values: { companyName: "Sonnendach GmbH" } });
+    const reply = (await (await as(admin, "/api/admin/settings", "PUT", { values: { linkDays: 7 }, reset: ["companyName"] })).json()) as Reply;
+    expect(reply.history.map((change) => [change.label, change.value])).toEqual([["Link valid", "7"], ["Company name", "Default"], ["Company name", "Sonnendach GmbH"]]);
+    expect(reply.history.every((change) => change.by === `+${ADMIN.replace(/\D/g, "")}`)).toBe(true);
+    expect(store.tables.settings.every((row) => row.updatedBy === ADMIN.replace(/\D/g, ""))).toBe(true);
+    expect(reply.mustHaveOptions.length).toBeGreaterThan(10);
+  });
+
+  it("picks up a value another server copy saved, and keeps the last copy when the table cannot be read", async () => {
+    const { store, config } = makeRolesApp();
+    const settings = createSettings({ config, partners: { store } });
+    await store.insert("settings", [{ key: "guideTopN", value: "6", updatedBy: "491700000000", updatedAt: new Date().toISOString() }, { key: "linkDays", value: '"many"', updatedBy: null, updatedAt: new Date().toISOString() }]);
+    await settings.refresh();
+    expect(config.guide.topN).toBe(6);
+    // A stored value that is not valid is passed over.
+    expect(config.outreach.ttlDays).toBe(3);
+
+    store.listSettings = async () => Promise.reject(new Error("down"));
+    await settings.refresh();
+    expect(config.guide.topN).toBe(6);
+  });
+
+  it("tries a new model name before keeping it", async () => {
+    const config = testConfig({ GEMINI_API_KEY: "key" });
+    const store = createMemoryStore();
+    const asked: string[] = [];
+    const probe = async (model: string) => {
+      asked.push(model);
+      if (model === "gemini-nope") throw new Error("404");
+    };
+    const settings = createSettings({ config, partners: { store, gemini: { probe } as never } });
+    expect(await settings.save({ values: { modelFast: "gemini-nope" }, reset: [] }, null)).toEqual({ ok: false, fields: { modelFast: "This model did not answer" } });
+    expect(config.gemini.models.fast).not.toBe("gemini-nope");
+    expect(await settings.save({ values: { modelFast: "gemini-9-flash" }, reset: [] }, null)).toEqual({ ok: true, saved: ["modelFast"] });
+    expect(config.gemini.models.fast).toBe("gemini-9-flash");
+    expect(asked).toEqual(["gemini-nope", "gemini-9-flash"]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { useAppSettings } from "../lib/appSettings";
 /**
  * The consultant's guided camera for one photo slot. Reads the target from the address, sends hint frames
  * and the photo with the signed-in API, and goes back to the checklist when the photo is saved.
@@ -30,6 +31,7 @@ export function Camera() {
   const minBrightness = numberParam(params, "minBrightness");
   const minSharpness = numberParam(params, "minSharpness");
   const maxMotion = numberParam(params, "maxMotion");
+  const { photoStrictness: strictness } = useAppSettings();
   const thresholds = useMemo(() => ({ minBrightness, minSharpness, maxMotion }), [minBrightness, minSharpness, maxMotion]);
   const target = useMemo(() => ({ visitId, itemId, partId, title, description, problem }), [visitId, itemId, partId, title, description, problem]);
   const back = `/visits/${encodeURIComponent(visitId)}${params.get("back") === "leave" ? "/leave" : ""}`;
@@ -64,6 +66,7 @@ export function Camera() {
       problem={problem}
       shape={shape}
       thresholds={thresholds}
+      strictness={strictness}
       debug={params.get("debug") === "1"}
       autoCapture={params.get("auto") === "1"}
       requestHint={hint}

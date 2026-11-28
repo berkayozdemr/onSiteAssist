@@ -10,6 +10,7 @@ import type { Deps } from "./textFacts";
 export type PhotoVerdict = { usable: true } | { usable: false; problem: string; guidance: string };
 
 /** After this many photos that were not good enough, the next one is passed on to the consultant as it is. */
+/** As shipped. The number in use follows the photo quality setting (PHOTO_STRICTNESS in @onsite/shared). */
 export const MAX_PHOTO_ATTEMPTS = 3;
 
 const FALLBACK_GUIDANCE = "This photo does not quite show what we need yet. Please make sure the whole object is in the picture, with good light and no blur.";

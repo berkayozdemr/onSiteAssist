@@ -54,6 +54,20 @@ describe("leaveGaps", () => {
     expect(countMustHaves(small, null)).toBe(3);
   });
 
+  it("follows the must-haves an admin switched on or off", () => {
+    // The yes/no question and the required photo are taken off, the notes and the optional photo are put on.
+    const overrides = { q: false, "img:must": false, note: true, "img:nice": true };
+    expect(leaveGaps(small, null, overrides).map((gap) => gap.key)).toEqual(["boxes", "note", "img:nice"]);
+    expect(countMustHaves(small, null, overrides)).toBe(3);
+    // A checkbox item with no required box, made a must-have: any answer closes it.
+    const loose: Checklist = structuredClone(small);
+    const boxes = loose.blocks[0]!.segments[0]!.items[1]!;
+    if (boxes.type === "Checkbox") boxes.parts.forEach((part) => (part.required = false));
+    expect(leaveGaps(loose, null).map((gap) => gap.key)).toEqual(["q", "img:must"]);
+    expect(leaveGaps(loose, null, { boxes: true }).map((gap) => gap.key)).toEqual(["q", "boxes", "img:must"]);
+    expect(leaveGaps(small, null, { boxes: false }).map((gap) => gap.key)).toEqual(["q", "img:must"]);
+  });
+
   it("is empty once every must-have is filled", () => {
     const done = smallOutput({
       q: { ...base, type: "Radio", title: "Scaffold needed?", status: "filled", value: { partId: "no", text: "No" } },

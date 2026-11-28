@@ -6,6 +6,9 @@
  * check) and on the server (to refuse "done" while gaps are open).
  *
  * Signature items are left out: the app cannot take a signature, so they would block every visit.
+ *
+ * An admin can switch single must-haves on or off (Admin page, "Must-haves before leaving"). Those choices
+ * come in as `overrides` and win over what the checklist says.
  */
 import { z } from "zod";
 import type { Checklist } from "./checklist.types";
@@ -50,8 +53,9 @@ const ANSWER_REASON: Record<ItemStatus, string> = {
  * Every open must-have of a visit, in checklist order. With no output yet (nothing has run and nothing was
  * answered by hand) every required item and slot is a gap, because nothing says which ones are hidden.
  */
-export function leaveGaps(checklist: Checklist, output: Output | null): LeaveGap[] {
+export function leaveGaps(checklist: Checklist, output: Output | null, overrides: Record<string, boolean> = {}): LeaveGap[] {
   const gaps: LeaveGap[] = [];
+  const mustHave = (key: string, fallback: boolean) => overrides[key] ?? fallback;
   for (const block of checklist.blocks ?? []) {
     for (const segment of block.segments ?? []) {
       const where = block.name === segment.name ? block.name : `${block.name} · ${segment.name}`;
@@ -61,7 +65,7 @@ export function leaveGaps(checklist: Checklist, output: Output | null): LeaveGap
         if (item.type === "Image") {
           const parts = out?.type === "Image" ? out.parts : undefined;
           for (const part of item.parts) {
-            if (!part.required) continue;
+            if (!mustHave(`${item.id}:${part.id}`, part.required)) continue;
             const slot = parts?.[part.id];
             const status = slot?.status ?? "missing";
             if (status === "filled" || status === "hidden") continue;
@@ -89,7 +93,12 @@ export function leaveGaps(checklist: Checklist, output: Output | null): LeaveGap
         if (item.type === "Checkbox") {
           // Every required box is a task of its own: it must be ticked.
           const required = item.parts.filter((part) => part.required);
-          if (required.length === 0) continue;
+          if (!mustHave(item.id, required.length > 0)) continue;
+          // Made a must-have by an admin, with no box that has to be ticked: any answer will do.
+          if (required.length === 0) {
+            if (status !== "filled") gaps.push({ ...answer, status, reason: ANSWER_REASON[status] });
+            continue;
+          }
           const ticked = new Set(typed?.type === "Checkbox" ? (typed.value?.partIds ?? []) : []);
           const unticked = required.filter((part) => !ticked.has(part.id));
           if (status === "conflict" || status === "needs_human") gaps.push({ ...answer, status, reason: ANSWER_REASON[status] });
@@ -97,7 +106,7 @@ export function leaveGaps(checklist: Checklist, output: Output | null): LeaveGap
           continue;
         }
 
-        if (!item.required || status === "filled") continue;
+        if (!mustHave(item.id, item.required) || status === "filled") continue;
         gaps.push({ ...answer, status, reason: ANSWER_REASON[status] });
       }
     }
@@ -106,9 +115,9 @@ export function leaveGaps(checklist: Checklist, output: Output | null): LeaveGap
 }
 
 /** How many must-haves the checklist has in total, shown or not yet known. Used for "5 of 12 in". */
-export function countMustHaves(checklist: Checklist, output: Output | null): number {
+export function countMustHaves(checklist: Checklist, output: Output | null, overrides: Record<string, boolean> = {}): number {
   // Everything that would be a gap if nothing at all were filled, minus what is hidden.
-  const blank = leaveGaps(checklist, null);
+  const blank = leaveGaps(checklist, null, overrides);
   if (!output) return blank.length;
   return blank.filter((gap) => {
     const out = output.items[gap.itemId];

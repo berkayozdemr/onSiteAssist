@@ -1,3 +1,4 @@
+import { createBudget, type Budget } from "../budget";
 import { type Config } from "../config";
 import { logContext } from "../log";
 import { createClickHouseStore, type ClickHouseStore } from "./clickhouse";
@@ -20,13 +21,17 @@ export type Partners = {
   tavily: TavilyClient;
   /** Carries full pipeline runs when a Cloud Tasks queue is configured. Without it runs execute in this process. */
   runQueue?: RunQueue;
+  /** The cost limits. Absent in tests that do not need them. */
+  budget?: Budget;
 };
 
 export function createPartners(config: Config): Partners {
   const store = createClickHouseStore(config.clickhouse);
+  const budget = createBudget(config, store);
   return {
     store,
-    gemini: createGeminiClient(config.gemini, (usage) => store.insert("llm_calls", [{ ...usage, runId: logContext().runId ?? null }])),
+    budget,
+    gemini: createGeminiClient(config.gemini, (usage) => store.insert("llm_calls", [{ ...usage, runId: logContext().runId ?? null }]), { beforeCall: budget.check }),
     storage: createPhotoStorage(config.storage),
     gradium: createGradiumClient(config.gradium),
     vonage: createVonageClient(config.vonage),

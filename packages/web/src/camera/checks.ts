@@ -19,9 +19,12 @@ export type CheckThresholds = {
 export const DEFAULT_THRESHOLDS: CheckThresholds = { minBrightness: 50, minSharpness: 45, maxMotion: 9 };
 
 /** Plain surfaces have few edges even when in focus, so wide shots get a lower sharpness bar. */
-export function thresholdsFor(shape: OverlayShape, overrides: Partial<CheckThresholds> = {}): CheckThresholds {
+export function thresholdsFor(shape: OverlayShape, overrides: Partial<CheckThresholds> = {}, strictness = 1): CheckThresholds {
   const lowDetail = shape === "wall_area" || shape === "frame";
-  return { ...DEFAULT_THRESHOLDS, ...(lowDetail ? { minSharpness: 18 } : {}), ...overrides };
+  const base = { ...DEFAULT_THRESHOLDS, ...(lowDetail ? { minSharpness: 18 } : {}) };
+  // A stricter setting asks for more light and sharpness and allows less movement. See PHOTO_STRICTNESS in @onsite/shared.
+  const scaled = { minBrightness: base.minBrightness * strictness, minSharpness: base.minSharpness * strictness, maxMotion: base.maxMotion / strictness };
+  return { ...scaled, ...overrides };
 }
 
 export type FrameMeasure = { brightness: number; sharpness: number; signature: Float32Array };

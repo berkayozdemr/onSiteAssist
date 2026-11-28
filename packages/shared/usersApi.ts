@@ -32,16 +32,3 @@ export const SaveUserBodySchema = z.object({
   role: RoleSchema,
 });
 export type SaveUserBody = z.infer<typeof SaveUserBodySchema>;
-
-/** Reply of GET and PUT /api/admin/settings: what an admin can change in the app. */
-export const AdminSettingsSchema = z.object({
-  /** How the homeowner can reach the company back: a phone number, an email address or both. Empty leaves the line out. */
-  homeownerContact: z.string(),
-  /** The server's HOMEOWNER_CONTACT setting, which counts until an admin saves a value. */
-  homeownerContactDefault: z.string().nullable(),
-});
-export type AdminSettings = z.infer<typeof AdminSettingsSchema>;
-
-/** Body of PUT /api/admin/settings. */
-export const SaveSettingsBodySchema = z.object({ homeownerContact: z.string().trim().max(200).regex(/^[^\r\n]*$/) });
-export type SaveSettingsBody = z.infer<typeof SaveSettingsBodySchema>;

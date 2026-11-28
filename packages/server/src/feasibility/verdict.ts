@@ -15,7 +15,7 @@
  * An answer a person set by hand on the checklist beats the facts, as everywhere else.
  *
  * The numbers below are provisional rules of thumb, to confirm with a Reonic expert. The two shared with the
- * risk flags (main fuse, passage width) come from config.pipeline.risk.
+ * risk flags (main fuse, passage width) come from config.pipeline.risk, the others from config.feasibility. An admin can change all of them in the app.
  */
 import type {
   Answer,
@@ -36,23 +36,22 @@ import type {
 import type { Config } from "../config";
 import { currentFacts, isFromPoorPhoto, optionRange, sourceRank, toEvidence, unique } from "../pipeline/evidence";
 
-/** kWp per m2 of usable roof. A 440 Wp module covers about 2 m2; edge distances and gaps take the rest. */
-export const KWP_PER_M2 = { min: 0.16, max: 0.21 };
-/** Things on the roof (dormer, chimney, skylight) lower the careful end of the estimate by this share. */
-const OBSTRUCTION_LOSS = 0.15;
-/** Below this the outdoor unit's noise needs a closer look. The same limit as the risk flag. */
-const NEIGHBOUR_CHECK_M = 10;
-/** Below this a noise calculation is needed before a firm quote. */
-const NEIGHBOUR_BLOCK_M = 3;
-/** Below this width a standard indoor unit does not get through at all. */
-const PASSAGE_BLOCK_WIDTH_CM = 60;
-/** Below this height a tall tank has to be tilted or delivered in parts. */
-const PASSAGE_MIN_HEIGHT_CM = 185;
-/** Scaffolding needs about this much free width. */
-const SCAFFOLDING_MIN_CLEARANCE_CM = 100;
+/** The rules of thumb, used when the caller passes none. An admin can change them in the app (config.feasibility). */
+export const DEFAULT_FEASIBILITY_LIMITS: Config["feasibility"] = {
+  kwpPerM2Min: 0.16,
+  kwpPerM2Max: 0.21,
+  obstructionLossPct: 15,
+  neighbourBlockM: 3,
+  passageBlockWidthCm: 60,
+  passageMinHeightCm: 185,
+  scaffoldingMinClearanceCm: 100,
+};
+/** kWp per m2 of usable roof, as shipped. */
+export const KWP_PER_M2 = { min: DEFAULT_FEASIBILITY_LIMITS.kwpPerM2Min, max: DEFAULT_FEASIBILITY_LIMITS.kwpPerM2Max };
 /** Used when the risk thresholds are not configured. */
 const DEFAULT_MAIN_FUSE_MIN_AMPS = 50;
 const DEFAULT_PASSAGE_MIN_WIDTH_CM = 80;
+const DEFAULT_NEIGHBOUR_CHECK_M = 10;
 
 export type FeasibilityInput = {
   flat: FlatChecklist;
@@ -60,6 +59,8 @@ export type FeasibilityInput = {
   answers: Answer[];
   photos: PhotoRecord[];
   thresholds: Config["pipeline"]["risk"];
+  /** Leave out for the shipped rules of thumb. */
+  limits?: Config["feasibility"];
 };
 
 const list = (parts: string[]) => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
@@ -123,7 +124,7 @@ function reader(input: FeasibilityInput) {
     return { text, ...(itemId ? { itemId } : {}) };
   };
 
-  return { facts, best, lowest, strength, strongest, choice, humanChoice, slotPhotos, gap, thresholds: input.thresholds };
+  return { facts, best, lowest, strength, strongest, choice, humanChoice, slotPhotos, gap, thresholds: input.thresholds, limits: input.limits ?? DEFAULT_FEASIBILITY_LIMITS, neighbourCheckM: input.thresholds.neighbourDistanceM ?? DEFAULT_NEIGHBOUR_CHECK_M };
 }
 type Reader = ReturnType<typeof reader>;
 
@@ -283,12 +284,12 @@ function heatPump(read: Reader): FeasibilityTopic {
   const range = chosen ? optionRange(chosen.text) : null;
   if (measured && !chosen?.human) {
     const metres = `about ${trimNumber(measured.value)} m`;
-    if (measured.value < NEIGHBOUR_BLOCK_M) topic.point("blocker", `The outdoor unit stands only ${metres} from the neighbour: get a noise calculation, or pick another spot, before a firm quote.`, measured.facts);
-    else if (measured.value < NEIGHBOUR_CHECK_M) topic.point("caution", `The outdoor unit stands ${metres} from the neighbour: check the noise limits and plan a quiet unit.`, measured.facts);
+    if (measured.value < read.limits.neighbourBlockM) topic.point("blocker", `The outdoor unit stands only ${metres} from the neighbour: get a noise calculation, or pick another spot, before a firm quote.`, measured.facts);
+    else if (measured.value < read.neighbourCheckM) topic.point("caution", `The outdoor unit stands ${metres} from the neighbour: check the noise limits and plan a quiet unit.`, measured.facts);
     else topic.point("ok", `The outdoor unit stands ${metres} from the nearest neighbour: noise is not a concern.`, measured.facts);
     topic.input("distance to neighbours", read.strongest(measured.facts), { core: true });
   } else if (chosen && range) {
-    const close = range.max <= NEIGHBOUR_CHECK_M;
+    const close = range.max <= read.neighbourCheckM;
     topic.point(close ? "caution" : "ok", close ? `Distance to the neighbours is "${chosen.text}": check the noise limits and plan a quiet unit.` : `Distance to the neighbours is "${chosen.text}": noise is not a concern.`, chosen.evidence);
     topic.input("distance to neighbours", chosen.confidence, { core: true });
   } else {
@@ -316,11 +317,11 @@ function heatPump(read: Reader): FeasibilityTopic {
   const stairs = read.facts("steep_stairs", "yes");
   const widthLimit = read.thresholds.passageMinWidthCm ?? DEFAULT_PASSAGE_MIN_WIDTH_CM;
   if (width) {
-    if (width.value < PASSAGE_BLOCK_WIDTH_CM) topic.point("blocker", `The narrowest passage is ${width.value} cm: a standard indoor unit does not get through. Clear another way in or another room before a firm quote.`, width.facts);
+    if (width.value < read.limits.passageBlockWidthCm) topic.point("blocker", `The narrowest passage is ${width.value} cm: a standard indoor unit does not get through. Clear another way in or another room before a firm quote.`, width.facts);
     else if (width.value < widthLimit) topic.point("caution", `The narrowest passage is ${width.value} cm, below ${widthLimit} cm: pick an indoor unit that fits, or plan delivery in parts.`, width.facts);
     else topic.point("ok", `The way in is wide enough: ${width.value} cm at the narrowest point.`, width.facts);
   }
-  if (height && height.value < PASSAGE_MIN_HEIGHT_CM) topic.point("caution", `The lowest passage is ${height.value} cm: a tall tank has to be tilted or delivered in parts.`, height.facts);
+  if (height && height.value < read.limits.passageMinHeightCm) topic.point("caution", `The lowest passage is ${height.value} cm: a tall tank has to be tilted or delivered in parts.`, height.facts);
   else if (height) topic.point("ok", `Headroom on the way in is ${height.value} cm.`, height.facts);
   if (stairs.length > 0) topic.point("caution", "The way in has steep stairs: plan two people or a stair climber for the indoor unit.", stairs);
   topic.input("way in", width ? read.strongest(width.facts) : null, { core: true, gap: read.gap("Measure the narrowest and lowest passage on the way to the installation room.", /narrowest/i, "Freetext") });
@@ -381,8 +382,8 @@ function pv(read: Reader): FeasibilityTopic {
   let estimate: PvEstimate | undefined;
   if (area && Number(area.value) > 0) {
     const areaM2 = Number(area.value);
-    const minKwp = Math.floor(areaM2 * KWP_PER_M2.min * (obstructions.length > 0 ? 1 - OBSTRUCTION_LOSS : 1) * 2) / 2;
-    const maxKwp = Math.round(areaM2 * KWP_PER_M2.max * 2) / 2;
+    const minKwp = Math.floor(areaM2 * read.limits.kwpPerM2Min * (obstructions.length > 0 ? 1 - read.limits.obstructionLossPct / 100 : 1) * 2) / 2;
+    const maxKwp = Math.round(areaM2 * read.limits.kwpPerM2Max * 2) / 2;
     estimate = { minKwp, maxKwp, areaM2, ...(desiredKwp ? { desiredKwp } : {}) };
     const fits = `The roof fits about ${minKwp} to ${maxKwp} kWp on ${trimNumber(areaM2)} m² of usable area`;
     if (desiredKwp && desiredKwp > maxKwp) topic.point("caution", `${fits}: less than the ${desiredKwp} kWp the customer wishes.`, [area, desired!]);
@@ -434,7 +435,7 @@ function pv(read: Reader): FeasibilityTopic {
   const noScaffold = scaffoldByHand ? /^no$/i.test(scaffoldByHand.text) : scaffoldNo.length > 0;
   const scaffoldKnown = scaffoldByHand !== null || scaffoldNo.length + scaffoldYes.length > 0 || clearance !== null;
   if (noScaffold) topic.point("caution", "Scaffolding cannot be put up: plan a lift or another way onto the roof, and price it in.", scaffoldByHand ? scaffoldByHand.evidence : scaffoldNo);
-  else if (clearance && clearance.value < SCAFFOLDING_MIN_CLEARANCE_CM) topic.point("caution", `Only ${clearance.value} cm free for the scaffolding: check with the scaffolder.`, clearance.facts);
+  else if (clearance && clearance.value < read.limits.scaffoldingMinClearanceCm) topic.point("caution", `Only ${clearance.value} cm free for the scaffolding: check with the scaffolder.`, clearance.facts);
   else if (scaffoldKnown) topic.point("ok", `Scaffolding can be put up${clearance ? `, with ${clearance.value} cm free` : ""}.`, [...scaffoldYes, ...(clearance?.facts ?? [])]);
   topic.input("scaffolding", scaffoldKnown ? (scaffoldByHand ? 1 : read.strongest([...scaffoldNo, ...scaffoldYes, ...(clearance?.facts ?? [])])) : null, {
     gap: read.gap("Check that scaffolding can be put up.", /scaffolding be put up/i, "Radio"),
