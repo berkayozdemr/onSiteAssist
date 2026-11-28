@@ -18,6 +18,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TARGET="${1:-production}"
+# A "#" here is a pasted comment that the shell did not strip (zsh does not, by default).
+case "$TARGET" in "#"*) TARGET="production" ;; esac
 SETTINGS_ONLY=""
 [ "${2:-}" = "--settings-only" ] && SETTINGS_ONLY=1
 case "$TARGET" in

@@ -42,7 +42,7 @@ Run these once, in this order, from the repo root with `gcloud` logged in as an 
 | 5 | `./scripts/setup-budget.sh 150` | A budget of 150 a month with email alerts at 50 %, 90 %, 100 % and on forecast | Nothing |
 | 6 | `./scripts/setup-backups.sh` | The backup bucket and account for the nightly ClickHouse backup | Cents (storage) |
 
-Step 3 needs the version with the run queue to be live first, so merge and deploy before it. Until step 1 has run, the deploy workflow only runs the checks. Until step 2 has run, it skips staging with a note and deploys production.
+Run step 1 once more after step 2: it can only let GitHub deploy to staging once the staging service exists. Step 3 needs the version with the run queue to be live first, so merge and deploy before it. Until step 1 has run, the deploy workflow only runs the checks. Until step 2 has run, it skips staging with a note and deploys production.
 
 ## Staging
 

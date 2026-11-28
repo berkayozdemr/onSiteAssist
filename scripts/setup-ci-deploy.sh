@@ -47,12 +47,19 @@ gcloud artifacts repositories set-cleanup-policies "$IMAGES" --project "$PROJECT
 gcloud iam service-accounts describe "$DEPLOYER_EMAIL" --project "$PROJECT" >/dev/null 2>&1 \
   || gcloud iam service-accounts create "$DEPLOYER" --project "$PROJECT" --display-name "GitHub Actions deploy" >/dev/null
 # Deploy new revisions and move traffic. Not: change who may call the service, or read keys.
-gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$DEPLOYER_EMAIL" --role roles/run.developer --condition None >/dev/null
+# The permission is given on each service, not on the whole project: that is tighter, and it also works for an
+# account that may not change the project's own access list (a sponsored or lab project).
 gcloud artifacts repositories add-iam-policy-binding "$IMAGES" --project "$PROJECT" --location "$REGION" --member "serviceAccount:$DEPLOYER_EMAIL" --role roles/artifactregistry.writer >/dev/null
-# A deploy names the account the service runs as, which needs permission to "act as" it.
 for target in "$BASE_SERVICE" "$BASE_SERVICE-staging"; do
   SERVICE="$target"
+  if ! gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" >/dev/null 2>&1; then
+    echo "Note: $SERVICE does not exist yet. Run this script again after its first deploy, so GitHub may deploy to it."
+    continue
+  fi
+  gcloud run services add-iam-policy-binding "$SERVICE" --project "$PROJECT" --region "$REGION" --member "serviceAccount:$DEPLOYER_EMAIL" --role roles/run.developer >/dev/null
+  # A deploy names the account the service runs as, which needs permission to "act as" it.
   gcloud iam service-accounts add-iam-policy-binding "$(runtime_account)" --project "$PROJECT" --member "serviceAccount:$DEPLOYER_EMAIL" --role roles/iam.serviceAccountUser >/dev/null
+  echo "GitHub may deploy to $SERVICE"
 done
 
 # --- 3. Trust between GitHub and the deploy account, for this repository's main branch only
