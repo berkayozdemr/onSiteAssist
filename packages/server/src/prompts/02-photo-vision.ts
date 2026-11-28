@@ -50,7 +50,7 @@ const CATEGORY_GUIDE: Record<z.infer<typeof PhotoCategorySchema>, string> = {
   roof_tile: "a close-up of the roof covering where single tiles or sheets can be identified",
   house_exterior: "the house as a whole from outside, where the building rather than one roof side is the subject",
   scaffolding_area: "the ground strip along a house wall where scaffolding would stand",
-  heating_system: "the current heating system: boiler, burner, wall-mounted heater, with or without its room",
+  heating_system: "the current heating system: boiler, burner, wall-mounted heater, night storage heater, or the outdoor unit of a heat pump that is already installed, with or without its room",
   heating_nameplate: "a close-up of the nameplate or type label of a heating system",
   hot_water_tank: "a hot water storage tank or a water heater as the main subject",
   solar_thermal: "solar thermal collectors (smooth dark glass panels with pipes), usually on a roof",
@@ -58,11 +58,11 @@ const CATEGORY_GUIDE: Record<z.infer<typeof PhotoCategorySchema>, string> = {
   inverter: "a PV inverter or battery storage",
   wallbox: "an EV charging wallbox",
   hp_indoor_location: "an indoor room or free floor area where a heat pump indoor unit could stand, when no heating system is the main subject",
-  hp_outdoor_location: "an outdoor spot next to the house where a heat pump outdoor unit could stand",
+  hp_outdoor_location: "an outdoor spot next to the house where a heat pump outdoor unit could stand: free ground, often marked. Not a unit that is already installed",
   wall_penetration_inside: "an inside wall with a marked or existing hole for pipes going outside",
   wall_penetration_outside: "an outside wall with a marked or existing hole for pipes going inside",
   passage: "a doorway, stairs, corridor or narrow path on the way to the installation room",
-  document: "a paper document, form or screen",
+  document: "a paper document or form, or a photo of a screen, a monitor or a printed picture, whatever that screen or picture shows",
   other: "anything else",
 };
 
@@ -90,6 +90,10 @@ export const photoVisionSystem = [
   "facts: small claims this photo proves, using only the keys below. Emit a fact only when the photo clearly shows it. A fact you are unsure about is worse than no fact.",
   "Value format: yes or no for yes/no keys, exactly one of the listed values for choices, plain digits without a unit for numbers, short English text otherwise.",
   "Use each key at most once, except roof_obstruction and the keys ending in _note.",
+  "A part of the photo you cannot make out proves nothing. When the subject is a dark shape, blurred or mostly covered, emit no facts about its material, age, condition, cover or free space, and do not describe such details in the caption. Say what is wrong in the quality note instead.",
+  "A photo of a screen or of a printed picture proves nothing about the house: emit no facts from it.",
+  "Absence is hard to prove with one photo. Say no (no existing PV, no solar thermal, no wallbox, no tank) only when the photo shows the whole place where the thing would be and it is clearly not there. One roof side without modules does not prove the house has no PV, and a boiler close-up does not prove there is no tank: emit nothing then.",
+  "main_fuse_rating_a comes only from the main fuses themselves or their label, in the service connection box or at the main switch of the meter cabinet. The current printed on a meter (for example 5(60) A or 10(100) A) and the rating of a single circuit breaker are not the main fuse.",
   "",
   factVocabularyForPrompt(PHOTO_FACT_GROUPS)
     .split("\n")

@@ -21,6 +21,8 @@ export const slotMatchingSystem = [
   "- Roof photos: a whole roof side goes to roof surfaces. Use the slot for surfaces not to cover only when the caption gives a reason against modules there (solar thermal collectors, heavy shading, many dormers or skylights, a covering that must not be drilled). A close-up of tiles goes to the roof tile slot.",
   "- A photo of a whole house from outside goes to roof surfaces when a roof side is clearly visible. When it mainly shows a wall and the ground along it, it goes to the scaffolding area.",
   "- Devices no slot asks for (a wallbox, an inverter, a water heater at a sink) get an empty slot list.",
+  "- A photo of a screen, a monitor or a printed picture (category document) is not a photo of the thing it shows. It gets an empty slot list, unless a slot asks for a document.",
+  "- The outdoor unit of a heat pump that is already installed is the current heating system. A free or marked spot where a new unit will stand is the outdoor location.",
   "",
   "Reply with one entry per photo, in the order given. reason: a few words on why the photo fits its slots, or why it fits none.",
 ].join("\n");
