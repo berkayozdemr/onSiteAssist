@@ -175,6 +175,9 @@ ORDER BY (visit_id, request_id, updated_at);
 -- (OutreachChat). The server also adds these two columns itself when it starts.
 ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS channel Nullable(String);
 ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String);
+-- Pre-visit prep: the place of a request in the questions asked before the visit, as JSON (OutreachPrep).
+-- Added by the server itself as well.
+ALTER TABLE site_visit_copilot.outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String);
 
 -- One row per Gemini call: tokens and cost per visit and per step.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.llm_calls

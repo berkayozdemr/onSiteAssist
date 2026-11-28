@@ -40,6 +40,8 @@ export function homeownerChatPrompt(input: {
   options: string[];
   openUntil: string;
   lastPhotoProblem?: string | null;
+  /** True when the request is one of the questions asked before the visit (the pre-visit prep). */
+  prep?: boolean;
   message: string;
 }): string {
   return [
@@ -53,6 +55,7 @@ export function homeownerChatPrompt(input: {
     input.kind === "photo" ? "The homeowner can take the photo with a guided camera behind a link, or send it in this chat." : "",
     input.lastPhotoProblem ? `The last photo they sent was not usable: ${input.lastPhotoProblem}` : "",
     `The request stays open until: ${input.openUntil}`,
+    input.prep ? "This is one of a few questions asked before the site visit, not after it. The homeowner may skip it: wanting to skip, or not knowing, is cannot. The next question follows by itself." : "",
     "",
     "The homeowner's message:",
     `"""${input.message}"""`,

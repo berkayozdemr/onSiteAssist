@@ -88,6 +88,7 @@ app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 
 // --- homeowner loop
 app.post("/api/visits/:id/outreach", partnerRoutes.outreach);
+app.post("/api/visits/:id/previsit", partnerRoutes.previsit);
 app.get("/api/h/:token", partnerRoutes.homeownerView);
 app.post("/api/h/:token/photo", partnerRoutes.homeownerPhoto);
 app.post("/api/h/:token/answer", partnerRoutes.homeownerAnswer);

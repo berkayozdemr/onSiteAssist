@@ -13,6 +13,7 @@ import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
 import { STATUS, StatusBadge, StatusBar } from "../components/StatusBadge";
 import { Thumb } from "../components/Thumb";
+import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
@@ -261,6 +262,7 @@ export function Checklist() {
             {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
+        <PrevisitCard visit={visit} onChanged={() => void reload()} />
         <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}

@@ -128,6 +128,7 @@ export const toRow: { [T in keyof Tables]: (value: Tables[T]) => Row } = {
     vonage_message_id: o.vonageMessageId ?? null,
     channel: o.channel ?? null,
     chat_json: o.chat ? JSON.stringify(o.chat) : null,
+    prep_json: o.prep ? JSON.stringify(o.prep) : null,
     created_at: o.createdAt,
     expires_at: o.expiresAt,
     // Written by us, not by the column default, so two status changes in a row keep their order.
@@ -237,6 +238,7 @@ export const fromRow = {
       // Both columns are newer than the table. Without them a request reads as an SMS request with no chat.
       channel: strOrNull(r.channel),
       chat: json(r.chat_json),
+      prep: json(r.prep_json),
     }),
   webLookup: (r: Row): WebLookupRow & { at: string } => ({
     cacheKey: str(r.cache_key),

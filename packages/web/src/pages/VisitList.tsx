@@ -1,7 +1,7 @@
 import type { VisitSummary } from "@onsite/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createVisit, listVisits } from "../api";
+import { createVisit, listVisits, startPrevisit } from "../api";
 import { Icon, Spinner } from "../components/Icon";
 import { STATUS, StatusBar } from "../components/StatusBadge";
 import { ATTENTION } from "../lib/checklist";
@@ -74,6 +74,8 @@ export function VisitList() {
   const [busy, setBusy] = useState<"new" | "sample" | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [prepare, setPrepare] = useState(false);
+  const [visitDate, setVisitDate] = useState("");
 
   const load = () =>
     listVisits()
@@ -95,10 +97,12 @@ export function VisitList() {
     return () => window.clearInterval(timer);
   }, [anyRunning]);
 
-  const create = async (body: Parameters<typeof createVisit>[0], kind: "new" | "sample") => {
+  const create = async (body: Parameters<typeof createVisit>[0], kind: "new" | "sample", previsit?: { visitDate?: string }) => {
     setBusy(kind);
     try {
       const visit = await createVisit(body);
+      // If the questions cannot be sent now, the visit page offers it again.
+      if (previsit) await startPrevisit(visit.visitId, previsit).catch(() => undefined);
       navigate(`/visits/${visit.visitId}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The visit could not be created.");
@@ -108,7 +112,7 @@ export function VisitList() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void create({ name: name.trim() || undefined, homeownerPhone: phone.trim() || undefined }, "new");
+    void create({ name: name.trim() || undefined, homeownerPhone: phone.trim() || undefined }, "new", phone.trim() && prepare ? { visitDate: visitDate || undefined } : undefined);
   };
 
   const hasSample = visits?.some((visit) => visit.isSample) ?? false;
@@ -154,6 +158,29 @@ export function VisitList() {
             placeholder="+49 151 23456789"
             className="mt-1.5 block w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
           />
+          {phone.trim() && (
+            <div className="mt-3 rounded-xl bg-zinc-50 p-3">
+              <label className="flex items-start gap-2.5 text-sm text-ink">
+                <input type="checkbox" checked={prepare} onChange={(event) => setPrepare(event.target.checked)} className="mt-0.5 size-4 accent-ink" />
+                <span>
+                  <span className="font-semibold">Ask the homeowner to prepare the visit</span>
+                  <span className="block text-zinc-600">The assistant asks on WhatsApp for meter and heating photos and a few facts, and fills the checklist with the answers before you arrive.</span>
+                </span>
+              </label>
+              {prepare && (
+                <label className="mt-2.5 block pl-6.5 text-sm font-medium text-ink">
+                  Day of the visit <span className="font-normal text-zinc-500">(optional)</span>
+                  <input
+                    type="date"
+                    value={visitDate}
+                    min={new Date().toISOString().slice(0, 10)}
+                    onChange={(event) => setVisitDate(event.target.value)}
+                    className="mt-1 block rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
+                  />
+                </label>
+              )}
+            </div>
+          )}
           <div className="mt-3 flex gap-2">
             <button type="submit" disabled={busy !== null} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-soft disabled:opacity-60">
               {busy === "new" && <Spinner />} Create visit

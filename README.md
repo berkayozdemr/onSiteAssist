@@ -45,7 +45,8 @@ packages/
     src/prompts/           one file per Gemini prompt
     src/partners/          gemini, clickhouse, storage, gradium, vonage, tavily
     src/camera/hint.ts     live camera hint
-    src/outreach/          homeowner loop: WhatsApp chatbot with SMS fallback, replies turned into facts
+    src/outreach/          homeowner loop: WhatsApp chatbot with SMS fallback, replies turned into facts,
+                           and the pre-visit prep (previsit.ts): the bot asks before the visit
     src/voice/             consultant voice notes and spoken camera hints
     src/weblookup/         guidance link per risk rule, nameplate lookup
     src/partnerRoutes.ts   route handlers of the partners module

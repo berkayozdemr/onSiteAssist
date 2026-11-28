@@ -117,7 +117,7 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
 
 /** Exported for tests, which pass a fake client. */
 /** Columns added after the tables were first created. The same statements are in db/schema.sql. */
-const NEWER_COLUMNS = ["ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)", "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)"];
+const NEWER_COLUMNS = ["ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)", "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)", "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)"];
 
 export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert" | "query"> & Partial<Pick<ClickHouseClient, "command">>): ClickHouseStore {
   const query = async <R>(sql: string, params?: Record<string, unknown>): Promise<R[]> => {
