@@ -30,7 +30,7 @@ import { GradiumError, speechInputType } from "../partners/gradium";
 import type { InboundWhatsApp } from "../partners/vonageMessages";
 import { homeownerChatPrompt, HomeownerChatReplySchema, homeownerChatSystem, type HomeownerChatIntent } from "../prompts/homeowner-chat";
 import type { ItemTarget } from "./checklistLookup";
-import { judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
+import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
 import type { Deps } from "./textFacts";
 
 /** The most messages the bot sends for one request after the first. Then it stays quiet and the link still works. */
@@ -250,8 +250,10 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
     );
     return done("answer_recorded");
   }
+  const contact = deps.config.outreach.contact;
+  const withContact = (message: string) => (contact ? `${message}\n\n${contactLine(contact)}` : message);
   if (intent === "stop") {
-    await say(reply);
+    await say(withContact(reply));
     const [latest] = await store.findOutreach({ requestId: request.requestId });
     await store.insert("outreach", [{ ...(latest ?? request), status: "expired" }]);
     return done("stop");
@@ -259,7 +261,7 @@ export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp
   if (intent === "cannot") {
     // The consultant should see this. It is kept as the homeowner's words; a photo request stays open.
     await recordReply(deps, request, text, "WhatsApp");
-    await say(reply);
+    await say(withContact(reply));
     return done("cannot");
   }
   // help, later, off_topic: answer, and for a photo offer the camera again.
