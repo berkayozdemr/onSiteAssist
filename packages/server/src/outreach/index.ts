@@ -9,7 +9,8 @@
  *   receivePhoto      a photo from the upload page: stored like any photo, then the fix loop for that slot.
  *   receiveText       a written answer from the page: same path as an SMS reply.
  *   handleInboundSms  an SMS reply: matched to the sender's latest open request, stored as a transcript
- *                     segment with origin "sms", turned into facts (see textFacts.ts).
+ *                     segment with origin "sms", turned into facts (see textFacts.ts), and written as the
+ *                     answer of the item it was asked about (see voice/spokenAnswer.ts).
  *   handleSmsStatus   Vonage's delivery receipt: sent becomes delivered or failed.
  *
  * Every status change is a new row in the outreach table. Nothing is kept in server memory, so the webhooks
@@ -21,6 +22,7 @@ import { HttpError } from "../errors";
 import { normalizePhone, VonageError, type InboundSms, type SmsStatus } from "../partners/vonage";
 import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
+import { isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
 
 const OPEN_STATUSES: OutreachRequest["status"][] = ["sent", "delivered"];
@@ -201,25 +203,56 @@ export async function receivePhoto(deps: Deps, token: string, file: { mimeType: 
   return photo;
 }
 
-async function recordReply(deps: Deps, request: OutreachRequest, text: string) {
+async function recordReply(deps: Deps, request: OutreachRequest, text: string, channel: "SMS" | "the upload page") {
   const visit = await deps.partners.store.getVisit(request.visitId);
   const target = visit ? findItem(visit.checklistJson, request.itemId, request.partId) : null;
-  const evidence = await recordTextEvidence(deps, {
-    visitId: request.visitId,
-    text,
-    origin: "sms",
-    context: { question: request.message, itemTitle: target?.title, itemDescription: target?.description, options: target?.options },
-  });
+  // A photo request is not answered by words. Any other request is about one item, so the reply is both
+  // evidence (a segment and facts) and, when it clearly answers the question, that item's answer. Facts alone
+  // cannot fill every item, because many items have no fact key of their own.
+  const item = request.partId ? undefined : target?.item;
+  const [evidence, edit] = await Promise.all([
+    recordTextEvidence(deps, {
+      visitId: request.visitId,
+      text,
+      origin: "sms",
+      context: { question: request.message, itemTitle: target?.title, itemDescription: target?.description, options: target?.options },
+      startRun: false,
+    }),
+    isSpeakable(item) ? resolveSpokenAnswer(deps, { visitId: request.visitId, item, heard: text, by: "homeowner" }) : null,
+  ]);
+
+  // The consultant asked the homeowner on purpose, so the reply is stored like a tapped answer. It says who
+  // gave it, and it never replaces an answer the consultant set in the meantime.
+  const answer =
+    edit && isSpeakable(item)
+      ? await writeSpokenAnswer(deps, {
+          visitId: request.visitId,
+          item,
+          edit,
+          note: `Answered by the homeowner by ${channel}: "${text}"`,
+          factIds: evidence.facts.map((fact) => fact.factId),
+          keepHuman: true,
+        })
+      : null;
+
   // A photo request stays open after a text reply ("I'll do it tonight"), so the link keeps working.
   if (!request.partId) await markAnswered(deps, request);
-  return evidence;
+
+  // The run starts only now, so it sees the answer and never fills over it.
+  const runStarted = startPartialRun(
+    deps,
+    evidence.facts.length > 0 || !answer
+      ? { scope: "partial", visitId: request.visitId, trigger: { type: "new_text", segmentIndexes: [evidence.segmentIndex] } }
+      : { scope: "partial", visitId: request.visitId, trigger: { type: "human_edit", itemId: answer.itemId } },
+  );
+  return { ...evidence, runStarted };
 }
 
 /** A written answer typed into the upload page. Treated exactly like an SMS reply. */
 export async function receiveText(deps: Deps, token: string, text: string) {
   const { request } = await openRequest(deps, token);
   if (!text.trim()) throw new HttpError(400, "The answer is empty.");
-  return recordReply(deps, request, text.slice(0, 2000));
+  return recordReply(deps, request, text.slice(0, 2000), "the upload page");
 }
 
 /** Matches an SMS reply to the latest open request of that phone number and stores it as a transcript segment. */
@@ -231,7 +264,7 @@ export async function handleInboundSms(deps: Deps, sms: InboundSms): Promise<{ m
     console.warn(`Inbound SMS ${sms.messageId} matches no open homeowner request and was not stored.`);
     return { matched: false };
   }
-  await recordReply(deps, request, sms.text.slice(0, 2000));
+  await recordReply(deps, request, sms.text.slice(0, 2000), "SMS");
   return { matched: true };
 }
 

@@ -334,8 +334,14 @@ export function Checklist() {
                         onOpenSlotPhoto={(itemId, partId, photoId) => setOpenPhoto({ photoId, slot: { itemId, partId } })}
                         onFix={(title, targets) => setDrawer({ kind: "fix", title, targets })}
                         onAsk={(target) => setDrawer({ kind: "ask", target })}
-                        onVoiceNote={(heard) => {
-                          setToast(heard ? `Heard: “${heard}”` : "Nothing was heard. Try again a little closer to the phone.");
+                        onVoiceNote={(heard, answer) => {
+                          setToast(
+                            !heard
+                              ? "Nothing was heard. Try again a little closer to the phone."
+                              : answer
+                                ? `Heard: “${heard}”. Set to: ${answer}`
+                                : `Heard: “${heard}”. That did not clearly answer this item, so please choose it by hand.`,
+                          );
                           setQuietRun(false);
                           void reload();
                           window.setTimeout(() => void reload(), 1500);

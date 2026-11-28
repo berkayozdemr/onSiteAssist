@@ -27,6 +27,11 @@ export type TextEvidenceInput = {
   text: string;
   origin: "sms" | "voice_note";
   context?: TextFactsContext;
+  /**
+   * False stores the segment and the facts but leaves starting the fix run to the caller, who then calls
+   * startPartialRun itself. Used when the caller first writes an answer the run has to see.
+   */
+  startRun?: boolean;
 };
 
 export type TextEvidence = { segmentIndex: number; facts: Fact[]; runStarted: boolean };
@@ -99,7 +104,8 @@ export async function recordTextEvidence(deps: Deps, input: TextEvidenceInput): 
     console.warn(`No facts taken from the ${input.origin} text of visit ${input.visitId}: ${error instanceof Error ? error.message : error}`);
   }
 
-  return { segmentIndex, facts, runStarted: startPartialRun(deps, { scope: "partial", visitId: input.visitId, trigger: { type: "new_text", segmentIndexes: [segmentIndex] } }) };
+  const runStarted = input.startRun !== false && startPartialRun(deps, { scope: "partial", visitId: input.visitId, trigger: { type: "new_text", segmentIndexes: [segmentIndex] } });
+  return { segmentIndex, facts, runStarted };
 }
 
 /** Starts the fix loop. A run that cannot start (not built yet, or one is already going) must not lose the evidence. */
