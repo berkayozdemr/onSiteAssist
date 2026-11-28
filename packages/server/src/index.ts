@@ -13,10 +13,12 @@ import { cameraHintRoute, slotPhotoRoute } from "./camera/routes";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
+import { pipelineRoutes } from "./pipeline/routes";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
 const partners = createPartners(config);
+const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
 
 export const app = new Hono();
@@ -31,8 +33,8 @@ app.onError((error, c) => {
 const todo = (owner: string): Handler => (c) =>
   c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
 
-// --- health. Cloud Run and the deploy check call this.
-app.get("/healthz", (c) => c.text("ok"));
+// --- health. The deploy check calls /api/health. Not /healthz: Cloud Run reserves that path and answers 404 itself.
+app.get("/health", (c) => c.text("ok"));
 app.get("/api/health", async (c) =>
   c.json({ ok: true, partners: configuredPartners(config), clickhouseReachable: await partners.store.ping().catch(() => false) }),
 );
@@ -47,9 +49,10 @@ app.post("/api/visits/:id/voice-notes", todo("partners"));
 app.get("/api/photos/:photoId", visits.servePhoto);
 
 // --- pipeline
+// The run goes through visits.run, which calls the pipeline's startRun and adds the sample visit's stand-in run.
 app.post("/api/visits/:id/run", visits.run);
 app.get("/api/visits/:id/events", visits.events);
-app.get("/api/visits/:id/export", todo("fill, cross-check, flags"));
+app.get("/api/visits/:id/export", pipeline.exportOutput);
 
 // --- fixing
 app.patch("/api/visits/:id/items/:itemId", visits.editItem);

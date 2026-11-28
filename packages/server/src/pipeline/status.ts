@@ -10,7 +10,6 @@
  * A human answer always wins: its status is filled and a re-run does not overwrite it.
  */
 import type { AnswerableItemType, AnswerSource, ItemStatus } from "@onsite/shared";
-import { NotImplementedError } from "../errors";
 
 export type StatusInput = {
   type: AnswerableItemType;
@@ -18,6 +17,7 @@ export type StatusInput = {
   source: AnswerSource;
   hasValue: boolean;
   confidence: number;
+  /** Facts behind the value. For a photo slot: the number of photos in it. */
   evidenceCount: number;
   /** Sources disagree, as found by step 6. */
   sourcesDisagree: boolean;
@@ -25,6 +25,17 @@ export type StatusInput = {
   onlyPhotoIsPoor: boolean;
 };
 
-export function decideStatus(_input: StatusInput, _confidenceThreshold: number): ItemStatus {
-  throw new NotImplementedError("pipeline/status.decideStatus");
+/** The rules are checked from top to bottom and the first one that applies wins. */
+export function decideStatus(input: StatusInput, confidenceThreshold: number): ItemStatus {
+  if (input.hidden) return "hidden";
+  // Only a person can sign, whatever else is known.
+  if (input.type === "Signature") return "needs_human";
+  if (!input.hasValue) return "missing";
+  // A person chose this value, so there is nothing left to doubt.
+  if (input.source === "human") return "filled";
+  if (input.sourcesDisagree) return "conflict";
+  if (input.onlyPhotoIsPoor) return "needs_human";
+  if (input.evidenceCount === 0) return "needs_human";
+  if (input.confidence < confidenceThreshold) return "needs_human";
+  return "filled";
 }
