@@ -110,6 +110,9 @@ export function answerText(answer: Answer): string {
   return "";
 }
 
+/** How the note of an answer the homeowner gave starts. recordReply in outreach/index.ts writes it. */
+export const HOMEOWNER_NOTE = "Answered by the homeowner";
+
 /**
  * Stores the edit as the item's next answer version. The note says who gave it and in which words, and the
  * facts taken from the same words are its evidence. Returns null, and writes nothing, when `keepHuman` is set
@@ -121,7 +124,9 @@ export async function writeSpokenAnswer(
 ): Promise<Answer | null> {
   const { store } = deps.partners;
   const previous = (await store.latestAnswers(input.visitId)).find((answer) => answerKey(answer) === input.item.id);
-  if (input.keepHuman && previous?.source === "human" && previous.status === "filled") return null;
+  // An answer the homeowner gave earlier is theirs to correct. One the consultant set in the app is not.
+  const byHomeowner = previous?.note?.startsWith(HOMEOWNER_NOTE) ?? false;
+  if (input.keepHuman && previous?.source === "human" && previous.status === "filled" && !byHomeowner) return null;
   const answer = applyHumanEdit({ visitId: input.visitId, item: input.item, edit: input.edit, previous });
   answer.note = input.note;
   answer.evidenceFactIds = [...new Set([...answer.evidenceFactIds, ...input.factIds])];

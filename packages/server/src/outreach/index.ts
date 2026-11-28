@@ -23,8 +23,9 @@
  * Every status change is a new row in the outreach table. Nothing is kept in server memory, so the webhooks
  * work on any server copy.
  */
+import { inLanguage } from "./language";
 import { createHash, randomBytes } from "node:crypto";
-import { newId, type CameraHint, type HomeownerRequestView, type OutreachRequest, type PhotoRecord } from "@onsite/shared";
+import { answerKey, newId, type CameraHint, type HomeownerRequestView, type OutreachRequest, type PhotoRecord } from "@onsite/shared";
 import { cameraHint } from "../camera/hint";
 import { HttpError } from "../errors";
 import { log } from "../log";
@@ -165,8 +166,9 @@ const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$
  * WhatsApp is tried first. When it is not set up, or Vonage does not take the message, the same text goes out
  * by SMS. A WhatsApp message that Vonage takes but cannot deliver is caught later by handleWhatsAppStatus.
  * `lead` is put in front of what goes out and is not stored: the pre-visit prep greets and thanks with it.
+ * `language` is the homeowner's language when the chat already knows it: the WhatsApp message goes out in it.
  */
-export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string): Promise<OutreachRequest> {
+export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string, language: string | null = null): Promise<OutreachRequest> {
   const { store, vonage, whatsapp } = deps.partners;
   // A failed send may be tried again. Anything already on its way may not, so the homeowner never gets it twice.
   if (request.status !== "draft" && request.status !== "failed") throw new HttpError(409, `This request is already ${request.status}.`);
@@ -183,8 +185,9 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
 
   if (whatsapp.enabled) {
     try {
-      const { messageId } = await whatsapp.sendText({ to: phone, text: led(whatsAppOpening(text, kindOf(target), link, contact)) });
-      const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "whatsapp", chat: { photoAttempts: 0, botTurns: 0, lastProblem: null } };
+      const opening = await inLanguage(deps, request.visitId, led(whatsAppOpening(text, kindOf(target), link, contact)), language);
+      const { messageId } = await whatsapp.sendText({ to: phone, text: opening });
+      const sent: OutreachRequest = { ...base, status: "sent", vonageMessageId: messageId, channel: "whatsapp", chat: { photoAttempts: 0, botTurns: 0, lastProblem: null, language } };
       await store.insert("outreach", [sent]);
       log.info("Homeowner request sent by WhatsApp", { event: "outreach_sent", channel: "whatsapp", visitId: request.visitId });
       return sent;
@@ -251,6 +254,12 @@ export async function homeownerHint(deps: Deps, token: string, frame: { mimeType
     previousProblem: request.chat?.lastProblem ?? undefined,
     speak: false,
   });
+}
+
+/** The answer currently stored for a written request's item, in words. Null when there is none. */
+export async function notedAnswer(deps: Deps, request: OutreachRequest): Promise<string | null> {
+  const answer = (await deps.partners.store.latestAnswers(request.visitId)).find((candidate) => answerKey(candidate) === request.itemId);
+  return answer && answer.status === "filled" ? answerText(answer) : null;
 }
 
 export const markAnswered = (deps: Deps, request: OutreachRequest) => deps.partners.store.insert("outreach", [{ ...request, status: "answered" }]);
@@ -323,7 +332,7 @@ export async function receivePhoto(deps: Deps, token: string, file: { mimeType: 
   // The chat hears about a photo that came in through the link, so the conversation does not end in silence.
   if (outcome.accepted && request.channel === "whatsapp" && request.homeownerPhone) {
     await deps.partners.whatsapp
-      .sendText({ to: request.homeownerPhone, text: "Thank you, your photo has arrived. That is all we needed. Your consultant will take it from here." })
+      .sendText({ to: request.homeownerPhone, text: await inLanguage(deps, request.visitId, "Thank you, your photo has arrived. That is all we needed. Your consultant will take it from here.", request.chat?.language) })
       .catch((error) => log.warn("The WhatsApp thank-you was not sent", { event: "chat_send_failed", reason: error instanceof Error ? error.message : String(error) }));
   }
   return outcome;

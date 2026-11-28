@@ -10,6 +10,8 @@ You get the photo and the name of the thing it must show. Decide if the consulta
 usable is true when the right thing is in the picture, complete enough to judge, and any text that matters (meter number, meter reading, nameplate, fuse ratings) can be read.
 usable is false when the photo shows something else, the target is cut off, too far away, too dark, blurred, hidden by glare, a closed door or cover, or by an object.
 Be fair: a photo that is good enough is usable even when it is not perfect. The homeowner is not an expert.
+A thing that only looks similar is not the thing: a gas or water meter is not an electricity meter, a network or router cabinet is not a meter cabinet, a tumble dryer or an air conditioner is not a heat pump or a heating system, and a photo of a screen or of a printed picture is not a photo of the thing itself.
+When the photo must show a place for something new (where the heat pump, the battery or the wallbox will stand), it must show the homeowner's own free spot with some of what is around it. A device that already stands or hangs there, such as an air conditioner, or somebody else's house or balcony, does not show that place: not usable, and the guidance asks for the free spot on their own ground.
 
 problem: for the consultant, at most 12 words, what is wrong. Empty when usable.
 guidance: for the homeowner, when not usable. One or two short, friendly sentences in plain English that say exactly what to do differently for the next photo, and name the one thing to fix first. No jargon, no emojis, no link. For example "The meter is in the picture, but the number at the top is cut off. Please step back a little so the whole meter fits." Empty when usable.`;
