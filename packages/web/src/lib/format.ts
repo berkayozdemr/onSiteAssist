@@ -25,3 +25,13 @@ export function formatDate(iso: string): string {
 }
 
 export const percent = (confidence: number) => `${Math.round(confidence * 100)}%`;
+
+/** Checklist descriptions are Markdown with the odd HTML tag. The cards show them as plain text. */
+export function plainText(markdown: string): string {
+  return markdown
+    .replace(/<[^>]+>/g, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^#+\s*/gm, "")
+    .trim();
+}

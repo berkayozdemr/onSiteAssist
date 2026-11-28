@@ -12,6 +12,7 @@ import {
   PIPELINE_STEPS,
   SAMPLE_VISIT_ID,
   TranscriptSchema,
+  answerKey,
   newId,
   type Answer,
   type Evidence,
@@ -177,9 +178,10 @@ async function playSampleRun(partners: Partners, runId: string): Promise<void> {
         if ((await store.listFacts(SAMPLE_VISIT_ID)).length === 0) await store.insert("facts", sampleFacts);
       }
       if (step === "cross_check") {
-        const current = new Map((await store.latestAnswers(SAMPLE_VISIT_ID)).map((answer) => [`${answer.itemId}:${"partId" in answer ? answer.partId : ""}`, answer.version]));
-        const answers = sampleAnswers(sampleOutput, runId, (key) => current.get(`${key.itemId}:${key.partId ?? ""}`) ?? 0, now);
-        await store.insert("answers", answers);
+        // Like the real pipeline, a re-run never overwrites an answer a human has set.
+        const current = new Map((await store.latestAnswers(SAMPLE_VISIT_ID)).map((answer) => [answerKey(answer), answer]));
+        const answers = sampleAnswers(sampleOutput, runId, (key) => current.get(answerKey(key))?.version ?? 0, now);
+        await store.insert("answers", answers.filter((answer) => current.get(answerKey(answer))?.source !== "human"));
       }
       if (step === "risk_flags") {
         await store.insert("flags", sampleOutput.flags.map((flag) => ({ ...flag, visitId: SAMPLE_VISIT_ID, runId })));

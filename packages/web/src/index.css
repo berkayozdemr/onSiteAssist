@@ -5,5 +5,64 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-slate-100 text-slate-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sheets and overlays */
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes sheet-side {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-in {
+  animation: sheet-up 0.2s ease-out;
+}
+@media (min-width: 768px) {
+  .sheet-in {
+    animation: sheet-side 0.2s ease-out;
+  }
+}
+.sheet-fade {
+  animation: fade-in 0.15s ease-out;
+}
+
+/* An item the camera just came back from, or one that was just edited. */
+@keyframes item-flash {
+  0% {
+    box-shadow: 0 0 0 3px rgb(20 184 166 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgb(20 184 166 / 0);
+  }
+}
+.item-flash {
+  animation: item-flash 2.4s ease-out;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in,
+  .sheet-fade,
+  .item-flash {
+    animation: none;
+  }
 }

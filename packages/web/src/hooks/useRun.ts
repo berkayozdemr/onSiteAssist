@@ -1,5 +1,5 @@
 /** Follows one pipeline run over Server-Sent Events and keeps the state of each step. */
-import { PIPELINE_STEPS, ProgressEventSchema, type PipelineStep, type ProgressEvent } from "@onsite/shared";
+import { PIPELINE_STEPS, ProgressEventSchema, type PipelineStep, type ProgressEvent, type RunScope } from "@onsite/shared";
 import { useEffect, useRef, useState } from "react";
 import { eventsUrl } from "../api";
 
@@ -8,6 +8,8 @@ export type StepState = { status: "pending" | "running" | "done"; done?: number;
 export type RunProgress = {
   runId: string;
   status: "running" | "completed" | "failed";
+  /** Unknown until the first event has arrived. */
+  scope?: RunScope;
   steps: Record<PipelineStep, StepState>;
   error?: string;
   failedStep?: PipelineStep;
@@ -22,6 +24,8 @@ export function initialProgress(runId: string): RunProgress {
 export function reduceProgress(state: RunProgress, event: ProgressEvent): RunProgress {
   const withStep = (step: PipelineStep, patch: Partial<StepState>): RunProgress => ({ ...state, steps: { ...state.steps, [step]: { ...state.steps[step], ...patch } } });
   switch (event.type) {
+    case "run_started":
+      return { ...state, scope: event.scope };
     case "step_started":
       return withStep(event.step, { status: "running", total: event.total, done: event.total ? 0 : undefined });
     case "step_progress":
@@ -48,7 +52,10 @@ export function useRun(visitId: string, runId: string | null, handlers: { onItem
   handlersRef.current = handlers;
 
   useEffect(() => {
-    if (!runId) return;
+    if (!runId) {
+      setProgress(null);
+      return;
+    }
     setProgress(initialProgress(runId));
     const source = new EventSource(eventsUrl(visitId, runId));
     let errors = 0;
