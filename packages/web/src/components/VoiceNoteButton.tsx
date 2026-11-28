@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { enqueue, isOffline, storeFile } from "../offline/outbox";
 import { sendVoiceNote, startWavRecording, type WavRecording } from "../voice/recordWav";
 import { Icon, Spinner } from "./Icon";
 
@@ -6,6 +7,8 @@ import { Icon, Spinner } from "./Icon";
  * Speak a fix for one item: tap to record, tap again to send. The server turns the audio into text
  * (Gradium), sets it as this item's answer when the words clearly give one, stores it as a consultant
  * statement and re-runs the items it touches. `onSent` gets the words and the answer that was set, or null.
+ *
+ * Without a connection the recording is kept on the phone and sent later. `onError` then gets a line saying so.
  */
 export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId: string; itemId: string; onSent: (heard: string, answer: string | null) => void; onError: (message: string) => void }) {
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
@@ -32,13 +35,19 @@ export function VoiceNoteButton({ visitId, itemId, onSent, onError }: { visitId:
     }
     if (state !== "recording" || !recording.current) return;
     setState("sending");
+    let wav: Blob | null = null;
     try {
-      const wav = await recording.current.stop();
+      wav = await recording.current.stop();
       recording.current = null;
-      const reply = await sendVoiceNote(visitId, wav, itemId);
+      // Turning speech into text takes a while, so this call gets more time than the default.
+      const reply = await sendVoiceNote(visitId, wav, itemId, AbortSignal.timeout(60_000));
       onSent(reply.text, reply.applied?.answer ?? null);
     } catch (error) {
-      onError(error instanceof Error ? error.message : "The voice note could not be sent.");
+      if (wav && isOffline(error)) {
+        await enqueue({ kind: "voiceNote", visitId, itemId, file: await storeFile(wav, "voice-note.wav") })
+          .then(() => onError("The voice note is saved on this phone. It is sent and understood when you are back online."))
+          .catch(() => onError("The voice note could not be sent or saved."));
+      } else onError(error instanceof Error ? error.message : "The voice note could not be sent.");
     }
     setState("idle");
   };

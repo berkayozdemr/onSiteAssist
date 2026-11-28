@@ -53,9 +53,9 @@ export function createFrameReader(video: HTMLVideoElement) {
 }
 
 /** Uploads the photo to its slot. The server stores it and starts the partial re-run for the item. */
-export function uploadSlotPhoto(target: { visitId: string; itemId: string; partId: string }, photo: Blob): Promise<SlotPhotoUploadResult> {
+export function uploadSlotPhoto(target: { visitId: string; itemId: string; partId: string }, photo: Blob, signal?: AbortSignal): Promise<SlotPhotoUploadResult> {
   const form = new FormData();
-  form.set("photo", photo, `camera-${Date.now()}.jpg`);
+  form.set("photo", photo, photo instanceof File ? photo.name : `camera-${Date.now()}.jpg`);
   const path = `/api/visits/${encodeURIComponent(target.visitId)}/items/${encodeURIComponent(target.itemId)}/parts/${encodeURIComponent(target.partId)}/photos`;
-  return api(path, SlotPhotoUploadResultSchema, { method: "POST", body: form });
+  return api(path, SlotPhotoUploadResultSchema, { method: "POST", body: form, signal });
 }

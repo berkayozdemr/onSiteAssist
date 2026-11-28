@@ -1,7 +1,28 @@
 import type { Role } from "@onsite/shared";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { checkSmsCode, getSession, requestSmsCode, signIn, SIGN_IN_REQUIRED_EVENT, signOut, type Session } from "../api";
+import { enqueueSync } from "../offline/outbox";
+import { forgetSavedVisits } from "../offline/visitCache";
 import { Spinner } from "./Icon";
+
+/** Remembers that this phone was let in, so the app still opens where there is no signal to ask the server. */
+const OPEN_KEY = "session.open";
+function readOpen(): { required: boolean } | null {
+  try {
+    const value = localStorage.getItem(OPEN_KEY);
+    return value === null ? null : { required: value === "required" };
+  } catch {
+    return null;
+  }
+}
+function writeOpen(open: { required: boolean } | null) {
+  try {
+    if (open) localStorage.setItem(OPEN_KEY, open.required ? "required" : "free");
+    else localStorage.removeItem(OPEN_KEY);
+  } catch {
+    // Without storage the app simply needs a connection to open.
+  }
+}
 
 type State = "checking" | "open" | "locked" | "unreachable";
 /** Which form is showing: the phone number, the code from the SMS, or the shared access code. */
@@ -68,8 +89,19 @@ export function AccessGate({ children }: { children: ReactNode }) {
         setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
         setStep(session.smsLogin ? "phone" : "access-code");
         setState(session.signedIn ? "open" : "locked");
+        writeOpen(session.signedIn ? { required: session.required } : null);
+        // Signed out, or the session ran out: the saved customer data goes too.
+        if (!session.signedIn) void forgetSavedVisits();
       })
-      .catch(() => setState("unreachable"));
+      .catch(() => {
+        // No connection. A phone that was signed in last time may work on its saved copy: the server still
+        // checks the session on every call, so nothing new can be read or sent without it.
+        const before = readOpen();
+        if (before) {
+          setRequired(before.required);
+          setState("open");
+        } else setState("unreachable");
+      });
 
   useEffect(() => {
     void check();
@@ -145,6 +177,9 @@ export function AccessGate({ children }: { children: ReactNode }) {
       setRole(session.role);
       setValue("");
       setState("open");
+      writeOpen({ required: true });
+      // Signed in again after the session ran out: what was held back in the outbox can go now.
+      enqueueSync();
     });
   };
 
@@ -216,6 +251,8 @@ export function SignOutButton() {
     setBusy(true);
     // Even when the call fails (no network), the form comes back. The gate then asks the server what is true.
     await signOut().catch(() => undefined);
+    writeOpen(null);
+    await forgetSavedVisits();
     setBusy(false);
     window.dispatchEvent(new Event(SIGN_IN_REQUIRED_EVENT));
   };

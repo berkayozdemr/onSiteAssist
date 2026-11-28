@@ -1,7 +1,7 @@
 import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, VisitDetail } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { ApiError, editItem, getVisit, removeSlotPhoto, startRun } from "../api";
+import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
 import { cameraLink, type CameraResult } from "../camera/link";
 import { AskHomeowner, type AskTarget } from "../components/AskHomeowner";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";
@@ -18,6 +18,11 @@ import { Thumb } from "../components/Thumb";
 import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
+import { enqueue, isOffline } from "../offline/outbox";
+import { applyPendingJobs, pendingPhotoCounts } from "../offline/overlay";
+import type { Job } from "../offline/queue";
+import { useOutbox, useVisitJobs } from "../offline/useOutbox";
+import { loadVisit } from "../offline/visitCache";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
 
 type Drawer =
@@ -35,7 +40,14 @@ export function Checklist() {
   const [searchParams] = useSearchParams();
   const cameraResult = (location.state as Partial<CameraResult> | null)?.camera;
 
-  const [visit, setVisit] = useState<VisitDetail | null>(null);
+  /** The visit as the server last gave it. `visit` below adds what is still waiting in the outbox. */
+  const [serverVisit, setVisit] = useState<VisitDetail | null>(null);
+  /** True when the server could not be reached and the page shows the copy saved on the phone. */
+  const [savedCopy, setSavedCopy] = useState(false);
+  const jobs = useVisitJobs(visitId);
+  const { sent } = useOutbox();
+  const visit = useMemo(() => (serverVisit ? applyPendingJobs(serverVisit, jobs) : null), [serverVisit, jobs]);
+  const pendingPhotos = useMemo(() => pendingPhotoCounts(jobs), [jobs]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -51,14 +63,23 @@ export function Checklist() {
 
   const reload = useCallback(async () => {
     try {
-      const detail = await getVisit(visitId);
+      const { data: detail, saved } = await loadVisit(visitId);
       setVisit(detail);
+      setSavedCopy(saved);
       setLoadError(null);
       // Pick up a run that is going: after a page reload, or one started by the camera, a voice note or an SMS reply.
       if (detail.run?.status === "running") setRunId((current) => current ?? detail.run!.runId);
       return detail;
     } catch (error) {
-      setLoadError(error instanceof ApiError && error.status === 404 ? "This visit does not exist." : error instanceof Error ? error.message : "Could not load the visit.");
+      setLoadError(
+        error instanceof ApiError && error.status === 404
+          ? "This visit does not exist."
+          : isOffline(error)
+            ? "You are offline and this visit was never opened on this phone, so there is no saved copy of it."
+            : error instanceof Error
+              ? error.message
+              : "Could not load the visit.",
+      );
       return null;
     }
   }, [visitId]);
@@ -66,6 +87,16 @@ export function Checklist() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // Something from the outbox reached the server: read the visit again. The server has started its own re-check
+  // for an answer, a slot photo or a voice note, and `reload` picks that run up.
+  const sentBefore = useRef(sent);
+  useEffect(() => {
+    if (sent === sentBefore.current) return;
+    sentBefore.current = sent;
+    setQuietRun(false);
+    void reload();
+  }, [sent, reload]);
 
   const reloadSoon = useRef<number | undefined>(undefined);
   const progress = useRun(visitId, runId, {
@@ -122,11 +153,14 @@ export function Checklist() {
       return { ...current, output, counts: countOutput(output) };
     });
 
-  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string]; runId?: string | null }>) => {
+  const SAVED_ON_PHONE = "Saved on this phone. It is sent when you are back online.";
+
+  /** `offlineJob` is what goes to the outbox when the server cannot be reached. The answer still shows at once. */
+  const withSaving = async (itemId: string, action: () => Promise<{ itemId: string; item: NonNullable<VisitDetail["output"]>["items"][string]; runId?: string | null }>, offlineJob: Job) => {
     setSaving((current) => new Set(current).add(itemId));
     try {
       const update = await action();
-      if (visit?.output) applyItem(update.itemId, update.item);
+      if (serverVisit?.output) applyItem(update.itemId, update.item);
       // Flags and hidden items can change with an answer, so the visit is read again, now or when the re-check is done.
       if (update.runId) {
         setQuietRun(true);
@@ -135,7 +169,11 @@ export function Checklist() {
       setFlashItem(itemId);
       window.setTimeout(() => setFlashItem((current) => (current === itemId ? null : current)), 2500);
     } catch (error) {
-      setToast(error instanceof Error ? error.message : "The change could not be saved.");
+      if (isOffline(error)) {
+        await enqueue(offlineJob)
+          .then(() => setToast(SAVED_ON_PHONE))
+          .catch(() => setToast("The change could not be saved, and the phone's storage did not take it either."));
+      } else setToast(error instanceof Error ? error.message : "The change could not be saved.");
     }
     setSaving((current) => {
       const next = new Set(current);
@@ -144,7 +182,7 @@ export function Checklist() {
     });
   };
 
-  const onEdit = (itemId: string, edit: HumanEdit) => void withSaving(itemId, () => editItem(visitId, itemId, edit));
+  const onEdit = (itemId: string, edit: HumanEdit) => void withSaving(itemId, () => editItem(visitId, itemId, edit), { kind: "edit", visitId, itemId, edit });
 
   const onRun = async () => {
     setStarting(true);
@@ -154,7 +192,11 @@ export function Checklist() {
       setRunId(run.runId);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      setToast(error instanceof Error ? error.message : "The run could not be started.");
+      if (isOffline(error)) {
+        await enqueue({ kind: "run", visitId })
+          .then(() => setToast("You are offline. The checklist is filled as soon as you are back online."))
+          .catch(() => setToast("The run could not be started."));
+      } else setToast(error instanceof Error ? error.message : "The run could not be started.");
     }
     setStarting(false);
   };
@@ -265,6 +307,11 @@ export function Checklist() {
       </div>
 
       <div className="mt-4 space-y-4">
+        {savedCopy && (
+          <p className="flex items-center gap-2 rounded-xl bg-zinc-100 px-3.5 py-2.5 text-sm text-zinc-700" data-testid="saved-copy">
+            <Icon name="cloudOff" /> This is the copy saved on this phone. You can answer items, take photos and record voice notes.
+          </p>
+        )}
         {progress && !partialRun && <RunProgress progress={progress} />}
         {partialRun && !quietRun && progress.status !== "completed" && (
           <p className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium ${progress.status === "failed" ? "bg-rose-50 text-rose-800" : "bg-zinc-100 text-zinc-800"}`}>
@@ -273,7 +320,7 @@ export function Checklist() {
           </p>
         )}
         <PrevisitCard visit={visit} onChanged={() => void reload()} />
-        <UploadPanel key={String(output !== null)} visit={visit} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
+        <UploadPanel key={String(output !== null)} visit={visit} pendingPhotos={pendingPhotos.get("") ?? 0} runQueued={jobs.some((entry) => entry.error === undefined && entry.job.kind === "run")} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
 
         {visit.feasibility && <FeasibilityPanel feasibility={visit.feasibility} onOpenEvidence={(title, evidence) => setDrawer({ kind: "evidence", title, evidence })} onGoToItem={goToItem} />}
 
@@ -342,6 +389,7 @@ export function Checklist() {
                         segment={segment}
                         context={context}
                         saving={saving.has(item.id)}
+                        pendingPhotos={pendingPhotos}
                         flash={flashItem === item.id}
                         onEdit={(edit) => onEdit(item.id, edit)}
                         onOpenEvidence={(title, evidence, other) => setDrawer({ kind: "evidence", title, evidence, other })}
@@ -450,7 +498,13 @@ export function Checklist() {
               <button
                 type="button"
                 onClick={() => {
-                  void withSaving(slotPhoto.itemId, () => removeSlotPhoto(visitId, slotPhoto.itemId, slotPhoto.partId, openPhoto.photoId));
+                  void withSaving(slotPhoto.itemId, () => removeSlotPhoto(visitId, slotPhoto.itemId, slotPhoto.partId, openPhoto.photoId), {
+                    kind: "removeSlotPhoto",
+                    visitId,
+                    itemId: slotPhoto.itemId,
+                    partId: slotPhoto.partId,
+                    photoId: openPhoto.photoId,
+                  });
                   setOpenPhoto(null);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
