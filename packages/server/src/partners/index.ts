@@ -1,4 +1,5 @@
 import { type Config } from "../config";
+import { logContext } from "../log";
 import { createClickHouseStore, type ClickHouseStore } from "./clickhouse";
 import { createGeminiClient, type GeminiClient } from "./gemini";
 import { createGradiumClient, type GradiumClient } from "./gradium";
@@ -20,7 +21,7 @@ export function createPartners(config: Config): Partners {
   const store = createClickHouseStore(config.clickhouse);
   return {
     store,
-    gemini: createGeminiClient(config.gemini, (usage) => store.insert("llm_calls", [{ ...usage, runId: null }])),
+    gemini: createGeminiClient(config.gemini, (usage) => store.insert("llm_calls", [{ ...usage, runId: logContext().runId ?? null }])),
     storage: createPhotoStorage(config.storage),
     gradium: createGradiumClient(config.gradium),
     vonage: createVonageClient(config.vonage),

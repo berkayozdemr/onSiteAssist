@@ -13,6 +13,11 @@ const EnvSchema = z.object({
   PORT: numberOr(8787),
   PUBLIC_BASE_URL: optional,
   NODE_ENV: optional,
+  LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
+  LOG_FORMAT: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["json", "text"]).optional()),
+  /** Set by Cloud Run. */
+  K_SERVICE: optional,
+  K_REVISION: optional,
 
   GEMINI_API_KEY: optional,
   GEMINI_MODEL_FAST: optional,
@@ -59,6 +64,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     port: e.PORT,
     publicBaseUrl: e.PUBLIC_BASE_URL ?? `http://localhost:${e.PORT}`,
     isProduction: e.NODE_ENV === "production",
+    log: {
+      /** One JSON object per line for Cloud Logging, or short text for a terminal. */
+      format: e.LOG_FORMAT ?? (e.NODE_ENV === "production" ? ("json" as const) : ("text" as const)),
+      level: e.LOG_LEVEL ?? ("info" as const),
+      service: e.K_SERVICE,
+      revision: e.K_REVISION,
+    },
     gemini: {
       apiKey: e.GEMINI_API_KEY,
       /** Model names are only written here. "fast" reads photos and camera frames, "strong" reads the transcript and fills. */
