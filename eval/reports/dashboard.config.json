@@ -1,0 +1,44 @@
+{
+  "runDate": "2026-11-28",
+  "models": ["gemini-4-neon for photos", "gemini-3.8-flash for the chat"],
+  "visits": {
+    "after": "hard-after2/visits/er_20261128221738_08f77f/results.json",
+    "groups": [
+      {
+        "id": "visits_original",
+        "title": "Original 15 visits",
+        "about": "Full site visits with photos and a transcript, each with planted traps, scored check by check.",
+        "from": 1,
+        "to": 15,
+        "before": "2026-11-28-live-server.md",
+        "beforeNote": "Before was measured on an earlier version of the app."
+      },
+      {
+        "id": "visits_hard",
+        "title": "Hard visits 16 to 20",
+        "about": "Five visits built on the hard photos: wrong meters, German labels, a voice memo, a bad camera roll.",
+        "from": 16,
+        "to": 20,
+        "before": "hard/live-visits/er_20261128205213_9744ce/results.json"
+      }
+    ]
+  },
+  "photos": {
+    "title": "80 hard photos",
+    "about": "Generated photos of difficult situations: finger over the lens, glare, blur, darkness, look-alike objects, German labels.",
+    "before": "hard/photo-eval.json",
+    "after": "hard-after2/photo-eval.json",
+    "beforeNote": "Four of the ten points gained come from a corrected answer key, six from fixes."
+  },
+  "chat": {
+    "title": "WhatsApp conversations",
+    "about": "Scripted homeowner chats: plain and vague answers, voice messages, German and Turkish, wrong and bad photos, stop and off-topic.",
+    "before": "hard/chat-eval.json",
+    "after": "hard-after2/chat-eval.json"
+  },
+  "notes": [
+    "Every run was done once. One or two points up or down is noise.",
+    "The hard photos are generated, not taken in real houses.",
+    "The visits ran against a local copy of the app with an in-memory store, and the chats used a fake WhatsApp line."
+  ]
+}

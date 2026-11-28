@@ -262,3 +262,16 @@ WHERE eval_run_id = (SELECT argMax(eval_run_id, started_at) FROM site_visit_copi
 - The visits were written by the same team that builds the pipeline. They cover the cases we thought of.
 - Photos of one visit come from different example houses, so a visit is coherent in facts, not in every wall colour.
 - The "Photo quality check" checkbox and a few free-text items have a softer ground truth than the Radio items.
+
+## The accuracy page in the app
+
+The admin page `/eval` shows the latest scores, before and after. Its numbers come from
+`packages/server/src/eval/summary.json`, which is written from the committed reports:
+
+```bash
+node eval/summarize.ts
+```
+
+After a new run, put its reports under `eval/reports`, point `eval/reports/dashboard.config.json` at them
+(which file is "before", which is "after", the run date and the models), run the script and commit the result.
+The page changes with the next deploy.
