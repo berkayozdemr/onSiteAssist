@@ -2,6 +2,7 @@ import type { Evidence, Feasibility, FeasibilityOverall, FeasibilityPoint, Feasi
 import { useState } from "react";
 import { percent } from "../lib/format";
 import { Icon, type IconName } from "./Icon";
+import { ProgressRing } from "./Ring";
 
 const OVERALL: Record<FeasibilityOverall, { icon: IconName; card: string; iconClass: string }> = {
   ready: { icon: "check", card: "border-emerald-200 bg-emerald-50", iconClass: "bg-emerald-600" },
@@ -26,12 +27,10 @@ const TOPIC: Record<FeasibilityTopicId, { title: string; question: string }> = {
 
 function Confidence({ topic }: { topic: FeasibilityTopic }) {
   const level = topic.confidence >= 0.75 ? "High" : topic.confidence >= 0.5 ? "Medium" : "Low";
-  const tone = topic.confidence >= 0.75 ? "bg-emerald-500" : topic.confidence >= 0.5 ? "bg-amber-400" : "bg-rose-500";
+  const tone = topic.confidence >= 0.75 ? "stroke-emerald-500" : topic.confidence >= 0.5 ? "stroke-amber-400" : "stroke-rose-500";
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-600" title="How much of what this verdict needs is known, and how strong the sources are">
-      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-zinc-200">
-        <span className={`block h-full rounded-full ${tone}`} style={{ width: percent(topic.confidence) }} />
-      </span>
+      <ProgressRing value={topic.confidence} tone={tone} className="size-4" thickness={7} />
       <span className="font-medium text-zinc-800">
         {level} confidence, <span className="tabular-nums">{percent(topic.confidence)}</span>
       </span>

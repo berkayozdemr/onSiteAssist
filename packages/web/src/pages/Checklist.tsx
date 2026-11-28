@@ -14,7 +14,8 @@ import { MeasureSheet, type MeasureAsk } from "../components/MeasureSheet";
 import { MeasureTool } from "../components/MeasureTool";
 import { RunProgress } from "../components/RunProgress";
 import { Sheet } from "../components/Sheet";
-import { STATUS, StatusBadge, StatusBar } from "../components/StatusBadge";
+import { StatusRing } from "../components/Ring";
+import { STATUS, StatusBadge } from "../components/StatusBadge";
 import { Thumb } from "../components/Thumb";
 import { PrevisitCard } from "../components/PrevisitCard";
 import { UploadPanel } from "../components/UploadPanel";
@@ -289,6 +290,11 @@ export function Checklist() {
           <Link to="/" className="-ml-2 rounded-full p-2 text-zinc-600 hover:bg-zinc-100" aria-label="All visits">
             <Icon name="chevronLeft" className="size-5" />
           </Link>
+          {counts && (
+            <StatusRing counts={counts} className="size-9" thickness={5.5}>
+              <span className="text-[10px] font-semibold tabular-nums text-ink">{Math.round((counts.filled / Math.max(1, total)) * 100)}</span>
+            </StatusRing>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-semibold leading-tight text-ink">{visit.name}</h1>
             {counts ? (
@@ -308,7 +314,6 @@ export function Checklist() {
         </div>
         {counts && (
           <>
-            <StatusBar counts={counts} className="mt-2 h-1.5" />
             <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4" role="tablist" aria-label="Filter by status">
               {filters.map((entry) => (
                 <button
@@ -393,7 +398,7 @@ export function Checklist() {
                       <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{segment.name}</h3>
                       {segmentCounts && (
                         <>
-                          <StatusBar counts={segmentCounts} className="h-1 max-w-24 flex-1" />
+                          <StatusRing counts={segmentCounts} className="size-4" thickness={7} />
                           <span className="text-xs tabular-nums text-zinc-500">
                             {segmentCounts.filled}/{segmentCounts.filled + ATTENTION.reduce((sum, status) => sum + segmentCounts[status], 0)}
                           </span>
