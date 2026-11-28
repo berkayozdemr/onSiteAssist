@@ -100,7 +100,19 @@ export interface ClickHouseStore {
   listUsers(): Promise<UserRow[]>;
   /** The newest row of every setting. See settings.ts. */
   listSettings(): Promise<SettingRow[]>;
+  /**
+   * Removes every row of a visit from every table, for erasure and retention (privacy/erase.ts). The one place
+   * where rows are not only added. Safe to repeat.
+   */
+  deleteVisit(visitId: string): Promise<void>;
 }
+
+/**
+ * Every table that holds rows of one visit. A new table with a visit_id column must be added here, or its
+ * rows outlive the visit. The visits table goes last: while it is there, a delete that stopped half way is
+ * found again and finished by the next retention sweep.
+ */
+export const VISIT_TABLES = ["photos", "transcript_segments", "facts", "answers", "slot_assignments", "flags", "progress_events", "outreach", "llm_calls", "visit_closures", "visits"] as const satisfies readonly (keyof Tables)[];
 
 export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseStore {
   if (!config.url) {
@@ -276,5 +288,11 @@ export function createRealStore(client: Pick<ClickHouseClient, "ping" | "insert"
 
     listUsers: async () => (await rows("SELECT * FROM users ORDER BY updated_at DESC LIMIT 1 BY phone")).map(fromRow.user),
     listSettings: async () => (await rows("SELECT * FROM settings ORDER BY updated_at DESC LIMIT 1 BY key")).map(fromRow.setting),
+
+    deleteVisit: async (visitId) => {
+      if (!client.command) throw new Error("This ClickHouse client cannot delete rows.");
+      // The table name is one of the fixed names above, never user input. The visit id is bound.
+      for (const table of VISIT_TABLES) await client.command({ query: `DELETE FROM ${table} WHERE visit_id = {visitId:String}`, query_params: { visitId } });
+    },
   };
 }

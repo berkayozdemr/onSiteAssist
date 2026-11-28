@@ -66,6 +66,11 @@ const EnvSchema = z.object({
   CONFIDENCE_THRESHOLD: numberOr(DEFAULT_CONFIDENCE_THRESHOLD),
   RISK_MAIN_FUSE_MIN_AMPS: numberOr(50),
   RISK_PASSAGE_MIN_WIDTH_CM: numberOr(80),
+
+  RUN_QUEUE: optional,
+  RUN_QUEUE_LOCATION: optional,
+  TASKS_SERVICE_ACCOUNT: optional,
+  DATA_RETENTION_DAYS: optionalNumber,
 });
 
 const price = (input: number | undefined, output: number | undefined) =>
@@ -177,6 +182,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
        */
       risk: { mainFuseMinAmps: e.RISK_MAIN_FUSE_MIN_AMPS as number | undefined, passageMinWidthCm: e.RISK_PASSAGE_MIN_WIDTH_CM as number | undefined },
     },
+    /**
+     * The Cloud Tasks queue that carries full pipeline runs, so a run is a request of its own and is tried again
+     * when a server copy stops half way. Without a queue name the run executes inside the server process, as in
+     * development. See pipeline/queue.ts.
+     */
+    runQueue: {
+      name: e.RUN_QUEUE,
+      projectId: e.GCP_PROJECT_ID,
+      location: e.RUN_QUEUE_LOCATION ?? e.GCP_REGION ?? "europe-west3",
+    },
+    /**
+     * The Google service account Cloud Tasks and Cloud Scheduler sign their calls with. Only calls signed by it
+     * reach the /internal routes. Empty switches those routes off.
+     */
+    internalCaller: e.TASKS_SERVICE_ACCOUNT,
+    /**
+     * Days a visit and everything that belongs to it is kept, counted from the day it was created. There is no
+     * default on purpose: deleting customer data is a decision, not a setting to inherit. Empty keeps everything.
+     */
+    retentionDays: e.DATA_RETENTION_DAYS !== undefined && Number.isFinite(e.DATA_RETENTION_DAYS) && e.DATA_RETENTION_DAYS >= 1 ? Math.floor(e.DATA_RETENTION_DAYS) : null,
   };
 }
 
@@ -191,5 +216,6 @@ export function configuredPartners(config: Config): Record<string, boolean> {
     gradium: Boolean(config.gradium.apiKey),
     tavily: Boolean(config.tavily.apiKey),
     roofData: Boolean(config.maps.apiKey),
+    runQueue: Boolean(config.runQueue.name && config.runQueue.projectId && config.internalCaller),
   };
 }
