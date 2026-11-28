@@ -1,0 +1,103 @@
+/**
+ * What the visit routes answer with. Used by the server (packages/server/src/visits) and the checklist app.
+ *
+ *   POST  /api/visits                      CreateVisitBody in, VisitSummary out
+ *   GET   /api/visits                      VisitSummary[]
+ *   GET   /api/visits/:id                  VisitDetail
+ *   POST  /api/visits/:id/photos           multipart field "photos" (many files), UploadPhotosResult out
+ *   POST  /api/visits/:id/transcript       Transcript in (Reonic's format), UploadTranscriptResult out
+ *   POST  /api/visits/:id/run              StartRunResult out, returns at once
+ *   GET   /api/visits/:id/events           Server-Sent Events, one ProgressEvent per message, id = seq
+ *   PATCH /api/visits/:id/items/:itemId    HumanEdit in, ItemUpdate out
+ *   DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId    ItemUpdate out
+ */
+import { z } from "zod";
+import {
+  ItemStatusSchema,
+  OutputItemSchema,
+  OutputSchema,
+  PhotoRecordSchema,
+  RunIdSchema,
+  SpeakerRoleSchema,
+  TextOriginSchema,
+  TimestampSchema,
+  VisitIdSchema,
+} from "./schemas";
+
+/** The fixed id of the built-in sample visit. `POST /api/visits { sample: true }` creates it once. */
+export const SAMPLE_VISIT_ID = "v_sample";
+
+export const CreateVisitBodySchema = z.object({
+  /** Shown in the visit list, for example the customer's name or the address. */
+  name: z.string().trim().max(120).optional(),
+  homeownerPhone: z.string().trim().max(40).optional(),
+  /** True loads the sample visit (photos, transcript and facts from the shared fixtures) instead of an empty one. */
+  sample: z.boolean().optional(),
+  /** A checklist template in Reonic's format. Left out, the example checklist is used. */
+  checklist: z.unknown().optional(),
+});
+export type CreateVisitBody = z.infer<typeof CreateVisitBodySchema>;
+
+/** The latest pipeline run of a visit, worked out from its stored progress events. */
+export const RunStateSchema = z.object({
+  runId: RunIdSchema,
+  status: z.enum(["running", "completed", "failed"]),
+  error: z.string().optional(),
+});
+export type RunState = z.infer<typeof RunStateSchema>;
+
+/** How many items and photo slots have each status. Hidden ones are counted under `hidden` only. */
+export const StatusCountsSchema = z.record(ItemStatusSchema, z.number().int());
+export type StatusCounts = z.infer<typeof StatusCountsSchema>;
+
+export const VisitSummarySchema = z.object({
+  visitId: VisitIdSchema,
+  name: z.string(),
+  createdAt: TimestampSchema,
+  isSample: z.boolean(),
+  photoCount: z.number().int(),
+  segmentCount: z.number().int(),
+  /** Null until a run has written answers. */
+  counts: StatusCountsSchema.nullable(),
+  flagCounts: z.object({ high: z.number().int(), medium: z.number().int(), info: z.number().int() }),
+  run: RunStateSchema.nullable(),
+});
+export type VisitSummary = z.infer<typeof VisitSummarySchema>;
+
+/** A transcript segment as the evidence view needs it. */
+export const SegmentViewSchema = z.object({
+  segmentIndex: z.number().int(),
+  speaker: z.string(),
+  speakerRole: SpeakerRoleSchema,
+  text: z.string(),
+  timeSeconds: z.number().nullable(),
+  origin: TextOriginSchema,
+});
+export type SegmentView = z.infer<typeof SegmentViewSchema>;
+
+export const VisitDetailSchema = VisitSummarySchema.extend({
+  /** The checklist template, in Reonic's format (`Checklist` in checklist.types.ts). */
+  checklist: z.unknown(),
+  /** The filled checklist. Null until a run has written answers. */
+  output: OutputSchema.nullable(),
+  photos: z.array(PhotoRecordSchema),
+  segments: z.array(SegmentViewSchema),
+});
+export type VisitDetail = z.infer<typeof VisitDetailSchema>;
+
+export const UploadPhotosResultSchema = z.object({
+  photos: z.array(PhotoRecordSchema),
+  /** Files that were not stored, with the reason. */
+  rejected: z.array(z.object({ fileName: z.string(), reason: z.string() })),
+});
+export type UploadPhotosResult = z.infer<typeof UploadPhotosResultSchema>;
+
+export const UploadTranscriptResultSchema = z.object({ segmentCount: z.number().int() });
+export type UploadTranscriptResult = z.infer<typeof UploadTranscriptResultSchema>;
+
+export const StartRunResultSchema = z.object({ visitId: VisitIdSchema, runId: RunIdSchema });
+export type StartRunResult = z.infer<typeof StartRunResultSchema>;
+
+/** The new state of one item after a human edit. */
+export const ItemUpdateSchema = z.object({ itemId: z.string(), item: OutputItemSchema });
+export type ItemUpdate = z.infer<typeof ItemUpdateSchema>;

@@ -12,9 +12,12 @@ import { logger } from "hono/logger";
 import { configuredPartners, loadConfig } from "./config";
 import { NotImplementedError } from "./errors";
 import { createPartners } from "./partners";
+import { withDevFallbacks } from "./visits/devFallback";
+import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
-const partners = createPartners(config);
+const partners = withDevFallbacks(createPartners(config), config);
+const visits = createVisitRoutes({ config, partners });
 
 export const app = new Hono();
 app.use(logger());
@@ -35,23 +38,23 @@ app.get("/api/health", async (c) =>
 );
 
 // --- visits
-app.post("/api/visits", todo("checklist app"));
-app.get("/api/visits", todo("checklist app"));
-app.get("/api/visits/:id", todo("checklist app"));
-app.post("/api/visits/:id/photos", todo("photo pipeline"));
-app.post("/api/visits/:id/transcript", todo("transcript pipeline"));
+app.post("/api/visits", visits.create);
+app.get("/api/visits", visits.list);
+app.get("/api/visits/:id", visits.get);
+app.post("/api/visits/:id/photos", visits.uploadPhotos);
+app.post("/api/visits/:id/transcript", visits.uploadTranscript);
 app.post("/api/visits/:id/voice-notes", todo("partners"));
-app.get("/api/photos/:photoId", todo("photo pipeline"));
+app.get("/api/photos/:photoId", visits.servePhoto);
 
 // --- pipeline
-app.post("/api/visits/:id/run", todo("fill, cross-check, flags"));
-app.get("/api/visits/:id/events", todo("checklist app"));
+app.post("/api/visits/:id/run", visits.run);
+app.get("/api/visits/:id/events", visits.events);
 app.get("/api/visits/:id/export", todo("fill, cross-check, flags"));
 
 // --- fixing
-app.patch("/api/visits/:id/items/:itemId", todo("checklist app"));
+app.patch("/api/visits/:id/items/:itemId", visits.editItem);
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", todo("guided camera"));
-app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", todo("checklist app"));
+app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", visits.removeSlotPhoto);
 app.post("/api/camera/hint", todo("guided camera"));
 
 // --- homeowner loop
