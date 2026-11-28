@@ -39,6 +39,9 @@ ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS customer_json Nul
 ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS appointment_at Nullable(DateTime64(3, 'UTC'));
 ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS assignee_json Nullable(String);
 ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS updated_at Nullable(DateTime64(3, 'UTC'));
+-- Who made a visit in the app: a phone number in digits, or the name of the access code used. Only that person,
+-- the assignee and the admins see the visit (packages/server/src/visits/access.ts).
+ALTER TABLE site_visit_copilot.visits ADD COLUMN IF NOT EXISTS created_by Nullable(String);
 
 -- PhotoRecord. A photo gets a second row once step 2 has analysed it; read the latest by analyzed_at.
 CREATE TABLE IF NOT EXISTS site_visit_copilot.photos

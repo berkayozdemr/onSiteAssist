@@ -34,11 +34,12 @@ import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pip
 import { measurementsOf } from "../measure/save";
 import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
+import { mayAccessVisit } from "./access";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
 
 type Deps = { config: Config; partners: Partners };
-/** `identify` says who asks, so the list can mark the visits assigned to that person. */
+/** `identify` says who asks: the list holds only that person's visits, and marks the ones assigned to them. */
 type RouteDeps = Deps & { identify?: (c: Context) => Promise<Identity | null> };
 
 const PROGRESS_POLL_MS = 400;
@@ -141,13 +142,17 @@ export function createVisitRoutes(deps: RouteDeps) {
       homeownerPhone: body.data.homeownerPhone || null,
       address: body.data.address ?? null,
       createdAt: new Date().toISOString(),
+      // The person who makes a visit keeps seeing it. See visits/access.ts.
+      createdBy: (await deps.identify?.(c))?.subject ?? null,
     };
     await store.insert("visits", [visit]);
     return c.json(summaryOf(await loadVisit(deps, visit)), 201);
   };
 
   const list: Handler = async (c) => {
-    const visits = (await store.listVisits()).slice(0, MAX_VISITS);
+    // Without `identify` (tests, scripts that build the routes themselves) nothing is left out.
+    const who = deps.identify ? await deps.identify(c) : undefined;
+    const visits = (await store.listVisits()).filter((visit) => who === undefined || mayAccessVisit(who, visit)).slice(0, MAX_VISITS);
     const summaries = await Promise.all(visits.map(async (visit) => summaryOf(await loadVisit(deps, visit))));
     return c.json((await forViewer(c, summaries)) satisfies VisitSummary[]);
   };

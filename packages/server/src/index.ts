@@ -32,6 +32,7 @@ import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
 import { createSettings, createSettingsRoutes } from "./settings";
 import { createUserDirectory, createUserRoutes } from "./users";
+import { createVisitAccess } from "./visits/access";
 import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
 
@@ -87,6 +88,12 @@ const integrationAdmin = createIntegrationAdminRoutes({ config, partners, direct
 app.use("/api/*", auth.guard);
 // Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
+// A visit belongs to the person it is assigned to or who made it. Everybody else but an admin gets 404, on every
+// route under the visit and for its photos. The homeowner's link (/api/h/) and the CRM routes have their own keys.
+const visitAccess = createVisitAccess({ store: partners.store, identify: auth.identify });
+app.use("/api/visits/:id", visitAccess.visit);
+app.use("/api/visits/:id/*", visitAccess.visit);
+app.use("/api/photos/:photoId", visitAccess.photo);
 app.post("/api/auth/login", auth.login);
 app.post("/api/auth/sms/request", auth.requestCode);
 app.post("/api/auth/sms/check", auth.checkCode);

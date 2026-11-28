@@ -168,6 +168,8 @@ export function createIntegrationRoutes(deps: Deps) {
       appointmentAt: input.appointmentAt ? new Date(input.appointmentAt).toISOString() : null,
       assignee,
       updatedAt: now,
+      // Nobody in the app made it. Who sees it is decided by the assignee alone (visits/access.ts).
+      createdBy: null,
     };
     const comparable = (row: VisitRow) => canonical({ ...row, updatedAt: null, createdAt: null, appointmentAt: row.appointmentAt ? Date.parse(row.appointmentAt) : null });
     const unchanged = before !== null && comparable(before) === comparable(visit);
