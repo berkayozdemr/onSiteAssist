@@ -22,6 +22,7 @@ import { servePhotoRoute, uploadPhotosRoute } from "./photos/routes";
 import { pipelineRoutes } from "./pipeline/routes";
 import { activeRunCount } from "./pipeline/run";
 import { postTranscript } from "./transcript/route";
+import { createLeaveRoutes } from "./visits/leave";
 import { createVisitRoutes } from "./visits/routes";
 
 const config = loadConfig();
@@ -30,6 +31,7 @@ bridgeConsole();
 const partners = createPartners(config);
 const pipeline = pipelineRoutes({ config, partners });
 const visits = createVisitRoutes({ config, partners });
+const leave = createLeaveRoutes({ config, partners });
 const partnerRoutes = createPartnerRoutes({ config, partners });
 // Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
 void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns could not be added", { event: "schema_update_failed", error }));
@@ -83,6 +85,8 @@ app.get("/api/visits/:id/export", pipeline.exportOutput);
 app.patch("/api/visits/:id/items/:itemId", visits.editItem);
 app.post("/api/visits/:id/items/:itemId/parts/:partId/photos", slotPhotoRoute({ config, partners }));
 app.delete("/api/visits/:id/items/:itemId/parts/:partId/photos/:photoId", visits.removeSlotPhoto);
+app.post("/api/visits/:id/finish", leave.finish);
+app.post("/api/visits/:id/reopen", leave.reopen);
 app.post("/api/camera/hint", cameraHintRoute({ partners }));
 app.get("/api/camera/speech", partnerRoutes.cameraSpeech);
 

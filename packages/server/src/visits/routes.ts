@@ -44,15 +44,17 @@ function visitName(visit: VisitRow): string {
   return `Visit of ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}, ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}`;
 }
 
-async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
+export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
   const { store } = deps.partners;
   const { visitId } = visit;
-  const [photos, segments, answers, run, outreach] = await Promise.all([
+  const [photos, segments, answers, run, outreach, closure] = await Promise.all([
     store.listPhotos(visitId),
     store.listSegments(visitId),
     store.latestAnswers(visitId),
     latestRun(store, visitId),
     store.listOutreach(visitId).catch(() => []),
+    // A table newer than the first deploy: until it exists the visit simply reads as open.
+    store.latestClosure(visitId).catch(() => null),
   ]);
   const checklist = JSON.parse(visit.checklistJson) as Checklist;
   // The same output the export route gives, with flags worked out again from the latest answers.
@@ -76,6 +78,7 @@ async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetail> {
     counts: output ? countStatuses(output) : null,
     flagCounts,
     run,
+    closure: closure?.status === "done" ? closure : null,
     checklist,
     output,
     photos: photos.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.photoId.localeCompare(b.photoId)),

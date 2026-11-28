@@ -235,3 +235,17 @@ CREATE TABLE IF NOT EXISTS site_visit_copilot.eval_item_results
 )
 ENGINE = MergeTree
 ORDER BY (eval_run_id, test_visit, item_id, part_id, metric);
+
+-- The leave-site gate: one row each time a visit is marked done or opened again. The newest row counts.
+-- override_reason is set when the consultant left with must-haves open; open_gaps_json lists those (LeaveGap[]).
+-- The server also creates this table on start (NEWER_COLUMNS in partners/clickhouse.ts).
+CREATE TABLE IF NOT EXISTS site_visit_copilot.visit_closures
+(
+    visit_id        String,
+    status          LowCardinality(String),                 -- done, open
+    override_reason Nullable(String),
+    open_gaps_json  String DEFAULT '[]',
+    at              DateTime64(3, 'UTC')
+)
+ENGINE = MergeTree
+ORDER BY (visit_id, at);

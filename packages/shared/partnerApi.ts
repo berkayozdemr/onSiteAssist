@@ -45,6 +45,8 @@ export const HomeownerRequestViewSchema = z.object({
   expiresAt: TimestampSchema,
   /** For photo requests: what was wrong with the last photo the homeowner sent, if one was turned down. */
   problem: z.string().nullable().optional(),
+  /** How the homeowner can reach the company: a phone number, an email address or both. Null when none is set. */
+  contact: z.string().nullable().optional(),
 });
 export type HomeownerRequestView = z.infer<typeof HomeownerRequestViewSchema>;
 
