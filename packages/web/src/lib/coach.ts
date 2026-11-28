@@ -31,26 +31,29 @@ const STATUS_WEIGHT: Record<CoachItem["status"], number> = { conflict: 3, missin
 
 const isOpen = (status: ItemStatus): status is CoachItem["status"] => status !== "filled" && status !== "hidden";
 
-function entriesOf(item: ChecklistItem, segmentName: string, output: Output | null): CoachItem[] {
+function entriesOf(item: ChecklistItem, segmentName: string, output: Output | null, mustHaves: Record<string, boolean>): CoachItem[] {
   const out = output?.items[item.id];
   if (item.type === "Image") {
     return item.parts.flatMap((part) => {
       const status = (out?.type === "Image" ? out.parts[part.id]?.status : undefined) ?? "missing";
       if (!isOpen(status)) return [];
-      return [{ key: `${item.id}:${part.id}`, itemId: item.id, partId: part.id, kind: "photo" as const, title: part.title, where: `${segmentName} · ${item.title}`, required: part.required, status }];
+      return [{ key: `${item.id}:${part.id}`, itemId: item.id, partId: part.id, kind: "photo" as const, title: part.title, where: `${segmentName} · ${item.title}`, required: mustHaves[`${item.id}:${part.id}`] ?? part.required, status }];
     });
   }
   if (item.type !== "Radio" && item.type !== "Checkbox" && item.type !== "Freetext") return [];
   const status = (out && out.type !== "Image" ? out.status : undefined) ?? "missing";
   if (!isOpen(status)) return [];
-  const required = item.type === "Checkbox" ? item.parts.some((part) => part.required) : item.required;
+  const required = mustHaves[item.id] ?? (item.type === "Checkbox" ? item.parts.some((part) => part.required) : item.required);
   const kind = status === "conflict" ? ("settle" as const) : status === "needs_human" ? ("confirm" as const) : ("ask" as const);
   return [{ key: item.id, itemId: item.id, kind, title: item.title, where: segmentName, required, status }];
 }
 
-/** Every open item and photo slot, most important first. Before the first run everything counts as missing. */
-export function openItems(checklist: Checklist, output: Output | null): CoachItem[] {
-  const all = checklist.blocks.flatMap((block) => block.segments.flatMap((segment) => segment.items.flatMap((item) => entriesOf(item, segment.name, output))));
+/**
+ * Every open item and photo slot, most important first. Before the first run everything counts as missing.
+ * `mustHaves` are the items an admin made a must-have, or took off the list (Admin page).
+ */
+export function openItems(checklist: Checklist, output: Output | null, mustHaves: Record<string, boolean> = {}): CoachItem[] {
+  const all = checklist.blocks.flatMap((block) => block.segments.flatMap((segment) => segment.items.flatMap((item) => entriesOf(item, segment.name, output, mustHaves))));
   const score = (entry: CoachItem) => (entry.required ? 10 : 0) + STATUS_WEIGHT[entry.status];
   // Array.sort is stable, so equal scores keep the order of the checklist.
   return all.sort((a, b) => score(b) - score(a));

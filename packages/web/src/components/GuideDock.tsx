@@ -9,10 +9,10 @@ import { leaveGaps, type Checklist, type VisitDetail } from "@onsite/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cameraLink } from "../camera/link";
+import { useAppSettings } from "../lib/appSettings";
 import { COACH_VERB, justFilled, openItems, type CoachItem } from "../lib/coach";
 import { Icon } from "./Icon";
 
-const TOP = 3;
 const FOLDED_KEY = "svc:guide-folded";
 
 const VERB_STYLE: Record<CoachItem["kind"], string> = {
@@ -44,9 +44,10 @@ export function GuideDock({ visit, onShowItem }: { visit: VisitDetail; onShowIte
   const [folded, setFolded] = useState(readFolded);
   const [gotIt, setGotIt] = useState<CoachItem[]>([]);
 
-  const open = useMemo(() => openItems(checklist, output), [checklist, output]);
+  const { guideTopN: TOP, mustHaves: overrides } = useAppSettings();
+  const open = useMemo(() => openItems(checklist, output, overrides), [checklist, output, overrides]);
   // The same count as the final check, so the two never disagree.
-  const mustHaves = useMemo(() => leaveGaps(checklist, output).length, [checklist, output]);
+  const mustHaves = useMemo(() => leaveGaps(checklist, output, overrides).length, [checklist, output, overrides]);
   const done = visit.closure?.status === "done";
 
   const fold = () =>

@@ -23,14 +23,16 @@ import { addressStreetLine, type Checklist, type OutreachRequest } from "@onsite
 import { HttpError } from "../errors";
 import { log } from "../log";
 import { PrevisitPrepReplySchema, previsitPrepPrompt, previsitPrepSystem } from "../prompts/previsit-prep";
+import { houseStyle, senderName, styleOf } from "../prompts/house-style";
 import { findItem, type ItemTarget } from "./checklistLookup";
 import { fallbackMessage, kindOf, newDraft, OPEN_STATUSES, sendOutreach, usableMessage } from "./index";
 import type { Deps } from "./textFacts";
 
-/** The most questions asked before a visit. More than a handful and people stop answering. */
+/**
+ * The most questions asked before a visit, as shipped. More than a handful and people stop answering. The
+ * number in use, and how long the questions stay open, are config.previsit, which an admin can change.
+ */
 export const MAX_PREP_QUESTIONS = 6;
-/** How long the prep questions stay open when no visit date is given. */
-const PREP_OPEN_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Candidate = { itemId: string; partId: string | null; target: ItemTarget };
@@ -81,13 +83,13 @@ const FALLBACK_TOPICS: { kind: "photo" | "text"; wording: RegExp }[] = [
   { kind: "text", wording: /^ownership/i },
 ];
 
-function fallbackPicks(candidates: Candidate[]): { candidate: Candidate; message: string }[] {
+function fallbackPicks(candidates: Candidate[], max: number): { candidate: Candidate; message: string }[] {
   const picks: { candidate: Candidate; message: string }[] = [];
   for (const topic of FALLBACK_TOPICS) {
     const candidate = candidates.find((entry) => kindOf(entry.target) === topic.kind && topic.wording.test(entry.target.slot?.title ?? entry.target.title) && !picks.some((pick) => pick.candidate === entry));
     if (candidate) picks.push({ candidate, message: prepFallbackMessage(candidate.target) });
   }
-  return picks.slice(0, MAX_PREP_QUESTIONS);
+  return picks.slice(0, max);
 }
 
 /** fallbackMessage greets and thanks for itself. In the prep the greeting comes once, in front of the first question. */
@@ -98,10 +100,11 @@ function prepFallbackMessage(target: ItemTarget): string {
 
 /** Picks the questions and writes their messages: one Gemini call on the fast model. */
 async function pickQuestions(deps: Deps, visitId: string, candidates: Candidate[]): Promise<{ candidate: Candidate; message: string }[]> {
+  const max = deps.config.previsit.maxQuestions;
   try {
     const { data } = await deps.partners.gemini.generateJson({
       tier: "fast",
-      system: previsitPrepSystem(MAX_PREP_QUESTIONS),
+      system: previsitPrepSystem(max) + houseStyle(styleOf(deps.config)),
       prompt: previsitPrepPrompt(
         candidates.map(({ target }) => ({
           kind: kindOf(target),
@@ -123,21 +126,21 @@ async function pickQuestions(deps: Deps, visitId: string, candidates: Candidate[
       if (!candidate || picks.some((taken) => taken.candidate === candidate)) continue;
       picks.push({ candidate, message: usableMessage(pick.message) ?? prepFallbackMessage(candidate.target) });
     }
-    if (picks.length > 0) return picks.slice(0, MAX_PREP_QUESTIONS);
+    if (picks.length > 0) return picks.slice(0, max);
   } catch (error) {
     console.warn(`Pre-visit questions of visit ${visitId} come from the fixed list: ${error instanceof Error ? error.message : error}`);
   }
-  return fallbackPicks(candidates);
+  return fallbackPicks(candidates, max);
 }
 
 const longDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 /** The greeting in front of the first question. */
-export function prepGreeting(total: number, visitDate?: string, place?: string): string {
+export function prepGreeting(total: number, visitDate?: string, place?: string, company: string | null = null): string {
   // The address tells the homeowner which appointment this is about, and that the message is not spam.
   const visit = `${visitDate ? `the visit on ${longDate(visitDate)}` : "the upcoming visit"}${place ? ` at ${place}` : ""}`;
   const count = total === 1 ? "one short question" : `${total} short questions`;
-  return `Hello, this is the assistant of your energy consultant. So that ${visit} is quick and nothing has to be asked twice, I have ${count} for you beforehand. You can answer by text, voice message or photo, whenever it suits you. If you are not sure about one, just write "skip".\n\n${total === 1 ? "Here it is:" : `Question 1 of ${total}:`}`;
+  return `Hello, this is the assistant of ${senderName(company)}. So that ${visit} is quick and nothing has to be asked twice, I have ${count} for you beforehand. You can answer by text, voice message or photo, whenever it suits you. If you are not sure about one, just write "skip".\n\n${total === 1 ? "Here it is:" : `Question 1 of ${total}:`}`;
 }
 
 /**
@@ -160,7 +163,7 @@ export async function startPrevisit(deps: Deps, visitId: string, input: { visitD
     if (picks.length === 0) throw new HttpError(422, "This checklist has nothing the homeowner could prepare alone.");
     const now = Date.now();
     // Open until the evening after the visit, and never shorter than an ordinary request.
-    const expiresAt = new Date(Math.max(now + deps.config.outreach.ttlDays * DAY_MS, visitEnd !== null ? visitEnd + DAY_MS : now + PREP_OPEN_DAYS * DAY_MS)).toISOString();
+    const expiresAt = new Date(Math.max(now + deps.config.outreach.ttlDays * DAY_MS, visitEnd !== null ? visitEnd + DAY_MS : now + deps.config.previsit.openDays * DAY_MS)).toISOString();
     queue = picks.map(({ candidate, message }, index) => ({
       ...newDraft(deps, { visitId, itemId: candidate.itemId, partId: candidate.partId }, message),
       // One millisecond apart, so the requests of one prep always sort in the order they are asked.
@@ -173,7 +176,7 @@ export async function startPrevisit(deps: Deps, visitId: string, input: { visitD
   }
 
   const first = queue[0]!;
-  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined));
+  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined, deps.config.company.name));
   return { requests: [sent, ...queue.slice(1)], started: true };
 }
 

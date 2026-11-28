@@ -47,6 +47,10 @@ export const HomeownerRequestViewSchema = z.object({
   problem: z.string().nullable().optional(),
   /** How the homeowner can reach the company: a phone number, an email address or both. Null when none is set. */
   contact: z.string().nullable().optional(),
+  /** The company's name, when one is set in the settings. */
+  company: z.string().nullable().optional(),
+  /** How strict the guided camera is about sharpness and light. */
+  photoStrictness: z.enum(["lenient", "normal", "strict"]).optional(),
 });
 export type HomeownerRequestView = z.infer<typeof HomeownerRequestViewSchema>;
 

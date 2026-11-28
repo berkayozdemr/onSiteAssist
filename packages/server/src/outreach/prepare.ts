@@ -12,6 +12,7 @@ import { answerKey, type Answer, type OutreachRequest } from "@onsite/shared";
 import { log } from "../log";
 import { OutreachBatchReplySchema, outreachBatchPrompt, outreachBatchSystem } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
+import { houseStyle, styleOf } from "../prompts/house-style";
 import { fallbackMessage, kindOf, newDraft, usableMessage } from "./index";
 import { preparing } from "./preparing";
 import type { Deps } from "./textFacts";
@@ -88,7 +89,7 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
     try {
       const { data } = await gemini.generateJson({
         tier: "fast",
-        system: outreachBatchSystem,
+        system: outreachBatchSystem + houseStyle(styleOf(deps.config)),
         prompt: outreachBatchPrompt(
           batch.map(({ target }) => ({
             kind: kindOf(target),
@@ -112,7 +113,7 @@ async function writeDrafts(deps: Deps, visitId: string, answers: Answer[]): Prom
       console.warn(`Homeowner messages of visit ${visitId} were prepared with the fixed text: ${error instanceof Error ? error.message : error}`);
     }
     // Each batch is stored as soon as it is written, so the first messages are ready while the rest are still on their way.
-    await store.insert("outreach", batch.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target))));
+    await store.insert("outreach", batch.map(({ itemId, partId, target }, index) => newDraft(deps, { visitId, itemId, partId }, written.get(index) ?? fallbackMessage(target, deps.config.company.name))));
     fromModel += written.size;
   }
   log.info(`Prepared ${open.length} homeowner messages`, { event: "outreach_prepared", visitId, drafts: open.length, written: fromModel });

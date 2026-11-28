@@ -104,5 +104,6 @@ export function createMemoryStore(): ClickHouseStore & { tables: Stored } {
     },
     listUsers: async () => latestBy(tables.users, (u) => u.phone),
     listSettings: async () => latestBy(tables.settings, (s) => s.key),
+    listSettingChanges: async (limit) => [...tables.settings].reverse().slice(0, limit),
   };
 }
