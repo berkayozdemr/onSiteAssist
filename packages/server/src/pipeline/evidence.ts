@@ -2,13 +2,11 @@
  * Small helpers for working with facts as evidence. Code only. Used by steps 5 to 8.
  * Nothing here calls a model: it ranks sources, compares values and maps a fact value to a checklist option.
  */
+import { currentFacts } from "./04-transcript";
 import { CROSS_CHECK_KEYS, FACT_KEYS, factLabel, type Evidence, type Fact, type FactKey, type FactKeySpec, type PhotoRecord } from "@onsite/shared";
 
-/** Facts that are still valid: a fact named by another fact's `supersedes` is outdated and left out. */
-export function currentFacts(facts: Fact[]): Fact[] {
-  const outdated = new Set(facts.map((fact) => fact.supersedes).filter((id) => id !== null));
-  return facts.filter((fact) => !outdated.has(fact.factId));
-}
+/** Facts that are still valid. One copy of the rule, owned by the transcript step that writes `supersedes`. */
+export { currentFacts };
 
 export function specOf(key: FactKey): FactKeySpec {
   return FACT_KEYS[key];

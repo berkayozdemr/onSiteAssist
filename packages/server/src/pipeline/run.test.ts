@@ -11,7 +11,7 @@ import type { SlotMatching } from "./types";
 const steps = vi.hoisted(() => ({ analyzePhotos: vi.fn(), matchPhotosToSlots: vi.fn(), understandTranscript: vi.fn() }));
 vi.mock("./02-photo-vision", () => ({ analyzePhotos: steps.analyzePhotos }));
 vi.mock("./03-slot-matching", () => ({ matchPhotosToSlots: steps.matchPhotosToSlots }));
-vi.mock("./04-transcript", () => ({ understandTranscript: steps.understandTranscript }));
+vi.mock("./04-transcript", async (original) => ({ ...(await original<typeof import("./04-transcript")>()), understandTranscript: steps.understandTranscript }));
 
 const config = testConfig();
 const flat = flattenChecklist(testChecklist);
@@ -208,6 +208,8 @@ describe("run.ts: partial runs for the fix loop", () => {
     steps.understandTranscript.mockResolvedValue({ segments: [sms], facts: [saidFact("steep_stairs", "yes", { segment: 41, origin: "sms" })] });
     const output = await runPipeline(deps, { scope: "partial", visitId: "v_test", trigger: { type: "new_text", segmentIndexes: [41] } });
     expect(steps.understandTranscript.mock.calls[0]![1]).toEqual([sms]);
+    // The stored facts go along so the new statement can replace an earlier one.
+    expect(steps.understandTranscript.mock.calls[0]![2].priorFacts.length).toBeGreaterThan(0);
     expect(output.flags.map((flag) => flag.ruleId)).toContain("tight_access");
   });
 

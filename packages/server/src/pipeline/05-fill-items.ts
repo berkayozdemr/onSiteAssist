@@ -85,6 +85,9 @@ export async function fillItems(
           schema: FillReplySchema,
           visitId: ctx.visitId,
           step: "fill_items",
+          // The facts are already extracted, so picking options needs little thinking. Measured on the sample
+          // visit: far fewer output tokens and a much shorter wait, with the same answers.
+          thinkingLevel: "low",
         });
         for (const draft of draftsFromReply(reply.data, ask, factsById)) {
           drafts.push(draft);
