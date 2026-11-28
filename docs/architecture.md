@@ -327,6 +327,16 @@ sequenceDiagram
 | Trust level | A homeowner photo is treated like any photo. A homeowner text answer is treated like a transcript statement, so a photo can still overrule it. |
 | Webhooks | Vonage needs a public HTTPS address for inbound messages and delivery status. That is one reason to deploy the backend instead of running it only on a laptop. |
 
+### Pre-visit prep
+
+The same bot can also ask before the visit, so the consultant arrives with part of the checklist filled and nothing has to be fetched in a second trip. `POST /api/visits/:id/previsit` (a tick box when the visit is created, or a button on the visit page) starts it:
+
+1. One Gemini call picks, from the visit's own checklist, at most six entries a homeowner can give alone and safely (a photo of the open meter cabinet, the meter, the heating's nameplate, a few facts about the house) and writes the question for each. Anything that needs judgment, measuring, climbing or a signature is left out. Without Gemini a fixed list of topics is used.
+2. The questions are stored as ordinary requests that carry their place in the row (`prep`). The first goes out with a greeting; the others wait as drafts.
+3. Each answer is handled exactly like any other reply (photo check, answer written to the item, fix loop). When a question is closed, the next one goes out in the same message as the thank-you. "Skip" or "I do not know" closes the question unanswered and moves on; "stop" closes all that were not asked yet.
+
+Only one prep question is open at a time, and nothing more is sent until the homeowner answers. The code is in `outreach/previsit.ts`.
+
 ## 6. Data model
 
 Everything hangs off a **visit**, and the central idea is the **fact**: one small claim ("roof material = fibre cement") with exactly one source, either a photo or a transcript segment. Answers point at facts, and flags point at facts. That is the evidence chain.
@@ -581,6 +591,7 @@ The API has five groups: visits, the pipeline, fixing, the homeowner loop and ev
 | `POST /api/camera/hint` | One camera frame plus the target slot in, `ok` or one hint out. The hint also comes back as Gradium audio. |
 | **Homeowner loop** |  |
 | `POST /api/visits/:id/outreach` | Draft the SMS for an item. With `send: true`, send it through Vonage. |
+| `POST /api/visits/:id/previsit` | Start the pre-visit prep: the bot asks the homeowner a few questions before the visit, one after the other, and the answers fill the checklist. |
 | `GET /api/h/:token` | What the homeowner upload page needs: the question and the target. |
 | `POST /api/h/:token/photo` | Homeowner photo upload, feeds the fix loop. |
 | `POST /webhooks/vonage/inbound` | Vonage calls this when the homeowner replies by SMS. |

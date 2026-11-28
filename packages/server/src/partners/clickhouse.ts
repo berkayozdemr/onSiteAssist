@@ -123,6 +123,7 @@ export function createClickHouseStore(config: Config["clickhouse"]): ClickHouseS
 const NEWER_COLUMNS = [
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS channel Nullable(String)",
   "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS chat_json Nullable(String)",
+  "ALTER TABLE outreach ADD COLUMN IF NOT EXISTS prep_json Nullable(String)",
   // A whole table that is newer than the first deploy: the leave-site gate's records.
   `CREATE TABLE IF NOT EXISTS visit_closures (visit_id String, status LowCardinality(String), override_reason Nullable(String), open_gaps_json String DEFAULT '[]', at DateTime64(3, 'UTC')) ENGINE = MergeTree ORDER BY (visit_id, at)`,
 ];

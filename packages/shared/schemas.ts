@@ -641,6 +641,13 @@ export const OutreachChatSchema = z.object({
 });
 export type OutreachChat = z.infer<typeof OutreachChatSchema>;
 
+/**
+ * Set on a request that belongs to the pre-visit prep: the questions the bot asks the homeowner before the
+ * visit, one after the other. `position` starts at 1. Only one of them is open at a time; the others wait as drafts.
+ */
+export const OutreachPrepSchema = z.object({ position: z.number().int().min(1), total: z.number().int().min(1) });
+export type OutreachPrep = z.infer<typeof OutreachPrepSchema>;
+
 export const OutreachRequestSchema = z.object({
   requestId: z.string(),
   visitId: VisitIdSchema,
@@ -662,5 +669,7 @@ export const OutreachRequestSchema = z.object({
   channel: OutreachChannelSchema.nullable().optional(),
   /** Where the WhatsApp conversation stands. Not set for SMS. */
   chat: OutreachChatSchema.nullable().optional(),
+  /** Set when the request is one of the pre-visit prep questions. See server/src/outreach/previsit.ts. */
+  prep: OutreachPrepSchema.nullable().optional(),
 });
 export type OutreachRequest = z.infer<typeof OutreachRequestSchema>;

@@ -3,6 +3,7 @@ import {
   ItemUpdateSchema,
   OpsSummarySchema,
   OutreachReplySchema,
+  PrevisitReplySchema,
   StartRunResultSchema,
   UploadPhotosResultSchema,
   UploadTranscriptResultSchema,
@@ -12,6 +13,7 @@ import {
   type CreateVisitBody,
   type HumanEdit,
   type OutreachBody,
+  type PrevisitBody,
 } from "@onsite/shared";
 import { z } from "zod";
 
@@ -101,6 +103,9 @@ export const eventsUrl = (visitId: string, runId: string) => `${visitPath(visitI
 
 /** Drafts or sends the SMS to the homeowner. See OutreachBodySchema for the three ways to call it. */
 export const outreach = (visitId: string, body: OutreachBody) => api(`${visitPath(visitId)}/outreach`, OutreachReplySchema, json("POST", body));
+
+/** Starts the pre-visit prep: the assistant asks the homeowner a few questions before the visit. */
+export const startPrevisit = (visitId: string, body: PrevisitBody) => api(`${visitPath(visitId)}/previsit`, PrevisitReplySchema, json("POST", body));
 
 /** The ops page: runs, failures, step timings, tokens and cost over the last `hours`. */
 export const getOpsSummary = (hours: number) => api(`/api/ops/summary?hours=${hours}`, OpsSummarySchema);
