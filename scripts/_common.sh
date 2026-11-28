@@ -3,8 +3,6 @@
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 TARGET="${1:-production}"
-# A "#" here is a pasted comment that the shell did not strip (zsh does not, by default).
-case "$TARGET" in "#"*) TARGET="production" ;; esac
 case "$TARGET" in
   production) ENV_PATH=".env"; SUFFIX="" ;;
   staging)    ENV_PATH=".env.staging"; SUFFIX="-staging" ;;
