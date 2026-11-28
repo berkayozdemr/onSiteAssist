@@ -2,7 +2,7 @@
  * Runs step 4 on one transcript file with the real Gemini model and prints what came out.
  * One model call per file.
  *
- *   pnpm --filter @onsite/server exec tsx --env-file-if-exists=../../.env scripts/try-transcript.ts <transcript.json> [--note "voice note text"] [--out result.json]
+ *   pnpm --filter @onsite/server exec tsx --env-file-if-exists=../../.env scripts/try-transcript.ts <transcript.json> [--note "voice note text"] [--thinking low|medium|high] [--out result.json]
  *
  * With --note, the note is read in a second call as a new segment on top of the facts of the first call,
  * the way a voice note arrives after the pipeline has run.
@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { TranscriptSchema, type Fact } from "@onsite/shared";
 import { loadConfig } from "../src/config";
-import { createGeminiClient } from "../src/partners/gemini";
+import { createGeminiClient, type GeminiThinkingLevel } from "../src/partners/gemini";
 import { currentFacts, nextSegmentIndex, textSegment, understandTranscript, type TranscriptResult } from "../src/pipeline/04-transcript";
 import type { RunContext } from "../src/pipeline/types";
 import { meetingSegments } from "../src/transcript/route";
@@ -48,10 +48,11 @@ function print(result: TranscriptResult, allFacts: Fact[]) {
   for (const drop of result.dropped) console.log(`  DROPPED (${drop.reason}): ${drop.key} = ${drop.value} [${drop.segmentIndex}] "${drop.quote}"`);
 }
 
+const thinkingLevel = flag("--thinking") as GeminiThinkingLevel | undefined;
 const transcript = TranscriptSchema.parse(JSON.parse(readFileSync(file, "utf8")));
 const segments = meetingSegments(visitId, transcript);
 console.log(`${file}: ${segments.length} segments`);
-const meeting = await understandTranscript(ctx, segments, { meetingName: transcript.meetingName });
+const meeting = await understandTranscript(ctx, segments, { meetingName: transcript.meetingName, thinkingLevel });
 print(meeting, meeting.facts);
 
 let noteResult: TranscriptResult | undefined;
@@ -59,7 +60,7 @@ const note = flag("--note");
 if (note) {
   const segment = textSegment({ visitId, nextSegmentIndex: nextSegmentIndex(segments), text: note, origin: "voice_note" });
   console.log(`\nVoice note as segment ${segment.segmentIndex}: ${segment.text}`);
-  noteResult = await understandTranscript(ctx, [segment], { priorFacts: meeting.facts });
+  noteResult = await understandTranscript(ctx, [segment], { priorFacts: meeting.facts, thinkingLevel });
   print(noteResult, [...meeting.facts, ...noteResult.facts]);
 }
 

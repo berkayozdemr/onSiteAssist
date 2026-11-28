@@ -214,7 +214,7 @@ describe("understandTranscript", () => {
     expect((await understandTranscript(ctx, [])).facts).toEqual([]);
     const result = await understandTranscript(ctx, segments);
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ tier: "strong", step: "transcript" });
+    expect(calls[0]).toMatchObject({ tier: "strong", step: "transcript", thinkingLevel: "low" });
     expect(calls[0]?.prompt).toContain("[1] Speaker 2: We want the heat pump, yes. And PV too.");
     expect(result.facts).toHaveLength(1);
   });

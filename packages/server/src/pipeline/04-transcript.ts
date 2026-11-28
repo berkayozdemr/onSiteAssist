@@ -23,6 +23,7 @@ import {
   type TextOrigin,
   type TranscriptSegment,
 } from "@onsite/shared";
+import type { GeminiThinkingLevel } from "../partners/gemini";
 import { buildTranscriptPrompt, TranscriptReplySchema, transcriptSystem, type TranscriptReply } from "../prompts/04-transcript";
 import type { RunContext, TranscriptUnderstanding } from "./types";
 
@@ -49,7 +50,15 @@ export type UnderstandTranscriptOptions = {
    * SMS reply), so a new fact can supersede a stored one.
    */
   priorFacts?: Fact[];
+  /** Overrides the step's thinking level. For trying a model out, not for the pipeline. */
+  thinkingLevel?: GeminiThinkingLevel;
 };
+
+/**
+ * Reading a transcript is extraction, not a puzzle. At the default thinking level the strong model did not
+ * answer within the client's 90 second limit on a 292 segment transcript, so the step asks for little thinking.
+ */
+const TRANSCRIPT_THINKING_LEVEL: GeminiThinkingLevel = "low";
 
 export async function understandTranscript(
   ctx: RunContext,
@@ -65,6 +74,7 @@ export async function understandTranscript(
     schema: TranscriptReplySchema,
     visitId: ctx.visitId,
     step: "transcript",
+    thinkingLevel: options.thinkingLevel ?? TRANSCRIPT_THINKING_LEVEL,
   });
 
   return interpretTranscriptReply({ visitId: ctx.visitId, segments, reply: data, priorFacts: options.priorFacts });
