@@ -4,3 +4,4 @@ export * from "./schemas";
 export * from "./api";
 export * from "./flat";
 export * from "./ids";
+export * from "./partnerApi";
