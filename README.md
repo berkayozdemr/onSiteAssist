@@ -127,15 +127,9 @@ gcloud services api-keys create --project "$GCP_PROJECT_ID" --display-name "site
   --api-target=service=solar.googleapis.com --api-target=service=geocoding-backend.googleapis.com
 # copy keyString from the output into .env as GOOGLE_MAPS_API_KEY, then ./scripts/deploy.sh
 ```
-## Live coach
+## The guide
 
-"Start live coach" on a visit records the talk while the visit is going on, so nothing is forgotten before leaving.
-
-- The phone cuts the recording into pieces of 12 to 25 seconds, at a pause when there is one (`packages/web/src/voice/liveRecorder.ts`). A quiet room sends nothing.
-- `POST /api/visits/:id/live-audio` turns a piece into text with Gradium, stores it as a meeting segment and starts a partial run with the "new text" trigger (`packages/server/src/live/`). The normal pipeline does the rest, so the answers and their evidence are the same as with an uploaded transcript. A piece that arrives while a run is busy waits and goes into the next run.
-- A dock at the bottom of the checklist shows how many items are still open and the three that matter most: required before optional, then a conflict, a missing answer, an unsure answer, then checklist order (`packages/web/src/lib/coach.ts`). A photo row opens the guided camera and the recording goes on meanwhile.
-
-Needs `GRADIUM_API_KEY`. One microphone hears both people, so live segments have no speaker; step 4 decides the role from what is said. A visit that was recorded live already has its transcript, so a Reonic transcript file cannot be added to it afterwards.
+Every visit has a guide at the bottom of the checklist (`packages/web/src/components/GuideDock.tsx`). It shows how many items are still open, the three that matter most with what to do for each, and the button to the final check. The order is required before optional, then a conflict, a missing answer, an unsure answer, then checklist order (`packages/web/src/lib/coach.ts`). A photo row opens the guided camera; any other row jumps to the item.
 
 ## Deploy
 

@@ -57,7 +57,7 @@ const output = {
   },
 } as unknown as Output;
 
-describe("live coach ranking", () => {
+describe("guide ranking", () => {
   it("puts required before optional, conflicts before gaps, and keeps the checklist order otherwise", () => {
     const open = openItems(checklist, output);
     expect(open.map((entry) => `${entry.kind} ${entry.key}`)).toEqual(["settle earthing", "ask fuse", "photo photos:open", "confirm unsure", "ask optional_text"]);
