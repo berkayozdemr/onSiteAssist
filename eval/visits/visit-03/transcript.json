@@ -1,0 +1,430 @@
+{
+  "meetingName": "Site visit - two-flat house, PV and heat pump",
+  "segments": [
+    {
+      "timeSeconds": 4.64,
+      "speaker": "Speaker 1",
+      "text": "Mr Yilmaz? Hi, Tobias Brandl, Sonnwerk."
+    },
+    {
+      "timeSeconds": 7.5,
+      "speaker": "Speaker 2",
+      "text": "Hello, yes. Sorry, I only just got here myself, traffic was terrible."
+    },
+    {
+      "timeSeconds": 11.8,
+      "speaker": "Speaker 1",
+      "text": "No problem. So you don't live here?"
+    },
+    {
+      "timeSeconds": 14.84,
+      "speaker": "Speaker 2",
+      "text": "No, no. I own the house but I don't live in it. Both flats are rented out, I live across town."
+    },
+    {
+      "timeSeconds": 23.38,
+      "speaker": "Speaker 1",
+      "text": "Two flats. So ground floor and upstairs, two households?"
+    },
+    {
+      "timeSeconds": 26.91,
+      "speaker": "Speaker 2",
+      "text": "Exactly. A young couple downstairs and a family upstairs."
+    },
+    {
+      "timeSeconds": 31.19,
+      "speaker": "Speaker 1",
+      "text": "Okay, so a multi-family house for my form. Are the tenants in? I'd need to get into the cellar."
+    },
+    {
+      "timeSeconds": 39.0,
+      "speaker": "Speaker 2",
+      "text": "I've got the key for the cellar. Mostly."
+    },
+    {
+      "timeSeconds": 43.57,
+      "speaker": "Speaker 1",
+      "text": "Mostly. Okay. We'll see. What are you planning, roughly?"
+    },
+    {
+      "timeSeconds": 47.57,
+      "speaker": "Speaker 2",
+      "text": "Solar on the roof, and the gas boiler is twenty years old so I want to hear about a heat pump as well."
+    },
+    {
+      "timeSeconds": 56.17,
+      "speaker": "Speaker 1",
+      "text": "Both, good. How big should the PV be?"
+    },
+    {
+      "timeSeconds": 60.63,
+      "speaker": "Speaker 2",
+      "text": "Small. Five to seven kilowatt peak, something like that. The tenants have their own electricity, so I only need it for the heating and the common areas."
+    },
+    {
+      "timeSeconds": 70.03,
+      "speaker": "Speaker 1",
+      "text": "Five to seven. Okay. And when do you want it done?"
+    },
+    {
+      "timeSeconds": 75.52,
+      "speaker": "Speaker 2",
+      "text": "As soon as possible, really. I've been putting this off for two years."
+    },
+    {
+      "timeSeconds": 81.54,
+      "speaker": "Speaker 1",
+      "text": "As soon as possible. Got it."
+    },
+    {
+      "timeSeconds": 84.35,
+      "speaker": "Speaker 1",
+      "text": "Have you had other offers?"
+    },
+    {
+      "timeSeconds": 87.95,
+      "speaker": "Speaker 2",
+      "text": "Yes, one. I filled in one of those online forms and got an offer by email the next day. No visit, nothing."
+    },
+    {
+      "timeSeconds": 95.61,
+      "speaker": "Speaker 1",
+      "text": "Those are quick, yes. Is the building listed?"
+    },
+    {
+      "timeSeconds": 100.01,
+      "speaker": "Speaker 2",
+      "text": "No. It's from the fifties, nothing special."
+    },
+    {
+      "timeSeconds": 103.75,
+      "speaker": "Speaker 1",
+      "text": "Good. And the roof, do you know what tiles are on it?"
+    },
+    {
+      "timeSeconds": 108.01,
+      "speaker": "Speaker 2",
+      "text": "Those are Frankfurt pans, I believe. The roofer told me that years ago when he fixed the ridge."
+    },
+    {
+      "timeSeconds": 115.6,
+      "speaker": "Speaker 1",
+      "text": "Okay. I'll take a close-up from the skylight anyway, the planner likes to see it."
+    },
+    {
+      "timeSeconds": 122.07,
+      "speaker": "Speaker 2",
+      "text": "The skylight is in the stairwell, we can go up."
+    },
+    {
+      "timeSeconds": 126.01,
+      "speaker": "Speaker 1",
+      "text": "Is there anything on the roof already? Solar thermal, PV?"
+    },
+    {
+      "timeSeconds": 130.39,
+      "speaker": "Speaker 2",
+      "text": "No solar thermal, no."
+    },
+    {
+      "timeSeconds": 132.34,
+      "speaker": "Speaker 2",
+      "text": "Well. The tenant downstairs has one of those balcony panels. 600 watts, I think. He plugged it in on the terrace last year."
+    },
+    {
+      "timeSeconds": 140.73,
+      "speaker": "Speaker 1",
+      "text": "That counts, actually. An existing balcony system has to go on the registration. 600 watts, since last year, belongs to the tenant."
+    },
+    {
+      "timeSeconds": 148.67,
+      "speaker": "Speaker 2",
+      "text": "Really? It's tiny."
+    },
+    {
+      "timeSeconds": 151.25,
+      "speaker": "Speaker 1",
+      "text": "Really. Okay, how do the flats get their hot water?"
+    },
+    {
+      "timeSeconds": 155.23,
+      "speaker": "Speaker 2",
+      "text": "Oh, we just have a small heater under the sink. In each flat."
+    },
+    {
+      "timeSeconds": 160.08,
+      "speaker": "Speaker 1",
+      "text": "Electric ones. Okay. I'll have a look in the cellar anyway."
+    },
+    {
+      "timeSeconds": 165.51,
+      "speaker": "Speaker 2",
+      "text": "Sure."
+    },
+    {
+      "timeSeconds": 166.82,
+      "speaker": "Speaker 1",
+      "text": "Let's start outside. I'll take a couple of photos of the house."
+    },
+    {
+      "timeSeconds": 172.57,
+      "speaker": "Speaker 2",
+      "text": "Go ahead."
+    },
+    {
+      "timeSeconds": 174.18,
+      "speaker": "Speaker 1",
+      "text": "Ugh. The sun is right in my face on this side. I hope that photo of the front is usable."
+    },
+    {
+      "timeSeconds": 181.4,
+      "speaker": "Speaker 2",
+      "text": "It's better from the garden."
+    },
+    {
+      "timeSeconds": 184.51,
+      "speaker": "Speaker 1",
+      "text": "Yes, that one's good. Dormer, satellite dish, I've got it all."
+    },
+    {
+      "timeSeconds": 189.23,
+      "speaker": "Speaker 1",
+      "text": "Scaffolding, that works. There's a paved path all along the side of the house."
+    },
+    {
+      "timeSeconds": 195.53,
+      "speaker": "Speaker 2",
+      "text": "The roofer had his scaffolding there too."
+    },
+    {
+      "timeSeconds": 199.45,
+      "speaker": "Speaker 1",
+      "text": "Perfect. Where would an outdoor unit go, if we do the heat pump? The garden side?"
+    },
+    {
+      "timeSeconds": 205.94,
+      "speaker": "Speaker 2",
+      "text": "On the side with the lawn, I'd say. By the cellar window."
+    },
+    {
+      "timeSeconds": 211.11,
+      "speaker": "Speaker 1",
+      "text": "Okay. That's good, the next house is a fair bit away. I paced it out, roughly twelve metres to the neighbour's house."
+    },
+    {
+      "timeSeconds": 218.59,
+      "speaker": "Speaker 2",
+      "text": "They won't hear anything."
+    },
+    {
+      "timeSeconds": 221.75,
+      "speaker": "Speaker 1",
+      "text": "At twelve metres, no. Cellar?"
+    },
+    {
+      "timeSeconds": 224.75,
+      "speaker": "Speaker 2",
+      "text": "This way. Careful, the light switch is on the wrong side."
+    },
+    {
+      "timeSeconds": 229.59,
+      "speaker": "Speaker 1",
+      "text": "Found it. Where's the meter cabinet?"
+    },
+    {
+      "timeSeconds": 232.73,
+      "speaker": "Speaker 2",
+      "text": "At the end, the beige door."
+    },
+    {
+      "timeSeconds": 235.85,
+      "speaker": "Speaker 1",
+      "text": "Okay. Hm. This is from the eighties, I'd guess. There are breakers, that's good. An old meter still."
+    },
+    {
+      "timeSeconds": 242.88,
+      "speaker": "Speaker 2",
+      "text": "Does it need replacing? The online people said probably yes."
+    },
+    {
+      "timeSeconds": 247.4,
+      "speaker": "Speaker 1",
+      "text": "I honestly can't tell from here whether there's a free meter slot. I'm not sure. I'll let our electrician decide that from the photos."
+    },
+    {
+      "timeSeconds": 256.53,
+      "speaker": "Speaker 2",
+      "text": "Okay."
+    },
+    {
+      "timeSeconds": 257.71,
+      "speaker": "Speaker 1",
+      "text": "I'm trying to get the meter itself. The display reflects my flash every time. I'll try again later without the flash."
+    },
+    {
+      "timeSeconds": 265.08,
+      "speaker": "Speaker 2",
+      "text": "Do you need the number? I don't know it by heart, it's on the bill."
+    },
+    {
+      "timeSeconds": 270.51,
+      "speaker": "Speaker 1",
+      "text": "Then send me the bill, please, that's easier."
+    },
+    {
+      "timeSeconds": 274.75,
+      "speaker": "Speaker 2",
+      "text": "Will do."
+    },
+    {
+      "timeSeconds": 276.81,
+      "speaker": "Speaker 1",
+      "text": "And where's the house connection box? I don't see it in here."
+    },
+    {
+      "timeSeconds": 282.46,
+      "speaker": "Speaker 2",
+      "text": "It's behind the upstairs tenant's storage compartment. That one's locked, and I don't have that key today."
+    },
+    {
+      "timeSeconds": 288.82,
+      "speaker": "Speaker 1",
+      "text": "Okay. Then I can't photograph it today. I'll need a photo of the house connection box later, that one's important."
+    },
+    {
+      "timeSeconds": 295.84,
+      "speaker": "Speaker 2",
+      "text": "I can ask the tenant to take one."
+    },
+    {
+      "timeSeconds": 299.17,
+      "speaker": "Speaker 1",
+      "text": "Please do. Open the cover if she can, so we can see the fuses."
+    },
+    {
+      "timeSeconds": 305.01,
+      "speaker": "Speaker 2",
+      "text": "I'll tell her."
+    },
+    {
+      "timeSeconds": 307.25,
+      "speaker": "Speaker 1",
+      "text": "And this is the boiler. I'll take a photo of that."
+    },
+    {
+      "timeSeconds": 312.25,
+      "speaker": "Speaker 2",
+      "text": "It's a gas boiler. 2005 or so."
+    },
+    {
+      "timeSeconds": 315.58,
+      "speaker": "Speaker 1",
+      "text": "Runs fine?"
+    },
+    {
+      "timeSeconds": 317.65,
+      "speaker": "Speaker 2",
+      "text": "It had a new pump two years ago. Otherwise yes."
+    },
+    {
+      "timeSeconds": 321.49,
+      "speaker": "Speaker 1",
+      "text": "Okay. How wide is the way down here, for bringing equipment in? I didn't bring the laser down."
+    },
+    {
+      "timeSeconds": 328.07,
+      "speaker": "Speaker 2",
+      "text": "The cellar door? About 90 centimetres, I'd say. It's a normal door."
+    },
+    {
+      "timeSeconds": 332.61,
+      "speaker": "Speaker 1",
+      "text": "I'll take your word for it for now."
+    },
+    {
+      "timeSeconds": 337.03,
+      "speaker": "Speaker 2",
+      "text": "The stairs are wide too. The tenants get their bikes down."
+    },
+    {
+      "timeSeconds": 341.55,
+      "speaker": "Speaker 1",
+      "text": "Good sign. Okay, let's go up to that skylight."
+    },
+    {
+      "timeSeconds": 346.08,
+      "speaker": "Speaker 2",
+      "text": "Third floor. No lift, sorry."
+    },
+    {
+      "timeSeconds": 349.39,
+      "speaker": "Speaker 1",
+      "text": "I've had worse. Okay, I can see the tiles nicely from here. Got the close-up."
+    },
+    {
+      "timeSeconds": 355.67,
+      "speaker": "Speaker 2",
+      "text": "See, Frankfurt pans."
+    },
+    {
+      "timeSeconds": 358.59,
+      "speaker": "Speaker 1",
+      "text": "Mm. I'll let the planner look at it."
+    },
+    {
+      "timeSeconds": 362.35,
+      "speaker": "Speaker 2",
+      "text": "Is that everything?"
+    },
+    {
+      "timeSeconds": 363.99,
+      "speaker": "Speaker 1",
+      "text": "Nearly. For the grid operator, I need your date of birth."
+    },
+    {
+      "timeSeconds": 368.74,
+      "speaker": "Speaker 2",
+      "text": "Third of September, 1965."
+    },
+    {
+      "timeSeconds": 371.37,
+      "speaker": "Speaker 1",
+      "text": "Thanks. And the timeline, you said as soon as possible."
+    },
+    {
+      "timeSeconds": 376.48,
+      "speaker": "Speaker 2",
+      "text": "Actually, wait. The family upstairs is moving out in spring and I'm redoing the bathroom up there. I don't want two building sites at once. Let's say after that, in four to six months."
+    },
+    {
+      "timeSeconds": 388.9,
+      "speaker": "Speaker 1",
+      "text": "So four to six months from now. I'll put that instead."
+    },
+    {
+      "timeSeconds": 394.04,
+      "speaker": "Speaker 2",
+      "text": "Yes. That's more realistic."
+    },
+    {
+      "timeSeconds": 396.88,
+      "speaker": "Speaker 1",
+      "text": "Fine. Then I have most of it. I still need the house connection box and the meter number from you."
+    },
+    {
+      "timeSeconds": 403.8,
+      "speaker": "Speaker 2",
+      "text": "I'll send both this week."
+    },
+    {
+      "timeSeconds": 407.27,
+      "speaker": "Speaker 1",
+      "text": "Great. Then you'll get the offer once we have those."
+    },
+    {
+      "timeSeconds": 411.12,
+      "speaker": "Speaker 2",
+      "text": "Thank you for coming."
+    }
+  ]
+}
