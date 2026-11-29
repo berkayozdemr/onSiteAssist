@@ -13,7 +13,7 @@ Built for the Reonic track at Big Berlin Hack, November 2026.
 No sign-in is needed. **Sign-in is switched off on this deployment for the convenience of the jury** (`DEMO_MODE=true`). The app shows a "Demo mode" line while it is off.
 
 1. Open the link on a phone, a tablet or a laptop.
-2. Choose **Load the sample visit** and then **Fill the checklist**. A full visit is filled in about two minutes.
+2. Tap **Try a demo visit**. The app makes a visit from bundled test data (9 photos and a transcript of an old farmhouse) and fills the checklist in about two minutes. Nothing has to be uploaded.
 3. Look around: every answer opens its evidence, and the **Ops**, **Evals** and **Admin** pages are open too.
 
 **Try the message to the homeowner on your own phone.** On an open photo slot choose **Ask homeowner**. Then either:
@@ -28,6 +28,7 @@ What demo mode changes, and how sign-in comes back:
 - Every visitor is an admin and sees every visit. The deployment holds test data only.
 - Users, settings and integrations can be read but not changed.
 - Messages are limited to 30 a day for the whole demo, and model spend to a daily limit.
+- **Try a demo visit** runs the real pipeline on test data. A demo visit made in the last 10 minutes is opened again instead of paying for a new run (`DEMO_VISIT_REUSE_MINUTES`). The meter cabinet photo is left out on purpose, so the guided camera has an open slot to show.
 - Remove `DEMO_MODE` from `.env` and deploy again, and the app is behind the sign-in by SMS code or access code as before. The sign-in code is untouched, and the switch is off unless it is set.
 
 | | |
@@ -271,7 +272,7 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
 | `ACCESS_CODE`, `ADMIN_ACCESS_CODE` | Shared sign-in codes | In production the server refuses every request when no sign-in is set up. |
 | `ADMIN_PHONES`, `LOGIN_PHONE_ALLOWLIST` | Sign-in by SMS code | Numbers with country code, separated by commas. |
-| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. Set `DAILY_COST_LIMIT_USD` with it. `DEMO_MESSAGES_PER_DAY` (30) limits messages. |
+| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. Set `DAILY_COST_LIMIT_USD` with it. `DEMO_MESSAGES_PER_DAY` (30) limits messages. `DEMO_VISIT_REUSE_MINUTES` (10) is how long **Try a demo visit** opens the last demo visit again instead of starting a new run. |
 | `LOGIN_HINT` | One line on the sign-in page | For example where a visitor finds the access code. Never the code itself. |
 | `PUBLIC_BASE_URL` | Links in messages, webhook addresses | The deploy script sets it. |
 

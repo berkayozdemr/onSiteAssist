@@ -24,6 +24,7 @@ const EnvSchema = z.object({
   LOGIN_HINT: optional,
   DEMO_MODE: optional,
   DEMO_MESSAGES_PER_DAY: optional,
+  DEMO_VISIT_REUSE_MINUTES: optionalNumber,
   ADMIN_PHONES: optional,
   LOGIN_PHONE_ALLOWLIST: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
@@ -127,6 +128,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
      */
     demoMode: e.DEMO_MODE === "true",
     demoMessagesPerDay: Math.max(0, Math.floor(Number(e.DEMO_MESSAGES_PER_DAY ?? "") || 30)),
+    /**
+     * "Try a demo visit" hands out the demo visit made within this many minutes instead of making, and paying
+     * for, a new one (visits/demo.ts). 0 makes a new visit on every tap.
+     */
+    demoVisitReuseMinutes: Number.isFinite(e.DEMO_VISIT_REUSE_MINUTES) ? Math.max(0, e.DEMO_VISIT_REUSE_MINUTES!) : 10,
     /** A second shared code that signs in as an admin. Empty means admins sign in by SMS only. */
     adminAccessCode: e.ADMIN_ACCESS_CODE,
     /** One line shown on the sign-in page, for example where a visitor finds the access code. Never the code itself. */
