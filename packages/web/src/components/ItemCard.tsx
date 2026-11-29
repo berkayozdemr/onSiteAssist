@@ -26,6 +26,8 @@ export type ItemCardProps = {
   flash: boolean;
   /** Photos taken offline that wait to be uploaded, per slot, keyed "itemId:partId". */
   pendingPhotos?: Map<string, number>;
+  /** The photo the camera has just uploaded for a slot and the server is still checking, keyed "itemId:partId". */
+  checkingPhotos?: Map<string, string>;
   onEdit: (edit: HumanEdit) => void;
   onOpenEvidence: (title: string, evidence: Evidence[], other?: { label: string; evidence: Evidence[] }[]) => void;
   onOpenSlotPhoto: (itemId: string, partId: string, photoId: string) => void;
@@ -243,6 +245,9 @@ function SlotRow({ props, part, slot }: { props: ItemCardProps; part: Extract<Ch
   const flagged = ATTENTION.includes(status);
   const hasPhotos = (slot?.photoIds.length ?? 0) > 0;
   const waiting = props.pendingPhotos?.get(`${item.id}:${part.id}`) ?? 0;
+  const uploaded = props.checkingPhotos?.get(`${item.id}:${part.id}`);
+  /** Shown ahead of the server's answer, so the slot does not look empty while the photo is checked. */
+  const checking = uploaded !== undefined && !slot?.photoIds.includes(uploaded) ? uploaded : undefined;
   const camera = cameraLink({ visitId, itemId: item.id, partId: part.id, title: part.title, description: part.description || undefined, problem: slot?.note ?? (hasPhotos ? undefined : "No photo yet") });
   return (
     <li className="rounded-xl bg-zinc-50 p-2.5 ring-1 ring-inset ring-zinc-200">
@@ -254,11 +259,12 @@ function SlotRow({ props, part, slot }: { props: ItemCardProps; part: Extract<Ch
           </p>
           {part.description && part.description !== part.title && <p className="mt-0.5 text-xs leading-snug text-zinc-500">{plainText(part.description)}</p>}
         </div>
-        {props.output && <StatusBadge status={status} />}
+        {props.output && !checking && <StatusBadge status={status} />}
       </div>
-      {hasPhotos && (
+      {(hasPhotos || checking) && (
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
-          {slot!.photoIds.map((photoId) => (
+          {checking && <Thumb visitId={visitId} photoId={checking} photo={context.photos.get(checking)} onClick={() => context.openPhoto(checking)} className="size-20" />}
+          {(slot?.photoIds ?? []).map((photoId) => (
             <Thumb key={photoId} visitId={visitId} photoId={photoId} photo={context.photos.get(photoId)} onClick={() => props.onOpenSlotPhoto(item.id, part.id, photoId)} className="size-20" />
           ))}
         </div>
@@ -268,13 +274,18 @@ function SlotRow({ props, part, slot }: { props: ItemCardProps; part: Extract<Ch
           <Icon name="upload" className="size-3.5" /> {waiting === 1 ? "1 photo saved on this phone" : `${waiting} photos saved on this phone`}, uploads when online
         </p>
       )}
-      {slot?.note && flagged && <div className="mt-2"><Note status={status}>{slot.note}</Note></div>}
+      {checking && (
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-900" data-testid="slot-checking" role="status">
+          <span className="size-3 animate-spin rounded-full border-2 border-sky-300 border-t-sky-800" aria-hidden /> Photo saved. Checking it…
+        </p>
+      )}
+      {slot?.note && flagged && !checking && <div className="mt-2"><Note status={status}>{slot.note}</Note></div>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Link
           to={camera}
-          className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition sm:flex-none ${flagged && props.output ? "bg-ink text-white hover:bg-zinc-800" : "bg-white text-zinc-700 ring-1 ring-inset ring-zinc-300 hover:bg-zinc-50"}`}
+          className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition sm:flex-none ${flagged && props.output && !checking ? "bg-ink text-white hover:bg-zinc-800" : "bg-white text-zinc-700 ring-1 ring-inset ring-zinc-300 hover:bg-zinc-50"}`}
         >
-          <Icon name="camera" /> {hasPhotos || waiting ? (flagged && !waiting ? "Retake photo" : "Add another photo") : "Take photo"}
+          <Icon name="camera" /> {hasPhotos || waiting || checking ? (flagged && !waiting && !checking ? "Retake photo" : "Add another photo") : "Take photo"}
         </Link>
         {flagged && props.output && (
           <button type="button" onClick={() => props.onAsk({ itemId: item.id, partId: part.id, title: part.title })} className={`${SECONDARY} min-h-10`}>

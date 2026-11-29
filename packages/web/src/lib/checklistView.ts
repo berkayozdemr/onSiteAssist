@@ -1,3 +1,4 @@
+import type { VisitDetail } from "@onsite/shared";
 import type { Filter } from "./checklist";
 
 /**
@@ -34,4 +35,18 @@ export function checklistViewToRestore(visitId: string): ChecklistView | null {
 /** The checklist calls this once it is on screen again, so a later visit to the page starts fresh. */
 export function checklistViewRestored(): void {
   cameraOpen = false;
+}
+
+/** A photo the guided camera has just uploaded for a slot. The server is still looking at it. */
+export type CameraPhoto = { itemId: string; partId: string; photoId: string };
+
+/**
+ * True once the checklist shows what became of a camera photo, so the page can stop asking the server: the photo
+ * sits in its slot, or it was looked at and no run is going any more (the slot did not take it, or the run failed).
+ */
+export function cameraPhotoSettled(visit: Pick<VisitDetail, "output" | "photos" | "run">, photo: CameraPhoto): boolean {
+  const item = visit.output?.items[photo.itemId];
+  if (item?.type === "Image" && item.parts[photo.partId]?.photoIds.includes(photo.photoId)) return true;
+  const analysed = visit.photos.some((entry) => entry.photoId === photo.photoId && entry.analyzedAt !== null);
+  return analysed && visit.run?.status !== "running";
 }
