@@ -21,6 +21,9 @@ const EnvSchema = z.object({
   ACCESS_CODE: optional,
   ALLOW_OPEN_ACCESS: optional,
   ADMIN_ACCESS_CODE: optional,
+  LOGIN_HINT: optional,
+  DEMO_MODE: optional,
+  DEMO_MESSAGES_PER_DAY: optional,
   ADMIN_PHONES: optional,
   LOGIN_PHONE_ALLOWLIST: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
@@ -117,8 +120,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     accessCode: e.ACCESS_CODE,
     /** Production refuses to serve without a sign-in unless this says so in words. Development is always open. */
     allowOpenAccess: e.ALLOW_OPEN_ACCESS === "true",
+    /**
+     * Demo mode, for a public demonstration: nobody signs in and everybody may look at everything, with a
+     * banner that says so. What an open app must not allow is switched off: changing users, settings and CRM
+     * integrations, and more than `demoMessagesPerDay` messages to phones a day. Off unless DEMO_MODE is "true".
+     */
+    demoMode: e.DEMO_MODE === "true",
+    demoMessagesPerDay: Math.max(0, Math.floor(Number(e.DEMO_MESSAGES_PER_DAY ?? "") || 30)),
     /** A second shared code that signs in as an admin. Empty means admins sign in by SMS only. */
     adminAccessCode: e.ADMIN_ACCESS_CODE,
+    /** One line shown on the sign-in page, for example where a visitor finds the access code. Never the code itself. */
+    loginHint: e.LOGIN_HINT?.trim().replace(/^(["'])(.*)\1$/, "$2").trim().slice(0, 200) || null,
     /** Phone numbers that are always admins. Separated by commas. See users.ts. */
     adminPhones: phoneList(e.ADMIN_PHONES),
     /** Phone numbers that may sign in as installers without a row in the users table. Separated by commas. */

@@ -83,6 +83,10 @@ const SessionSchema = z.object({
   /** What the signed-in person may see. Only an admin gets the ops page, the test visits and the admin page. */
   role: RoleSchema.nullable().default(null),
   name: z.string().nullable().default(null),
+  /** A line the operator wants shown on the sign-in page (LOGIN_HINT). Only sent while nobody is signed in. */
+  loginHint: z.string().nullable().default(null),
+  /** True when the server runs in demo mode: no sign-in, and changes to users and settings are refused. */
+  demo: z.boolean().default(false),
 });
 export type Session = z.infer<typeof SessionSchema>;
 const ChallengeSchema = z.object({ challenge: z.string(), expiresInSeconds: z.number() });

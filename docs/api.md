@@ -19,9 +19,11 @@ A CRM does not use this API. It has its own, versioned one: see [integration-api
 
 In production the server refuses every request when no way to sign in is set up, so a forgotten setting cannot leave it open. Locally, with nothing set, the app is open and everybody is an admin.
 
+`DEMO_MODE=true` switches sign-in off on purpose, for a demo with test data. Every visitor is an admin, `GET /api/auth/session` carries `demo: true`, and every write under `/api/admin/*` answers 403 `demo_mode`. Messages to homeowners are limited to `DEMO_MESSAGES_PER_DAY` (30) over all visitors, then the answer is 429. The switch is off unless it is set.
+
 | Route | Body | Does |
 | --- | --- | --- |
-| `GET /api/auth/session` | | Says whether a sign-in is needed, which ways are on, and who is signed in with which role |
+| `GET /api/auth/session` | | Says whether a sign-in is needed, which ways are on, and who is signed in with which role. While nobody is signed in it also carries `loginHint`, the line the operator set with `LOGIN_HINT` |
 | `POST /api/auth/login` | `{ code }` | Signs in with the shared access code (`ACCESS_CODE` as an installer, `ADMIN_ACCESS_CODE` as an admin) |
 | `POST /api/auth/sms/request` | `{ phone }` | Sends a six-digit code by SMS through Vonage Verify. The reply is the same whether or not the number is known, so the route does not reveal who is a user |
 | `POST /api/auth/sms/check` | `{ challenge, code }` | Checks the code and signs in |
@@ -100,7 +102,7 @@ Shapes in `packages/shared/partnerApi.ts`.
 
 | Route | In | Out |
 | --- | --- | --- |
-| `POST /api/visits/:id/outreach` | `OutreachBody`. `{ itemId, partId? }` drafts the message and sends nothing. `{ requestId, send: true, message? }` sends a draft, with the consultant's edited text when given | `OutreachReply` |
+| `POST /api/visits/:id/outreach` | `OutreachBody`. `{ itemId, partId? }` drafts the message and sends nothing. `{ requestId, send: true, message? }` sends a draft, with the consultant's edited text when given, to the visit's homeowner number or to `phone` when given. `{ requestId, open: true }` sends nothing and opens the homeowner's link, so it can be shown as a QR code | `OutreachReply` |
 | `POST /api/visits/:id/previsit` | `PrevisitBody` | `PrevisitReply`. Starts the pre-visit prep: the bot asks the homeowner a few questions before the visit |
 | `GET /api/h/:token` | | `HomeownerRequestView`: all the homeowner's page needs. It never shows other data of the visit |
 | `POST /api/h/:token/photo` | Multipart, field `photo` | `HomeownerAnswerReply`: `ok`, and `guidance` when the photo does not show what was asked for. The link stays open for another try |

@@ -64,6 +64,7 @@ Sign-in cookies, webhook signatures, API key hashes and rate limits use Node's o
 | [Tailwind CSS](https://tailwindcss.com) | 4.3 | MIT | Styling |
 | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) | 2.0 | MIT | Makes the app installable and keeps it on the phone for use without signal |
 | [Geist](https://vercel.com/font) (`@fontsource-variable/geist`) | 5.3 | OFL-1.1 | The font, shipped with the app |
+| [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) | 2.0 | MIT | The QR code of the homeowner's link, drawn in the browser |
 
 Browser features the app uses directly, without a library: the camera (`getUserMedia`, torch), IndexedDB for the offline queue, Web Audio for recording voice notes as WAV, and geolocation for the roof lookup.
 
@@ -71,7 +72,7 @@ Browser features the app uses directly, without a library: the camera (`getUserM
 
 | Tool | Used for |
 | --- | --- |
-| [Vitest](https://vitest.dev) 4.1 (MIT) | 430 unit tests across server, web app and shared contracts |
+| [Vitest](https://vitest.dev) 4.1 (MIT) | 469 unit tests across server, web app and shared contracts |
 | Node's built-in test runner | 42 tests of the eval scorer. The eval folder has no dependencies at all and runs TypeScript directly on Node 22.18 or newer |
 | `eval/run.ts` | The eval runner: scores the pipeline's output against the answer key of each test visit |
 | Python 3 with Pillow | Only `eval/authoring/build_visits.py`, a tool that builds the test visits from their specs. Not needed to run anything |

@@ -533,3 +533,53 @@ describe("no sign-in configured", () => {
     expect((await app.request("/api/h/sometoken")).status).toBe(200);
   });
 });
+
+describe("the hint on the sign-in page", () => {
+  const appWith = (loginHint: string | null) => {
+    const auth = createAuth({ accessCode: "four random words here", loginHint, secureCookie: true });
+    const app = new Hono();
+    app.post("/api/auth/login", auth.login);
+    app.get("/api/auth/session", auth.session);
+    return app;
+  };
+
+  it("is sent to a visitor who is not signed in, and not after signing in", async () => {
+    const app = appWith("The access code is in our submission form.");
+    expect(((await (await app.request("/api/auth/session")).json()) as { loginHint: string | null }).loginHint).toBe("The access code is in our submission form.");
+    const signedIn = await app.request("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "four random words here" }) });
+    expect(signedIn.status).toBe(200);
+    expect(((await signedIn.json()) as { loginHint?: string }).loginHint).toBeUndefined();
+  });
+
+  it("is null when none is set", async () => {
+    expect(((await (await appWith(null).request("/api/auth/session")).json()) as { loginHint?: string }).loginHint).toBeUndefined();
+  });
+});
+
+describe("demo mode", () => {
+  const appWith = (demo: boolean) => {
+    const auth = createAuth({ accessCode: "four random words here", demo, secureCookie: true, failClosed: true });
+    const app = new Hono();
+    app.use("/api/*", auth.guard);
+    app.use("/api/admin/*", auth.adminOnly);
+    app.get("/api/auth/session", auth.session);
+    app.get("/api/visits", (c) => c.json([]));
+    app.get("/api/admin/users", (c) => c.json([]));
+    return app;
+  };
+
+  it("lets everybody in as an admin without a sign-in, and says that it is a demo", async () => {
+    const app = appWith(true);
+    expect(await (await app.request("/api/auth/session")).json()).toMatchObject({ required: false, signedIn: true, role: "admin", demo: true });
+    expect((await app.request("/api/visits")).status).toBe(200);
+    expect((await app.request("/api/admin/users")).status).toBe(200);
+  });
+
+  it("is off unless it is switched on: the same app asks for the sign-in", async () => {
+    const app = appWith(false);
+    const session = (await (await app.request("/api/auth/session")).json()) as Record<string, unknown>;
+    expect(session).toMatchObject({ required: true, signedIn: false });
+    expect(session.demo).toBeUndefined();
+    expect((await app.request("/api/visits")).status).toBe(401);
+  });
+});

@@ -2,20 +2,45 @@
 
 A phone and tablet web app for energy consultants. It turns one site visit, which is a pile of unsorted photos plus the conversation transcript, into a filled Reonic checklist. Every answer shows the photo or the sentence it came from, and every gap can be closed before the consultant leaves the house.
 
+Today the consultant fills about 64 items at a desk from memory, so gaps and risks are found when closing them means a second trip. Site Visit Copilot fills the checklist on site and closes the gaps before the consultant leaves.
+
 Built for the Reonic track at Big Berlin Hack, November 2026.
+
+## Try it
+
+**https://site-visit-copilot-xb7tutvdia-ey.a.run.app**
+
+No sign-in is needed. **Sign-in is switched off on this deployment for the convenience of the jury** (`DEMO_MODE=true`). The app shows a "Demo mode" line while it is off.
+
+1. Open the link on a phone, a tablet or a laptop.
+2. Choose **Load the sample visit** and then **Fill the checklist**. A full visit is filled in about two minutes.
+3. Look around: every answer opens its evidence, and the **Ops**, **Evals** and **Admin** pages are open too.
+
+**Try the message to the homeowner on your own phone.** On an open photo slot choose **Ask homeowner**. Then either:
+
+- type your own mobile number under **Send to** and send. The message with the link to the guided camera goes to that number, or
+- choose **Show the link**. Nothing is sent. The app shows the homeowner's link as a QR code to scan, with a button to copy it. This always works.
+
+The demo runs on trial accounts, so a message does not reach every phone. WhatsApp only reaches phones that joined our Vonage sandbox: send the join phrase to the sandbox number on WhatsApp first, both are in our submission form. SMS only reaches numbers registered with our Vonage trial account. If nothing arrives, use **Show the link**.
+
+What demo mode changes, and how sign-in comes back:
+
+- Every visitor is an admin and sees every visit. The deployment holds test data only.
+- Users, settings and integrations can be read but not changed.
+- Messages are limited to 30 a day for the whole demo, and model spend to a daily limit.
+- Remove `DEMO_MODE` from `.env` and deploy again, and the app is behind the sign-in by SMS code or access code as before. The sign-in code is untouched, and the switch is off unless it is set.
 
 | | |
 | --- | --- |
-| Live app | https://site-visit-copilot-xb7tutvdia-ey.a.run.app (sign-in needed, the jury has the access code) |
 | Docs for the jury | [docs/README.md](docs/README.md) is the index of everything below |
 | License | [MIT](LICENSE) for the code. The Reonic example data is not ours, see [NOTICE.md](NOTICE.md) |
 
 ## Contents
 
-1. [The problem](#the-problem)
-2. [What it does](#what-it-does)
-3. [Feature tour](#feature-tour)
-4. [Architecture](#architecture)
+1. [What it does](#what-it-does)
+2. [Feature tour](#feature-tour)
+3. [Architecture](#architecture)
+4. [Scalability and production](#scalability-and-production)
 5. [Setup](#setup)
 6. [Environment variables](#environment-variables)
 7. [Partner setup](#partner-setup)
@@ -24,16 +49,6 @@ Built for the Reonic track at Big Berlin Hack, November 2026.
 10. [Repo layout](#repo-layout)
 11. [Documentation](#documentation)
 12. [Known limitations](#known-limitations)
-
-## The problem
-
-Before a solar or heat pump installer can write a quote, a consultant visits the house and fills a checklist of about 64 items: roof, meter cabinet, heating, access, the customer's wishes. In practice the consultant talks to the homeowner, takes 40 or more photos, and fills the checklist later at a desk from memory.
-
-Three things go wrong:
-
-- **Typing it up takes long.** The photos are unsorted, and the answers are spread over a conversation of 300 sentences.
-- **Gaps are found too late.** A missing photo of the main fuse or an unreadable meter number is noticed at the desk. Closing it means a second trip or a phone call.
-- **Risks are missed.** An asbestos roof, an old meter cabinet or a weak main fuse changes the quote, and nobody flags it on site.
 
 ## What it does
 
@@ -92,6 +107,7 @@ It also works on a tablet:
 | <img src="docs/screenshots/tour/previsit.jpg" width="230" alt="The pre-visit card showing which questions the homeowner has answered"> | <img src="docs/screenshots/tour/offline.jpg" width="230" alt="The checklist offline with answers and photos waiting on the phone"> |
 
 - **WhatsApp chatbot with SMS fallback.** The homeowner is asked for the few things only they can give. The bot checks each photo against the photo slot, says what to do differently when it is not usable, and answers in the homeowner's language.
+- **Send it to any number, or show the link.** The consultant can change the number a message goes to, or open the homeowner's link as a QR code without sending anything.
 - **Pre-visit prep.** The bot asks the simple questions days before the appointment, so the visit starts with part of the checklist filled.
 - **Offline mode.** In a basement without signal the consultant keeps working. Answers, photos and voice notes wait on the phone and are sent when the signal is back.
 
@@ -183,6 +199,26 @@ The design rules that matter most:
 
 The full design is in [docs/architecture.md](docs/architecture.md), and the pipeline and prompts are explained in [docs/pipeline.md](docs/pipeline.md).
 
+## Scalability and production
+
+The app was designed to serve many site visits at the same time, and it runs as a deployed service today.
+
+**Why it scales.** The server remembers nothing between requests. All state is in ClickHouse and Cloud Storage and carries a visit id, so any server copy can answer any request and Cloud Run adds copies under load.
+
+| | |
+| --- | --- |
+| Hosting | Stateless container on Google Cloud Run, autoscaling from 1 to 5 copies, one always warm |
+| Data | ClickHouse for every row, a bucket for photos. Rows are only added, so writers never block each other |
+| Many visits at once | Each run has its own id. One run per visit is enforced across copies. Live progress is read from stored rows, so it works on any copy |
+| Model load | A cap on parallel Gemini calls per visit and in total, retries with a growing wait, and cost limits per day and per visit |
+| Recovery | Every step is safe to repeat, so a run that stopped is started again |
+
+**In place for production.** Sign-in with a one-time code by SMS, roles, and visits that only their owner sees. Keys in Secret Manager. Rate limits and upload limits. Structured logs without personal data, a dashboard, an uptime check, email alerts and an ops page with cost per visit. A CRM integration API with signed webhooks. CI on every pull request and a security scan.
+
+**Built, but not switched on.** A run queue (Cloud Tasks), deleting visits with a retention period, staging with deploy on merge, and nightly backups were written, tested and merged, then taken out of `main` again. They need rights on the Google Cloud project that the hackathon account does not give. They are in the git history (pull requests 43 and 48) and come back in a project the team owns.
+
+What we did not do is a load test at high volume. The details, the honest gaps and the path to a real rollout are in [docs/scalability.md](docs/scalability.md).
+
 ## Setup
 
 You need Node 22.18 or newer and pnpm 10. `corepack enable` gives you the right pnpm.
@@ -235,6 +271,8 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
 | `ACCESS_CODE`, `ADMIN_ACCESS_CODE` | Shared sign-in codes | In production the server refuses every request when no sign-in is set up. |
 | `ADMIN_PHONES`, `LOGIN_PHONE_ALLOWLIST` | Sign-in by SMS code | Numbers with country code, separated by commas. |
+| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. Set `DAILY_COST_LIMIT_USD` with it. `DEMO_MESSAGES_PER_DAY` (30) limits messages. |
+| `LOGIN_HINT` | One line on the sign-in page | For example where a visitor finds the access code. Never the code itself. |
 | `PUBLIC_BASE_URL` | Links in messages, webhook addresses | The deploy script sets it. |
 
 Keys live only in `.env`, which git ignores, and in Secret Manager when deployed. Never commit a key.
@@ -282,7 +320,7 @@ For monitoring run `./scripts/setup-monitoring.sh you@example.com`. It creates l
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests: 462 tests in 36 files | `pnpm test` | nothing |
+| Unit tests: 469 tests in 36 files | `pnpm test` | nothing |
 | Type check | `pnpm typecheck` | nothing |
 | Tests of the eval scorer: 42 tests | `cd eval && node --test test/*.test.ts` | nothing |
 | Check the test visits are well formed | `node eval/validate.ts` | nothing |
@@ -348,6 +386,7 @@ docs/                      everything for the jury
 | --- | --- |
 | [docs/README.md](docs/README.md) | Index, and a suggested reading order for the jury |
 | [docs/architecture.md](docs/architecture.md) | The full design: system, pipeline, camera, homeowner loop, cost |
+| [docs/scalability.md](docs/scalability.md) | Why it scales, what is in place for production, and what is built but not switched on |
 | [docs/pipeline.md](docs/pipeline.md) | The eight steps one by one, every prompt, and how model replies are checked |
 | [docs/stack.md](docs/stack.md) | Every partner API, framework, library and tool, and where it is used |
 | [docs/api.md](docs/api.md) | The internal REST API, the inbound webhooks, sign-in and limits |

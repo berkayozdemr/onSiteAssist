@@ -74,6 +74,8 @@ const users = createUserDirectory({ store: partners.store, adminPhones: config.a
 const auth = createAuth({
   accessCode: config.accessCode,
   adminCode: config.adminAccessCode,
+  loginHint: config.loginHint,
+  demo: config.demoMode,
   sms: { verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
   users,
   secureCookie: config.isProduction,
@@ -101,6 +103,15 @@ const integrationAdmin = createIntegrationAdminRoutes({ config, partners, direct
 app.use("/api/*", auth.guard);
 // Only admins: the ops numbers, the test visits, the user list and the settings. Installers and consultants get 403.
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
+if (auth.demo) {
+  log.warn("DEMO_MODE is on: nobody has to sign in. Users, settings and integrations cannot be changed, and messages to phones are capped per day.", { event: "demo_mode" });
+  if (config.costLimits.dailyUsd === null) log.warn("DEMO_MODE is on without DAILY_COST_LIMIT_USD: anybody can start paid model calls without a cap.", { event: "demo_mode_no_cost_limit" });
+  // An open app may be looked at by anybody, so nobody may change who signs in, how it behaves or where its data is sent.
+  app.use("/api/admin/*", async (c, next) => {
+    if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next();
+    return c.json({ error: "demo_mode", message: "This is switched off in demo mode." }, 403);
+  });
+}
 // A visit belongs to the person it is assigned to or who made it. Everybody else but an admin gets 404, on every
 // route under the visit and for its photos. The homeowner's link (/api/h/) and the CRM routes have their own keys.
 const visitAccess = createVisitAccess({ store: partners.store, identify: auth.identify });

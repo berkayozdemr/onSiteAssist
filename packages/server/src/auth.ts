@@ -68,7 +68,7 @@ export type SmsLogin = {
 
 type Ctx = Parameters<Handler>[0];
 
-export function createAuth(options: { accessCode?: string; adminCode?: string; sms?: SmsLogin; users?: UserDirectory; secureCookie: boolean; failClosed?: boolean; now?: () => number }) {
+export function createAuth(options: { accessCode?: string; adminCode?: string; loginHint?: string | null; demo?: boolean; sms?: SmsLogin; users?: UserDirectory; secureCookie: boolean; failClosed?: boolean; now?: () => number }) {
   const code = options.accessCode?.trim() || undefined;
   const adminCode = options.adminCode?.trim() || undefined;
   const now = options.now ?? Date.now;
@@ -82,8 +82,14 @@ export function createAuth(options: { accessCode?: string; adminCode?: string; s
    * guarded route answers 503 until ACCESS_CODE or the SMS sign-in is configured. A forgotten setting must
    * not publish customer data.
    */
-  const locked = !configured && Boolean(options.failClosed);
-  const required = configured || locked;
+  /**
+   * Demo mode (DEMO_MODE=true): the operator has switched the sign-in off on purpose, for a public demonstration.
+   * Nobody is asked to sign in and everybody may look at everything. index.ts refuses the changes an open app
+   * must not allow. The codes and the SMS sign-in stay configured and count again once the setting is removed.
+   */
+  const demo = Boolean(options.demo);
+  const locked = !demo && !configured && Boolean(options.failClosed);
+  const required = !demo && (configured || locked);
   const derive = (purpose: string) => createHash("sha256").update(`site-visit-copilot-${purpose}:${JSON.stringify([code ?? null, adminCode ?? null, secret ?? null])}`).digest();
   const key = required ? derive("session") : undefined;
   const sealKey = derive("seal");
@@ -136,7 +142,7 @@ export function createAuth(options: { accessCode?: string; adminCode?: string; s
     const known = found.get(c.req.raw);
     if (known) return known;
     const lookUp = async (): Promise<Identity | null> => {
-      if (!required) return { role: "admin", subject: "open", name: null };
+      if (!required) return { role: "admin", subject: demo ? "demo" : "open", name: null };
       if (locked) return null;
       const header = c.req.header("x-access-code");
       const subject = (header !== undefined ? whichCode(header) : null) ?? subjectOf(getCookie(c, COOKIE));
@@ -148,7 +154,7 @@ export function createAuth(options: { accessCode?: string; adminCode?: string; s
   };
 
   /** What the web app needs to draw the right form, and the right menu once signed in. */
-  const state = (who: Identity | null) => ({ required, signedIn: who !== null, smsLogin: sms, codeLogin: Boolean(code || adminCode), role: who?.role ?? null, name: who?.name ?? null });
+  const state = (who: Identity | null) => ({ required, signedIn: who !== null, smsLogin: sms, codeLogin: Boolean(code || adminCode), role: who?.role ?? null, name: who?.name ?? null, ...(who === null && options.loginHint ? { loginHint: options.loginHint } : {}), ...(demo ? { demo: true } : {}) });
   const startSession = (c: Ctx, method: "code" | "sms", who: Identity) => {
     setCookie(c, COOKIE, newToken(who.subject), { httpOnly: true, secure: options.secureCookie, sameSite: "Lax", path: "/", maxAge: SESSION_DAYS * 86_400 });
     log.info("Signed in", { event: "login", method, role: who.role });
@@ -278,5 +284,5 @@ export function createAuth(options: { accessCode?: string; adminCode?: string; s
     return c.json(state(required ? null : { role: "admin", subject: "open", name: null }));
   };
 
-  return { guard, adminOnly, identify, login, requestCode, checkCode, session, logout, enabled: required, smsLogin: sms, locked };
+  return { guard, adminOnly, identify, login, requestCode, checkCode, session, logout, enabled: required, smsLogin: sms, locked, demo };
 }

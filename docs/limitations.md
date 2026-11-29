@@ -18,8 +18,10 @@ So the gaps below can be read against it.
 | Failures | Gemini calls time out, and retry rate-limit and busy errors. A failed run is stored, shown and can be started again, since every step is safe to repeat. Clean shutdown on SIGTERM |
 | Logging | One JSON line per event with request id, visit, run, step, duration, model and tokens. Phone numbers, emails, keys and link tokens are removed from every line |
 | Monitoring | Dashboard, uptime check and five email alerts, defined in code. An ops page with runs, failures, timings and cost. See [runbook.md](runbook.md) |
-| CI | Type check, 462 tests and a build on every pull request, with pinned actions |
+| CI | Type check, 469 tests and a build on every pull request, with pinned actions |
 | Security scan | Aikido, every finding answered in [security-scan.md](security-scan.md) |
+
+Why the app scales, and the four pieces that are built but not switched on, are in [scalability.md](scalability.md).
 
 ## Accuracy
 
@@ -73,6 +75,7 @@ The Aikido scan and every finding are in [security-scan.md](security-scan.md). W
 ## The hackathon setup
 
 - The live address runs on a Google account provided for the hackathon. It stops working when that account is closed.
+- The public demo runs with `DEMO_MODE=true`: sign-in is off so the jury can try the app, every visitor is an admin who sees every visit, and admin writes are blocked. That is only acceptable because the deployment holds test data. It must be switched off before real customer data goes in.
 - The WhatsApp chatbot runs on the Vonage Messages sandbox, which only reaches phones that joined it. Any other number gets the SMS. A real rollout needs a WhatsApp Business number and an approved template for the first message.
 - The model names (`gemini-4-neon`, `gemini-3.8-flash`) are the ones the hackathon key could reach on 28 November 2026. They are settings, not code.
 - The example checklist, photos and transcripts come from Reonic and are for this hackathon. See [NOTICE.md](../NOTICE.md).

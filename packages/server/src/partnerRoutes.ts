@@ -5,6 +5,7 @@
 import { CameraHintCodeSchema, OutreachBodySchema, PrevisitBodySchema, type PrevisitReply, type CameraHint, type HomeownerAnswerReply, type HomeownerRequestView, type NameplateCheck, type OutreachReply, type VoiceNoteReply } from "@onsite/shared";
 import type { Context, Handler } from "hono";
 import { z } from "zod";
+import type { Config } from "./config";
 import { HttpError } from "./errors";
 import { log } from "./log";
 import { handleInboundWhatsApp } from "./outreach/chat";
@@ -21,6 +22,7 @@ import {
   receiveText,
   sendOutreach,
   uploadUrl,
+  openLink,
 } from "./outreach";
 import { homeownerKey, oneAtATime } from "./outreach/serial";
 import { startPrevisit } from "./outreach/previsit";
@@ -95,6 +97,28 @@ export const webhookWorkDone = async (): Promise<void> => {
   while (webhookWork.size > 0) await Promise.all(webhookWork);
 };
 
+/**
+ * In demo mode anybody can press Send, and every message costs money and reaches a real phone. So the messages
+ * of one day are counted and refused beyond the limit. The count is per server copy and starts again with it,
+ * which is enough to stop a script: the rate limit per client (httpGuards.ts) is in front of it as well.
+ */
+export const demoMessages = (() => {
+  let day = "";
+  let sent = 0;
+  return {
+    count(config: Pick<Config, "demoMode" | "demoMessagesPerDay">, now: () => number = Date.now) {
+      if (!config.demoMode) return;
+      const today = new Date(now()).toISOString().slice(0, 10);
+      if (today !== day) [day, sent] = [today, 0];
+      if (sent >= config.demoMessagesPerDay) throw new HttpError(429, "The demo has sent its messages for today. The link and the QR code still work.");
+      sent += 1;
+    },
+    reset() {
+      [day, sent] = ["", 0];
+    },
+  };
+})();
+
 export function createPartnerRoutes(deps: Deps, identify?: (c: Context) => Promise<{ subject: string } | null>) {
   const { partners } = deps;
 
@@ -116,7 +140,10 @@ export function createPartnerRoutes(deps: Deps, identify?: (c: Context) => Promi
       if (body.send) {
         const draft = request;
         const visit = await partners.store.getVisit(visitId);
-        request = await oneAtATime(deps, homeownerKey({ homeownerPhone: visit?.homeownerPhone, visitId }), () => sendOutreach(deps, draft, body.message));
+        demoMessages.count(deps.config);
+        request = await oneAtATime(deps, homeownerKey({ homeownerPhone: body.phone ?? visit?.homeownerPhone, visitId }), () => sendOutreach(deps, draft, body.message, undefined, null, body.phone));
+      } else if (body.open) {
+        request = await openLink(deps, request, body.message);
       }
       return c.json({ request, uploadUrl: uploadUrl(deps, request) } satisfies OutreachReply);
     }),
@@ -127,6 +154,7 @@ export function createPartnerRoutes(deps: Deps, identify?: (c: Context) => Promi
      */
     previsit: guarded(async (c) => {
       const body = PrevisitBodySchema.parse(await c.req.json().catch(() => ({})));
+      demoMessages.count(deps.config);
       return c.json((await startPrevisit(deps, param(c, "id"), body)) satisfies PrevisitReply);
     }),
 

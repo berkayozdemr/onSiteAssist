@@ -182,7 +182,7 @@ const statusCallback = (deps: Deps) => {
  * one it goes out in the default language of the settings.
  * The channel setting can limit this to WhatsApp only or SMS only.
  */
-export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string, knownLanguage: string | null = null): Promise<OutreachRequest> {
+export async function sendOutreach(deps: Deps, request: OutreachRequest, message?: string, lead?: string, knownLanguage: string | null = null, toPhone?: string): Promise<OutreachRequest> {
   const { store, vonage, whatsapp } = deps.partners;
   const { channel } = deps.config.outreach;
   const language = knownLanguage ?? (deps.config.outreach.language === BOT_LANGUAGE ? null : deps.config.outreach.language);
@@ -191,12 +191,16 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   // way may not, so the homeowner never gets it twice.
   const [stored] = await store.findOutreach({ requestId: request.requestId });
   const status = stored?.status ?? request.status;
-  if (status !== "draft" && status !== "failed") throw new HttpError(409, `This request is already ${status}.`);
+  // A request whose link was only opened (openLink, no channel) has not gone to anybody yet and may still be sent.
+  const onlyOpened = status === "sent" && !stored?.channel && !stored?.vonageMessageId;
+  if (status !== "draft" && status !== "failed" && !onlyOpened) throw new HttpError(409, `This request is already ${status}.`);
   const { visit, target } = await loadTarget(deps, request.visitId, request.itemId, request.partId);
-  if (!visit.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
+  const recipient = toPhone ?? visit.homeownerPhone;
+  if (!recipient) throw new HttpError(400, "This visit has no homeowner phone number.");
 
   const text = (message ?? request.message).trim();
-  const phone = normalizePhone(visit.homeownerPhone);
+  const phone = normalizePhone(recipient);
+  if (!/^\d{8,15}$/.test(phone)) throw new HttpError(400, "That does not look like a phone number. Write it with the country code, for example +49 170 1234567.");
   const base = { ...request, message: text, homeownerPhone: phone };
   const link = uploadUrl(deps, request);
   const led = (body: string) => (lead ? `${lead}\n${body}` : body);
@@ -234,6 +238,21 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
     if (error instanceof VonageError) throw new HttpError(502, error.message);
     throw error;
   }
+}
+
+/**
+ * Opens a request's link without sending a message: the consultant shows the link, copies it or lets somebody
+ * scan it. The request counts as sent from then on, so the link works, and it can still go out as a message.
+ */
+export async function openLink(deps: Deps, request: OutreachRequest, message?: string): Promise<OutreachRequest> {
+  const [stored] = await deps.partners.store.findOutreach({ requestId: request.requestId });
+  const current = stored ?? request;
+  if (OPEN_STATUSES.includes(current.status)) return current;
+  if (current.status !== "draft" && current.status !== "failed") throw new HttpError(409, `This request is already ${current.status}.`);
+  const opened: OutreachRequest = { ...current, message: (message ?? current.message).trim(), status: "sent", channel: null, chat: null };
+  await deps.partners.store.insert("outreach", [opened]);
+  log.info("Homeowner link opened without a message", { event: "outreach_link_opened", visitId: request.visitId });
+  return opened;
 }
 
 /** Looks up the open request for a token. Null when unknown, not sent, answered or expired. */

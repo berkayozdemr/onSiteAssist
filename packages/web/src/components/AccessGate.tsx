@@ -38,12 +38,12 @@ const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-brand
  * which links and pages show, `canSignOut` whether there is a session to sign out of. The server checks the
  * role again on every call, so this only keeps people from seeing links that would not work.
  */
-type Viewer = { role: Role | null; canSignOut: boolean };
-const NOBODY: Viewer = { role: null, canSignOut: false };
+type Viewer = { role: Role | null; canSignOut: boolean; demo: boolean };
+const NOBODY: Viewer = { role: null, canSignOut: false, demo: false };
 let viewer = NOBODY;
 const watchers = new Set<() => void>();
 const setViewer = (next: Viewer) => {
-  if (next.role === viewer.role && next.canSignOut === viewer.canSignOut) return;
+  if (next.role === viewer.role && next.canSignOut === viewer.canSignOut && next.demo === viewer.demo) return;
   viewer = next;
   for (const tell of watchers) tell();
 };
@@ -74,6 +74,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [required, setRequired] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [ways, setWays] = useState<Pick<Session, "smsLogin" | "codeLogin">>({ smsLogin: false, codeLogin: true });
+  const [loginHint, setLoginHint] = useState<string | null>(null);
+  const [demo, setDemo] = useState(false);
   const [step, setStep] = useState<Step>("access-code");
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState("");
@@ -87,6 +89,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
         setRequired(session.required);
         setRole(session.role);
         setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
+        setLoginHint(session.loginHint);
+        setDemo(session.demo);
         setStep(session.smsLogin ? "phone" : "access-code");
         setState(session.signedIn ? "open" : "locked");
         writeOpen(session.signedIn ? { required: session.required } : null);
@@ -114,11 +118,22 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   // Tells the header who is here. "Sign out" shows only while signed in to an app that asks for a sign-in.
   useEffect(() => {
-    setViewer(state === "open" ? { role, canSignOut: required } : NOBODY);
+    setViewer(state === "open" ? { role, canSignOut: required, demo } : NOBODY);
     return () => setViewer(NOBODY);
-  }, [state, required, role]);
+  }, [state, required, role, demo]);
 
-  if (state === "open") return <>{children}</>;
+  if (state === "open") {
+    return (
+      <>
+        {demo && (
+          <p role="note" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <strong className="font-semibold">Demo mode.</strong> Sign-in is switched off so the hackathon jury can try everything. Users and settings cannot be changed.
+          </p>
+        )}
+        {children}
+      </>
+    );
+  }
 
   if (state === "checking") {
     return (
@@ -193,6 +208,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
     <form onSubmit={submit} className={CARD}>
       <h1 className="text-lg font-semibold tracking-tight text-ink">{field.title}</h1>
       <p className="mt-1 text-sm text-zinc-500">{field.hint}</p>
+      {loginHint && (
+        <p role="note" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {loginHint}
+        </p>
+      )}
       <label htmlFor="sign-in-field" className="mt-4 block text-sm font-semibold text-ink">
         {field.label}
       </label>
