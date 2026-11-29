@@ -172,7 +172,7 @@ function toAnalysis(ctx: RunContext, photo: PhotoRecord, cached: CachedAnalysis,
 async function askGemini(ctx: RunContext, prepared: PreparedImage): Promise<CachedAnalysis> {
   const request = {
     system: photoVisionSystem,
-    prompt: photoVisionPrompt(),
+    prompt: photoVisionPrompt({ screenPhotosAllowed: ctx.screenPhotosAllowed }),
     images: [prepared.image],
     schema: PhotoVisionReplySchema,
     visitId: ctx.visitId,

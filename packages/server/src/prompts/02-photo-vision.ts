@@ -101,8 +101,18 @@ export const photoVisionSystem = [
     .join("\n"),
 ].join("\n");
 
-export function photoVisionPrompt(): string {
-  return "Analyse this photo and reply with JSON.";
+/**
+ * `screenPhotosAllowed` is for the demo visit only. There the "house" is a picture on a laptop, so a photo of
+ * that screen is judged by what it shows. The rule in the system text stays as it is for every real visit.
+ */
+export function photoVisionPrompt(options: { screenPhotosAllowed?: boolean } = {}): string {
+  if (!options.screenPhotosAllowed) return "Analyse this photo and reply with JSON.";
+  return [
+    "Analyse this photo and reply with JSON.",
+    "This visit is a demonstration at a desk. When the photo shows a screen, a monitor or a printed picture, that is expected here and is not a flaw: judge the picture it displays as if the camera had been pointed at the real thing.",
+    "Pick the category of what the picture shows (never document for that reason), describe that subject in the caption without mentioning the screen, and emit the facts the picture clearly shows.",
+    "Being a photo of a screen does not make it unusable and does not lower the score. Ignore the edge of the screen, its pixel pattern and its surroundings. Report blur, glare, dark and a hidden subject only when they keep an installer from making out the subject itself.",
+  ].join("\n");
 }
 
 export const PhotoVisionReplySchema = z.object({
