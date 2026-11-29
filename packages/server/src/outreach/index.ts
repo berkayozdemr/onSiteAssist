@@ -21,7 +21,8 @@
  *   handleSmsStatus   Vonage's delivery receipt: sent becomes delivered or failed.
  *
  * Every status change is a new row in the outreach table. Nothing is kept in server memory, so the webhooks
- * work on any server copy.
+ * work on any server copy. Everything that reads a request and then changes it runs alone for that homeowner
+ * (serial.ts), so a link is used once and a message is sent once, also when two requests arrive together.
  */
 import { BOT_LANGUAGE, inLanguage } from "./language";
 import { createHash, randomBytes } from "node:crypto";
@@ -33,10 +34,12 @@ import { normalizePhone, VonageError, type InboundSms, type SmsStatus } from "..
 import type { WhatsAppStatus } from "../partners/vonageMessages";
 import { outreachSmsPrompt, outreachSmsSystem, OutreachSmsReplySchema } from "../prompts/outreach-sms";
 import { findItem, type ItemTarget } from "./checklistLookup";
+import { acceptsPhotos } from "../pipeline/slotTypes";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "../voice/spokenAnswer";
 import { checkHomeownerPhoto } from "./photoCheck";
 import { continuePrep } from "./previsit";
 import { preparing } from "./preparing";
+import { firstDelivery, homeownerKey, oneAtATime } from "./serial";
 import { recordTextEvidence, startPartialRun, type Deps } from "./textFacts";
 import { PHOTO_STRICTNESS } from "@onsite/shared";
 import { houseStyle, senderName, styleOf } from "../prompts/house-style";
@@ -164,7 +167,11 @@ export const contactLine = (contact: string) => `Would you rather talk to us dir
 /** The SMS fallback follows the same rule: the camera link for a photo, no link for a question. */
 const smsText = (text: string, kind: "photo" | "text", link: string, contact: string | null) =>
   `${kind === "photo" ? `${text}\n${link}` : text}${contact ? `\nContact: ${contact}` : ""}`;
-const statusCallback = (deps: Deps) => `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status`;
+/** Where Vonage reports delivery. The token in the address is the proof that a call comes from Vonage (partners/vonage.ts). */
+const statusCallback = (deps: Deps) => {
+  const token = deps.config.vonage.webhookToken;
+  return `${deps.config.publicBaseUrl.replace(/\/$/, "")}/webhooks/vonage/status${token ? `?token=${token}` : ""}`;
+};
 
 /**
  * Sends a drafted request through Vonage. Only ever called from a human tap.
@@ -179,8 +186,12 @@ export async function sendOutreach(deps: Deps, request: OutreachRequest, message
   const { store, vonage, whatsapp } = deps.partners;
   const { channel } = deps.config.outreach;
   const language = knownLanguage ?? (deps.config.outreach.language === BOT_LANGUAGE ? null : deps.config.outreach.language);
-  // A failed send may be tried again. Anything already on its way may not, so the homeowner never gets it twice.
-  if (request.status !== "draft" && request.status !== "failed") throw new HttpError(409, `This request is already ${request.status}.`);
+  // The status is read again here, inside the caller's lock (serial.ts), so a second tap that arrives while the
+  // first one is still sending finds the request sent. A failed send may be tried again. Anything already on its
+  // way may not, so the homeowner never gets it twice.
+  const [stored] = await store.findOutreach({ requestId: request.requestId });
+  const status = stored?.status ?? request.status;
+  if (status !== "draft" && status !== "failed") throw new HttpError(409, `This request is already ${status}.`);
   const { visit, target } = await loadTarget(deps, request.visitId, request.itemId, request.partId);
   if (!visit.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
 
@@ -323,6 +334,7 @@ export async function judgeHomeownerPhoto(
   file: { mimeType: string; data: Uint8Array; fileName?: string },
 ): Promise<PhotoOutcome> {
   if (!target.slot || !request.partId) throw new HttpError(400, "This request asks for a written answer, not a photo.");
+  if (!acceptsPhotos(target.slot)) throw new HttpError(422, "This part of the checklist does not take photos.");
   if (!file.mimeType.startsWith("image/")) throw new HttpError(415, "Please upload a photo.");
   if (file.data.length === 0) throw new HttpError(400, "The photo is empty.");
   if (file.data.length > MAX_PHOTO_BYTES) throw new HttpError(413, "The photo is too large. The limit is 15 MB.");
@@ -339,6 +351,12 @@ export async function judgeHomeownerPhoto(
 
 /** A photo from the homeowner's page. A photo that is not good enough comes back with advice and the link stays open. */
 export async function receivePhoto(deps: Deps, token: string, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoOutcome> {
+  const seen = await openRequest(deps, token);
+  // One upload at a time per homeowner. The second of two uploads through the same link finds it used (410).
+  return oneAtATime(deps, homeownerKey(seen.request), () => receivePhotoAlone(deps, token, file));
+}
+
+async function receivePhotoAlone(deps: Deps, token: string, file: { mimeType: string; data: Uint8Array; fileName?: string }): Promise<PhotoOutcome> {
   const { request, target } = await openRequest(deps, token);
   const outcome = await judgeHomeownerPhoto(deps, request, target, file);
   // In the pre-visit prep the thank-you comes with the next question.
@@ -414,8 +432,13 @@ export async function recordReply(
 
 /** A written answer typed into the upload page. Treated exactly like an SMS reply. */
 export async function receiveText(deps: Deps, token: string, text: string) {
-  const { request } = await openRequest(deps, token);
+  const seen = await openRequest(deps, token);
   if (!text.trim()) throw new HttpError(400, "The answer is empty.");
+  return oneAtATime(deps, homeownerKey(seen.request), () => receiveTextAlone(deps, token, text));
+}
+
+async function receiveTextAlone(deps: Deps, token: string, text: string) {
+  const { request } = await openRequest(deps, token);
   const result = await recordReply(deps, request, text.slice(0, 2000), "the upload page");
   await continuePrep(deps, request, "Thank you, your answer has arrived.");
   return result;
@@ -424,6 +447,15 @@ export async function receiveText(deps: Deps, token: string, text: string) {
 /** Matches an SMS reply to the latest open request of that phone number and stores it as a transcript segment. */
 export async function handleInboundSms(deps: Deps, sms: InboundSms): Promise<{ matched: boolean }> {
   if (!sms.text.trim()) return { matched: false };
+  // The same SMS delivered twice, by Vonage or by somebody who recorded it, is stored once.
+  if (!(await firstDelivery(deps, "sms", sms.messageId))) {
+    log.info("An inbound SMS that was already handled was left out", { event: "webhook_duplicate", webhook: "vonage_inbound" });
+    return { matched: false };
+  }
+  return oneAtATime(deps, homeownerKey({ homeownerPhone: sms.from, visitId: "" }), () => handleInboundSmsAlone(deps, sms), 120_000);
+}
+
+async function handleInboundSmsAlone(deps: Deps, sms: InboundSms): Promise<{ matched: boolean }> {
   const requests = await deps.partners.store.findOutreach({ homeownerPhone: normalizePhone(sms.from) });
   const request = requests.find((candidate) => OPEN_STATUSES.includes(candidate.status) && Date.parse(candidate.expiresAt) >= Date.now());
   if (!request) {
@@ -438,6 +470,12 @@ export async function handleInboundSms(deps: Deps, sms: InboundSms): Promise<{ m
 
 /** Vonage's delivery receipt. Only moves a request forward: sent to delivered, or sent to failed. */
 export async function handleSmsStatus(deps: Deps, status: SmsStatus): Promise<{ matched: boolean }> {
+  const [seen] = await deps.partners.store.findOutreach({ vonageMessageId: status.messageId });
+  if (!seen) return { matched: false };
+  return oneAtATime(deps, homeownerKey(seen), () => handleSmsStatusAlone(deps, status), 120_000);
+}
+
+async function handleSmsStatusAlone(deps: Deps, status: SmsStatus): Promise<{ matched: boolean }> {
   const [request] = await deps.partners.store.findOutreach({ vonageMessageId: status.messageId });
   if (!request) return { matched: false };
   const next: OutreachRequest["status"] | null =
@@ -451,6 +489,13 @@ export async function handleSmsStatus(deps: Deps, status: SmsStatus): Promise<{ 
  * not deliver (the number has no WhatsApp, or has not joined the sandbox) goes out again by SMS.
  */
 export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): Promise<{ matched: boolean; fellBack?: boolean }> {
+  const [seen] = await deps.partners.store.findOutreach({ vonageMessageId: status.messageId });
+  if (!seen) return { matched: false };
+  // Alone, so the same "could not deliver" arriving twice sends the SMS fallback once.
+  return oneAtATime(deps, homeownerKey(seen), () => handleWhatsAppStatusAlone(deps, status), 120_000);
+}
+
+async function handleWhatsAppStatusAlone(deps: Deps, status: WhatsAppStatus): Promise<{ matched: boolean; fellBack?: boolean }> {
   const { store, vonage } = deps.partners;
   const [request] = await store.findOutreach({ vonageMessageId: status.messageId });
   // The bot's later messages have ids of their own and match nothing. Only the first message is followed.

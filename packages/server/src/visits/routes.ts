@@ -30,7 +30,7 @@ import type { Partners } from "../partners";
 import type { VisitRow } from "../partners/clickhouse";
 import { feasibilityVerdict } from "../feasibility/verdict";
 import { flattenChecklist } from "../pipeline/01-flatten";
-import { RunInProgressError, loadOutput, startRun, type RunHandle } from "../pipeline/run";
+import { RunInProgressError, loadOutput, startRun, startRunWhenFree, type RunHandle } from "../pipeline/run";
 import { measurementsOf } from "../measure/save";
 import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
@@ -190,7 +190,8 @@ export function createVisitRoutes(deps: RouteDeps) {
     }
     let handle: RunHandle;
     try {
-      handle = startRun(deps, { scope: "full", visitId });
+      // Waits for the claim that all server copies share, so two taps at once start one run.
+      handle = await startRunWhenFree(deps, { scope: "full", visitId });
     } catch (error) {
       if (error instanceof RunInProgressError) return c.json({ error: "run_in_progress", message: "A run for this visit is already in progress." }, 409);
       throw error;

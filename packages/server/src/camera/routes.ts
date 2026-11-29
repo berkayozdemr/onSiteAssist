@@ -8,6 +8,8 @@ import { createHash } from "node:crypto";
 import { CameraHintCodeSchema, newId, type PhotoRecord, type SlotPhotoUploadResult } from "@onsite/shared";
 import type { Context, Handler } from "hono";
 import type { Config } from "../config";
+import { findItem } from "../outreach/checklistLookup";
+import { acceptsPhotos } from "../pipeline/slotTypes";
 import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import { startRun } from "../pipeline/run";
@@ -16,6 +18,8 @@ import { cameraHint } from "./hint";
 /** A hint frame is a downscaled JPEG of about 50 kB. Anything much larger is a client bug. */
 const MAX_FRAME_BYTES = 400_000;
 const MAX_PHOTO_BYTES = 20_000_000;
+/** A ceiling on what one visit can store. A thorough visit has a few dozen photos. */
+export const MAX_PHOTOS_PER_VISIT = 400;
 
 const badRequest = (c: Context, message: string) => c.json({ error: "bad_request", message }, 400);
 
@@ -66,8 +70,20 @@ export function slotPhotoRoute(deps: { config: Config; partners: Partners }): Ha
     const itemId = c.req.param("itemId");
     const partId = c.req.param("partId");
     if (!visitId || !itemId || !partId) return badRequest(c, "The visit, item or part is missing.");
-    // Checked before the body is read, so a photo for a visit that does not exist is never stored.
-    if (!(await deps.partners.store.getVisit(visitId))) return c.json({ error: "not_found", message: "Visit not found." }, 404);
+    // Everything that can be checked is checked before the body is read, so a request that will be turned down
+    // costs no memory and stores nothing: the visit exists, the slot is a photo slot of its checklist, the upload
+    // is not larger than a photo can be, and the visit has room for one more photo.
+    const visit = await deps.partners.store.getVisit(visitId);
+    if (!visit) return c.json({ error: "not_found", message: "Visit not found." }, 404);
+    const slot = findItem(visit.checklistJson, itemId, partId)?.slot;
+    if (!slot) return c.json({ error: "not_found", message: "Photo slot not found in this visit's checklist." }, 404);
+    // The checklist decides what a slot may hold. One for PDFs or videos only takes no photo, also not from the camera.
+    if (!acceptsPhotos(slot)) return c.json({ error: "wrong_type", message: "This slot of the checklist does not take photos." }, 422);
+    const declared = Number(c.req.header("content-length"));
+    if (Number.isFinite(declared) && declared > MAX_PHOTO_BYTES + 64 * 1024) return c.json({ error: "too_large", message: `The photo is larger than ${Math.round(MAX_PHOTO_BYTES / 1_000_000)} MB.` }, 413);
+    if ((await deps.partners.store.listPhotos(visitId)).length >= MAX_PHOTOS_PER_VISIT) {
+      return c.json({ error: "too_many", message: `This visit already has ${MAX_PHOTOS_PER_VISIT} photos, which is the limit.` }, 429);
+    }
     const form = await c.req.parseBody().catch(() => null);
     if (!form) return badRequest(c, "Send multipart form data.");
     const file = await imageFile(form.photo, MAX_PHOTO_BYTES);

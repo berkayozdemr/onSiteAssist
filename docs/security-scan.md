@@ -75,8 +75,28 @@ no longer exists. Each one was checked against the code as it is now.
 | GitHub organization should enforce an IP allow list | Medium | Does not apply | An IP allow list is a GitHub Enterprise feature. This repository is on a personal account. |
 | `react-router` 7.18.7 | Low | Does not reach us | Unchanged, see finding 6 above. |
 
-After the fixes are deployed, press "Retest" on the fixed findings in Aikido. The ones marked "Not real", "Accepted" or
-"Does not apply" can be set to "Ignore" with the reason from this table.
+## Third pass: the findings that were left
+
+Six groups were still open after the second pass. Each one now has a fix in code, with tests in
+`packages/server/src/hardening.test.ts`.
+
+| Finding | What was done |
+|---|---|
+| Webhook authentication bypass: the verifier accepted unsigned webhooks (`partners/vonage.ts`) | A Vonage webhook is only taken when it proves where it comes from: a valid signature, or the token in the address Vonage was given (`?token=`, worked out from the API secret, printed by `scripts/deploy.sh`). Anything else gets 401. No setting opens this in production. A signed WhatsApp webhook must be HS256, issued in the last 15 minutes, and carry the hash of exactly its body. |
+| Webhook authentication bypass: replay of inbound events (`outreach/index.ts`) | Every inbound message id is claimed once, for good, in a store all server copies share (`partners/locks.ts`). The same SMS or WhatsApp message delivered again is left out. |
+| Business logic bypass: one-time homeowner link, duplicate outreach (3 places, `outreach/index.ts`) | Everything that reads a homeowner's request and then changes it runs alone for that homeowner (`outreach/serial.ts`) and reads the request again inside the lock. Two uploads through one link: the second gets 410. Two taps on Send: one message. |
+| Business logic bypass: run lock per server copy (`visits/routes.ts`) | A run claims `run/<visit>` in the shared store before it starts and gives it back when it ends. Two "run" requests at once, on one copy or on two, start one run. A copy that dies frees the visit after 20 minutes. |
+| Business logic bypass: concurrent transcript writes (`transcript/route.ts`) | "No transcript yet" and the write are one step under a lock per visit. Voice notes and SMS replies take the same lock for their segment number. |
+| Business logic bypass: guided slot uploads and attachment types (`pipeline/run.ts`) | A slot the checklist keeps for PDFs or videos takes no photo: not from the guided camera (422), not from the homeowner, and not in the run. |
+| Uncontrolled resource consumption: voice notes (`voice/voiceNote.ts`) | Before the audio is read: the visit and the item exist, the upload is at most 10 MB, and the visit has fewer than 150 notes. One note per visit is worked on at a time. |
+| Uncontrolled resource consumption: slot photos (`camera/routes.ts`) | Before the body is read: the visit exists, the slot is a photo slot of its checklist, the upload is not oversized, and the visit has fewer than 400 photos. |
+| Improper input validation: transcript facts trusted without support (`pipeline/04-transcript.ts`) | Text people said is fenced in the prompt and cleaned of anything that could pose as a prompt line (`prompts/untrusted.ts`). Code takes no fact from text that talks to the model, and a number that its quote does not state is kept unsure, so a person confirms it. |
+| Improper input validation: homeowner facts as evidence for unrelated items (`prompts/05-fill-items.ts`) | An answer that rests only on a message the homeowner sent from outside the visit never fills an item by itself. Its confidence is capped below the threshold, so a consultant confirms it. The item the homeowner was asked about is still answered directly. |
+| Log injection (`eval/src/report.ts`) | Every value that goes to the terminal or into the report is made one plain line first: no control characters, no line breaks, no Markdown. |
+| `react-router` 7.18.7 | Upgraded to `react-router` 8.5.3, which has the fix. The app was clicked through after the upgrade. |
+
+One thing has to be done by hand after this is deployed: the two webhook addresses in the Vonage dashboard need the
+token (see README, "Vonage"). Until then inbound SMS and WhatsApp messages are answered with 401.
 
 ## Also checked
 
@@ -87,5 +107,5 @@ production.
 ## Scanning again
 
 Aikido rescans on every push to `main`. After this change, findings 1 and 2 should close on their own. Findings 3 to 5
-are already ignored by Aikido's own review. Finding 6 can be set to "ignore" in Aikido with the reason above, or left
-until the router is upgraded.
+are already ignored by Aikido's own review. Finding 6 closes with the router upgrade of the third pass. The AI findings do not close on a
+normal scan: each one has its own "Retest" button in Aikido, which reads the code again.

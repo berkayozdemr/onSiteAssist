@@ -13,7 +13,7 @@ import {
   type VisitDetail,
 } from "@onsite/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, editItem, finishVisit, getVisit, reopenVisit } from "../api";
 import { cameraLink } from "../camera/link";
 import { EvidenceList, type EvidenceContext } from "../components/EvidenceList";

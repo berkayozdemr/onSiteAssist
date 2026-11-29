@@ -8,8 +8,11 @@
  *   status    Vonage calls our webhook with messageId, status, err-code (the delivery receipt)
  * A normal SMS cannot carry a photo in Germany, so the SMS carries a link to our upload page instead.
  *
- * Webhook signatures are off by default at Vonage and are switched on by their support. When
- * VONAGE_SIGNATURE_SECRET is set we require a valid `sig` on every webhook; without it we accept unsigned ones.
+ * A webhook must prove that it comes from Vonage, in one of two ways:
+ *   - the secret token in the address Vonage was given (?token=..., see webhookToken in config.ts), or
+ *   - a valid `sig` over its parameters, made with VONAGE_SIGNATURE_SECRET. Vonage only signs SMS webhooks after
+ *     its support has switched that on for the account, which is why the token exists.
+ * A webhook with neither is turned down. There is no setting that lets unproven webhooks into production.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Config } from "../config";
@@ -100,15 +103,31 @@ const DELIVERY_STATUS: Record<string, SmsStatus["status"]> = {
   rejected: "rejected",
 };
 
+/** Compares two secrets without giving away, through timing, how much of a guess was right. */
+export function sameSecret(given: string, expected: string): boolean {
+  const a = createHash("sha256").update(given).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
+/** True when the webhook was called at the address with our token in it. */
+export function hasWebhookToken(config: { webhookToken?: string }, params: Record<string, unknown>): boolean {
+  return Boolean(config.webhookToken) && typeof params.token === "string" && sameSecret(params.token, config.webhookToken!);
+}
+
 export function createVonageClient(config: Config["vonage"], fetchFn: typeof fetch = fetch): VonageClient {
-  /** The checked parameters of a webhook, or null. */
+  /** The parameters of a webhook that proved where it comes from, or null. */
   const verified = (body: unknown): Record<string, string> | null => {
     const params = flatParams(body);
     if (!params) return null;
-    if (!config.signatureSecret) return params;
-    const given = Buffer.from((params.sig ?? "").toLowerCase());
-    const expected = Buffer.from(signParams(params, config.signatureSecret, config.signatureMethod));
-    return given.length === expected.length && timingSafeEqual(given, expected) ? params : null;
+    if (hasWebhookToken(config, params)) return params;
+    if (config.signatureSecret && params.sig) {
+      const { token: _token, ...signed } = params;
+      const given = Buffer.from(params.sig.toLowerCase());
+      const expected = Buffer.from(signParams(signed, config.signatureSecret, config.signatureMethod));
+      return given.length === expected.length && timingSafeEqual(given, expected) ? params : null;
+    }
+    return !config.signatureSecret && config.allowUnsigned ? params : null;
   };
 
   return {

@@ -20,6 +20,7 @@ import type { Partners } from "../src/partners";
 import { createGeminiClient, type GeminiClient, type GeminiUsage } from "../src/partners/gemini";
 import { createGradiumClient } from "../src/partners/gradium";
 import { createMemoryStore } from "../src/partners/memoryStore";
+import { createMemoryLocks } from "../src/partners/locks";
 import { createLocalStorage } from "../src/partners/storage";
 import { createTavilyClient } from "../src/partners/tavily";
 import { createVonageClient } from "../src/partners/vonage";
@@ -108,6 +109,7 @@ async function play(scenario: Scenario): Promise<Result> {
     store,
     gemini,
     storage: createLocalStorage(mkdtempSync(join(tmpdir(), "chat-eval-"))),
+    locks: createMemoryLocks(),
     gradium: createGradiumClient(config.gradium, fetchWithBody),
     vonage: createVonageClient(config.vonage, fetchWithBody),
     whatsapp: createWhatsAppClient(config.whatsapp, fetchWithBody),

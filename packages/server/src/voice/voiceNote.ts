@@ -16,18 +16,48 @@ import { HttpError } from "../errors";
 import { findItem } from "../outreach/checklistLookup";
 import { recordTextEvidence, startPartialRun, type Deps } from "../outreach/textFacts";
 import { GradiumError, speechInputType, type Audio } from "../partners/gradium";
+import { LockBusyError, withLock } from "../partners/locks";
 import type { RunRequest } from "../pipeline/types";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "./spokenAnswer";
 
-const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+/** A spoken note is a sentence or two. Ten megabytes is several minutes of WAV, far more than a note needs. */
+export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+/** Every note costs a transcription and model calls, so a visit has a ceiling. No real visit comes near it. */
+export const MAX_VOICE_NOTES_PER_VISIT = 150;
+
+/**
+ * Everything that can be said about a voice note before its audio is read: the visit exists, the item exists,
+ * the upload is not larger than a note can be, and the visit has room for one more. The route calls this before
+ * it reads the body, so a request that will be turned down costs no memory, no transcription and no model call.
+ */
+export async function checkVoiceNote(deps: Deps, input: { visitId: string; itemId?: string; declaredBytes?: number }) {
+  const visit = await deps.partners.store.getVisit(input.visitId);
+  if (!visit) throw new HttpError(404, "Visit not found.");
+  if (input.itemId && !findItem(visit.checklistJson, input.itemId, null)) throw new HttpError(404, "Item not found in this visit's checklist.");
+  // The form around the audio adds a little, so the declared size gets some room.
+  if (input.declaredBytes !== undefined && input.declaredBytes > MAX_AUDIO_BYTES + 64 * 1024) throw new HttpError(413, "The recording is too long. The limit is 10 MB.");
+  const notes = (await deps.partners.store.listSegments(input.visitId)).filter((segment) => segment.origin === "voice_note").length;
+  if (notes >= MAX_VOICE_NOTES_PER_VISIT) throw new HttpError(429, `This visit already has ${MAX_VOICE_NOTES_PER_VISIT} voice notes, which is the limit.`);
+  return visit;
+}
 
 export async function handleVoiceNote(deps: Deps, input: { visitId: string; itemId?: string; audio: Audio }): Promise<VoiceNoteReply> {
-  const { store, gradium } = deps.partners;
-  const visit = await store.getVisit(input.visitId);
-  if (!visit) throw new HttpError(404, "Visit not found.");
   if (!speechInputType(input.audio.mimeType)) throw new HttpError(415, `Cannot read ${input.audio.mimeType}. Record the note as WAV or Ogg Opus.`);
   if (input.audio.data.length === 0) throw new HttpError(400, "The recording is empty.");
-  if (input.audio.data.length > MAX_AUDIO_BYTES) throw new HttpError(413, "The recording is too long. The limit is 20 MB.");
+  if (input.audio.data.length > MAX_AUDIO_BYTES) throw new HttpError(413, "The recording is too long. The limit is 10 MB.");
+  // One note at a time per visit, on all server copies: notes cannot be stacked up to multiply the paid work,
+  // and the count above cannot be passed by sending many at once.
+  try {
+    return await withLock(deps.partners.locks, `voice/${input.visitId}`, { ttlMs: 2 * 60_000 }, () => transcribeAndRecord(deps, input));
+  } catch (error) {
+    if (error instanceof LockBusyError) throw new HttpError(429, "Another voice note of this visit is still being worked on. Try again in a moment.");
+    throw error;
+  }
+}
+
+async function transcribeAndRecord(deps: Deps, input: { visitId: string; itemId?: string; audio: Audio }): Promise<VoiceNoteReply> {
+  const { gradium } = deps.partners;
+  const visit = await checkVoiceNote(deps, input);
 
   let text: string;
   try {

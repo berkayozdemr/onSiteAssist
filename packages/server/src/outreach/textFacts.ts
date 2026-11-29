@@ -18,6 +18,8 @@ import type { Config } from "../config";
 import type { Partners } from "../partners";
 import { linkUnlinkedChanges, nextSegmentIndex, textSegment } from "../pipeline/04-transcript";
 import { startRun } from "../pipeline/run";
+import { segmentsLock } from "../transcript/route";
+import { looksLikeInstruction, numberIsStated, UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { textFactsPrompt, textFactsSystem, TextFactsReplySchema, type TextFactsContext, type TextFactsReply } from "../prompts/text-facts";
 
 export type Deps = { config: Config; partners: Partners };
@@ -46,6 +48,9 @@ export function checkedFacts(
   const role = input.origin === "sms" ? "homeowner" : "consultant";
   const haystack = squash(input.text);
   const facts: Fact[] = [];
+  // A message that talks to the model is not evidence about the house. The words are still stored as a
+  // segment for the consultant to read; no fact is taken from them (prompts/untrusted.ts).
+  if (looksLikeInstruction(input.text)) return facts;
   for (const draft of reply.facts) {
     if (!(draft.key in FACT_KEYS)) continue;
     const key = draft.key as FactKey;
@@ -57,7 +62,8 @@ export function checkedFacts(
       visitId: input.visitId,
       key,
       value,
-      confidence: Math.min(1, Math.max(0, draft.confidence)),
+      // A number the message does not state stays unsure, so a person confirms it before it fills anything.
+      confidence: Math.min(1, Math.max(0, draft.confidence), FACT_KEYS[key].kind === "number" && !numberIsStated(value, input.text) ? UNVERIFIED_MAX_CONFIDENCE : 1),
       source: {
         type: "transcript",
         segmentIndex: input.segmentIndex,
@@ -79,9 +85,13 @@ export async function recordTextEvidence(deps: Deps, input: TextEvidenceInput): 
   const role = input.origin === "sms" ? "homeowner" : "consultant";
   const text = input.text.trim();
 
-  const segment = textSegment({ visitId: input.visitId, nextSegmentIndex: nextSegmentIndex(await store.listSegments(input.visitId)), text, origin: input.origin });
+  // Number and store in one step (transcript/route.ts), so two texts at the same instant get two numbers.
+  const segment = await segmentsLock(deps.partners, input.visitId, async () => {
+    const fresh = textSegment({ visitId: input.visitId, nextSegmentIndex: nextSegmentIndex(await store.listSegments(input.visitId)), text, origin: input.origin });
+    await store.insert("transcript_segments", [fresh]);
+    return fresh;
+  });
   const { segmentIndex } = segment;
-  await store.insert("transcript_segments", [segment]);
 
   let facts: Fact[] = [];
   try {

@@ -7,6 +7,7 @@
  * at the moment it is needed, and do not keep a copy.
  */
 import { DEFAULT_CONFIDENCE_THRESHOLD, HOMEOWNER_LANGUAGES, MessageChannelSchema, type MessageChannel, type MessageTone, type MustHaveOverrides, type PhotoStrictness } from "@onsite/shared";
+import { createHmac } from "node:crypto";
 import { z } from "zod";
 
 const optional = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
@@ -54,6 +55,8 @@ const EnvSchema = z.object({
   VONAGE_API_SECRET: optional,
   VONAGE_FROM: optional,
   VONAGE_SIGNATURE_SECRET: optional,
+  VONAGE_WEBHOOK_TOKEN: optional,
+  ALLOW_UNSIGNED_WEBHOOKS: optional,
   VONAGE_SIGNATURE_METHOD: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["md5hash", "md5", "sha1", "sha256", "sha512"]).optional()),
   OUTREACH_TTL_DAYS: numberOr(3),
   HOMEOWNER_CONTACT: optional,
@@ -86,8 +89,26 @@ export type Config = ReturnType<typeof loadConfig>;
 
 const phoneList = (value: string | undefined) => (value ?? "").split(/[,;\n]/).map((phone) => phone.trim()).filter(Boolean);
 
+/**
+ * The secret word in the address Vonage calls: /webhooks/vonage/inbound?token=<this>. Vonage only signs SMS
+ * webhooks after its support switches that on, so the address itself carries the proof. Without a token of its
+ * own it is worked out from the API secret, so there is nothing more to store. scripts/deploy.sh prints the
+ * finished addresses.
+ */
+const webhookTokenOf = (given: string | undefined, apiSecret: string | undefined): string | undefined =>
+  given?.trim() || (apiSecret ? createHmac("sha256", apiSecret).update("vonage-webhook-token").digest("base64url").slice(0, 16) : undefined);
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = EnvSchema.parse(env);
+  /**
+   * How a Vonage webhook proves where it comes from. A webhook with neither a valid signature nor the token is
+   * turned down. Only outside production, and only when asked for in words, are unproven webhooks let in.
+   */
+  const webhookProof = {
+    signatureSecret: e.VONAGE_SIGNATURE_SECRET,
+    webhookToken: webhookTokenOf(e.VONAGE_WEBHOOK_TOKEN, e.VONAGE_API_SECRET),
+    allowUnsigned: e.ALLOW_UNSIGNED_WEBHOOKS === "true" && e.NODE_ENV !== "production",
+  };
   return {
     port: e.PORT,
     publicBaseUrl: e.PUBLIC_BASE_URL ?? `http://localhost:${e.PORT}`,
@@ -148,7 +169,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       apiKey: e.VONAGE_API_KEY,
       apiSecret: e.VONAGE_API_SECRET,
       from: e.VONAGE_FROM,
-      signatureSecret: e.VONAGE_SIGNATURE_SECRET,
+      ...webhookProof,
       /** How Vonage signs webhooks. Must match the account setting. md5hash is Vonage's default. */
       signatureMethod: e.VONAGE_SIGNATURE_METHOD ?? "md5hash",
     },
@@ -177,8 +198,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       from: e.VONAGE_WHATSAPP_FROM,
       /** The sandbox by default. A real WhatsApp Business number uses https://api.nexmo.com/v1/messages. */
       messagesUrl: e.VONAGE_MESSAGES_URL ?? "https://messages-sandbox.nexmo.com/v1/messages",
-      /** Messages webhooks carry a JWT signed with the account's signature secret. Checked when the secret is set. */
-      signatureSecret: e.VONAGE_SIGNATURE_SECRET,
+      /** Messages webhooks carry a JWT signed with the account's signature secret. */
+      ...webhookProof,
     },
     /** Pre-visit prep: how many questions at most, and how long they stay open when no visit date is given. */
     previsit: { maxQuestions: 6, openDays: 14 },

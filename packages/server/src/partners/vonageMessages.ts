@@ -11,12 +11,13 @@
  * https://api.nexmo.com/v1/messages and needs an approved template to start a conversation.
  *
  * Messages webhooks carry "Authorization: Bearer <JWT>", signed (HS256) with the account's signature secret.
- * When VONAGE_SIGNATURE_SECRET is set the signature is required, and so is the hash of the body when the
- * token carries one. Without the secret, unsigned webhooks are accepted, as with SMS.
+ * A webhook is taken when that token is valid (right signature, issued in the last minutes, carrying the hash of
+ * this very body), or when it was called at the address with our own token in it (see partners/vonage.ts).
+ * Anything else is turned down.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Config } from "../config";
-import { normalizePhone, VonageError } from "./vonage";
+import { hasWebhookToken, normalizePhone, VonageError } from "./vonage";
 
 export type InboundWhatsApp = {
   messageId: string;
@@ -74,15 +75,25 @@ export function signWebhookJwt(secret: string, rawBody: string, now = Date.now()
   return `${head}.${payload}.${createHmac("sha256", secret).update(`${head}.${payload}`).digest("base64url")}`;
 }
 
-function validJwt(token: string, secret: string, rawBody: string | undefined): boolean {
+/** A signed webhook older than this is turned down, so a recorded one cannot be sent again later. */
+export const MAX_WEBHOOK_AGE_SECONDS = 15 * 60;
+
+/**
+ * The token must be HS256, signed with our secret, issued within the last minutes, and carry the hash of exactly
+ * this body. A token for another body, or an old one, is not accepted.
+ */
+function validJwt(token: string, secret: string, rawBody: string | undefined, now = Date.now()): boolean {
   const [head, payload, signature] = token.split(".");
   if (!head || !payload || !signature) return false;
   const expected = createHmac("sha256", secret).update(`${head}.${payload}`).digest();
   const given = Buffer.from(signature, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
   try {
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { payload_hash?: unknown };
-    if (typeof claims.payload_hash !== "string" || rawBody === undefined) return true;
+    const header = JSON.parse(Buffer.from(head, "base64url").toString("utf8")) as { alg?: unknown };
+    if (header.alg !== "HS256") return false;
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { payload_hash?: unknown; iat?: unknown };
+    if (typeof claims.iat !== "number" || Math.abs(now / 1000 - claims.iat) > MAX_WEBHOOK_AGE_SECONDS) return false;
+    if (rawBody === undefined || typeof claims.payload_hash !== "string") return false;
     return claims.payload_hash.toLowerCase() === createHash("sha256").update(rawBody).digest("hex");
   } catch {
     return false;
@@ -104,9 +115,11 @@ export function createWhatsAppClient(config: Config["whatsapp"], fetchFn: typeof
   const verified = (body: unknown, headers: Headers, rawBody: string | undefined): Record<string, unknown> | null => {
     const params = record(body);
     if (!params) return null;
-    if (!config.signatureSecret) return params;
+    // Proof, in this order: the token in the address, or Vonage's signed token over this very body.
+    if (hasWebhookToken(config, params)) return params;
     const token = /^Bearer\s+(.+)$/i.exec(headers.get("authorization") ?? "")?.[1];
-    return token && validJwt(token, config.signatureSecret, rawBody) ? params : null;
+    if (config.signatureSecret && token) return validJwt(token, config.signatureSecret, rawBody) ? params : null;
+    return !config.signatureSecret && config.allowUnsigned ? params : null;
   };
 
   return {

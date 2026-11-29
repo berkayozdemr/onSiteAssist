@@ -18,7 +18,7 @@ REGION="${GCP_REGION:-europe-west3}"
 SERVICE="${CLOUD_RUN_SERVICE:-site-visit-copilot}"
 
 # Keys go to Secret Manager and reach the container as secrets. Everything else is a plain environment variable.
-SECRET_KEYS="GEMINI_API_KEY CLICKHOUSE_PASSWORD VONAGE_API_SECRET VONAGE_SIGNATURE_SECRET GRADIUM_API_KEY TAVILY_API_KEY GOOGLE_MAPS_API_KEY ACCESS_CODE LOGIN_PHONE_ALLOWLIST ADMIN_ACCESS_CODE ADMIN_PHONES"
+SECRET_KEYS="GEMINI_API_KEY CLICKHOUSE_PASSWORD VONAGE_API_SECRET VONAGE_SIGNATURE_SECRET VONAGE_WEBHOOK_TOKEN GRADIUM_API_KEY TAVILY_API_KEY GOOGLE_MAPS_API_KEY ACCESS_CODE LOGIN_PHONE_ALLOWLIST ADMIN_ACCESS_CODE ADMIN_PHONES"
 is_secret() { case " $SECRET_KEYS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 ENV_FILE="$(mktemp)"
@@ -92,6 +92,19 @@ gcloud run services update "$SERVICE" --project "$GCP_PROJECT_ID" --region "$REG
 
 echo "Deployed: $URL"
 echo "Health:   $URL/api/health"
-echo "Vonage inbound webhook: $URL/webhooks/vonage/inbound"
-echo "Vonage status webhook:  $URL/webhooks/vonage/status"
-echo "WhatsApp: enter the same two addresses on the Messages sandbox page of the Vonage dashboard (inbound and status)."
+# The server only takes a Vonage webhook that is signed or was called at an address with this token in it
+# (packages/server/src/partners/vonage.ts). The token is VONAGE_WEBHOOK_TOKEN, or, without one, worked out from
+# the API secret exactly as the server does it. It is shown here, on your own screen, because it has to be pasted
+# into the Vonage dashboard. Treat the two addresses like a password.
+WEBHOOK_TOKEN="${VONAGE_WEBHOOK_TOKEN:-}"
+if [ -z "$WEBHOOK_TOKEN" ] && [ -n "${VONAGE_API_SECRET:-}" ]; then
+  WEBHOOK_TOKEN="$(printf '%s' vonage-webhook-token | openssl dgst -sha256 -hmac "$VONAGE_API_SECRET" -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=' | cut -c1-16)"
+fi
+if [ -n "$WEBHOOK_TOKEN" ]; then
+  echo "Vonage inbound webhook: $URL/webhooks/vonage/inbound?token=$WEBHOOK_TOKEN"
+  echo "Vonage status webhook:  $URL/webhooks/vonage/status?token=$WEBHOOK_TOKEN"
+  echo "Enter these two addresses in the Vonage dashboard: on the number (inbound SMS and delivery receipts) and on"
+  echo "the Messages sandbox page for WhatsApp (inbound and status). Without the token the server answers 401."
+else
+  echo "Vonage is not set up (no VONAGE_API_SECRET), so there are no webhook addresses."
+fi

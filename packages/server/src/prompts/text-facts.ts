@@ -4,6 +4,7 @@
  * same rule that every fact carries an exact quote.
  */
 import { factVocabularyForPrompt } from "@onsite/shared";
+import { fenced, UNTRUSTED_TEXT_RULE } from "./untrusted";
 import { z } from "zod";
 
 export const textFactsSystem = `You extract facts about a house from one short message. The message is either a homeowner's SMS reply to a question, or a voice note spoken by an energy consultant on site.
@@ -15,7 +16,8 @@ Rules:
 - Use the question or checklist item, when given, only to understand what the message is about. Never take a fact from the question itself.
 - certainty: "measured" when the speaker measured or read the value off a device, "stated" when they say it as a fact, "guessed" when they are unsure ("about", "I think", "maybe").
 - confidence: 0 to 1, how sure you are that the fact is what the message says.
-- Never invent a fact that the message does not state.`;
+- Never invent a fact that the message does not state.
+${UNTRUSTED_TEXT_RULE}`;
 
 export const TextFactsReplySchema = z.object({
   facts: z.array(
@@ -40,7 +42,7 @@ export function textFactsPrompt(input: { text: string; speaker: "homeowner" | "c
     context.itemTitle ? `Checklist item it belongs to: ${context.itemTitle}` : "",
     context.itemDescription ? `Item description: ${context.itemDescription}` : "",
     context.options?.length ? `Possible answers of the item: ${context.options.join(" | ")}` : "",
-    `Message from the ${input.speaker}:\n"""${input.text}"""`,
+    `Message from the ${input.speaker}:\n${fenced(input.text)}`,
   ]
     .filter(Boolean)
     .join("\n\n");

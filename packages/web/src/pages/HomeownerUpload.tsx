@@ -1,6 +1,6 @@
 import { CameraHintSchema, HomeownerAnswerReplySchema, HomeownerRequestViewSchema, type HomeownerRequestView } from "@onsite/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import { api, ApiError } from "../api";
 import { GuidedCamera, type GuidedCameraProps } from "../camera/GuidedCamera";
 import type { HintPolicy } from "../camera/hintClient";

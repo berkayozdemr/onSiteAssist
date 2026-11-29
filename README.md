@@ -165,7 +165,7 @@ The script prints the HTTPS address and the two Vonage webhook addresses. Cloud 
 
 | Partner | What to set | Notes |
 | --- | --- | --- |
-| Vonage | `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_FROM` | In the Vonage dashboard, set the number's inbound SMS webhook to `<address>/webhooks/vonage/inbound` and the delivery receipt webhook to `<address>/webhooks/vonage/status`. GET, POST form and POST JSON all work. On a trial account the homeowner's number must be on the account's test number list. |
+| Vonage | `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_FROM` | In the Vonage dashboard, set the number's inbound SMS webhook to `<address>/webhooks/vonage/inbound?token=<token>` and the delivery receipt webhook to `<address>/webhooks/vonage/status?token=<token>`. `scripts/deploy.sh` prints both addresses with the token. A webhook without the token or a valid signature gets 401. GET, POST form and POST JSON all work. On a trial account the homeowner's number must be on the account's test number list. |
 | Vonage WhatsApp | `VONAGE_WHATSAPP_FROM` (and the Vonage key and secret) | The homeowner is asked on WhatsApp first and a small chatbot looks after the chat (`src/outreach/chat.ts`): it checks each photo against the photo slot with Gemini, says what to do differently when it is not good, and leads back politely when the reply is about something else. The link in the message opens the guided camera, which takes the photo by itself when the target fits the outline. For the demo it runs on the Vonage Messages sandbox: on the sandbox page of the dashboard, join with your phone, copy the sandbox number into `VONAGE_WHATSAPP_FROM`, and enter the same inbound and status webhook addresses as for SMS. Only numbers that joined the sandbox can be reached; any other number, or any WhatsApp failure, gets the SMS instead. A real WhatsApp Business number needs `VONAGE_MESSAGES_URL=https://api.nexmo.com/v1/messages` and an approved template for the first message. Set `HOMEOWNER_CONTACT` (a phone number, an email address or both) so the first WhatsApp message, the SMS and the homeowner page tell the homeowner how to reach you back. |
 | Gradium | `GRADIUM_API_KEY` | Voice notes must be WAV or Ogg Opus. The web helper `packages/web/src/voice/recordWav.ts` records WAV on every phone. |
 | Tavily | `TAVILY_API_KEY` | Optional. Open `GET /api/rule-sources` once after a deploy to look up and save the guidance link of each risk rule. |
@@ -200,11 +200,10 @@ What is in place, and what a real rollout still needs. The runbook is in [docs/r
 | Gap | Why it matters | Effort |
 | --- | --- | --- |
 | Visits belong to a person, not to a company | An installer or consultant sees the visits assigned to them by a CRM and the ones they made; admins see all (`packages/server/src/visits/access.ts`). Still open: visits from before this rule (no creator stored) are seen by everybody signed in, everybody on the shared access code counts as one person, an admin cannot hand a visit to somebody else in the app, and there are no companies yet. | days |
-| Vonage webhook signatures are off | The check is built (`partners/vonage.ts`) and switches on when `VONAGE_SIGNATURE_SECRET` is set. Until then anyone can post a fake SMS reply. | 10 minutes, needs the secret from the Vonage dashboard |
-| "Run in progress" and the rate limit live in server memory | Both hold per server copy. Cloud Run may start up to five copies, so two runs for one visit can overlap and the rate limit is looser than written. Needs a row in the store, or one copy. | 2 hours |
+| The rate limit lives in server memory | It holds per server copy. Cloud Run may start up to five copies, so the limit is looser than written. "One run per visit" and "a link works once" no longer have this gap: they use a claim in the bucket that all copies share (`partners/locks.ts`). | 2 hours |
 | A run dies with its server copy | A run continues after its request has returned, inside the process. A deploy or a crash stops it; it shows as stalled and has to be started again by hand. Needs a job queue (Cloud Tasks) with automatic retry. | 1 day |
 | Personal data | Photos, transcripts and phone numbers are stored without a retention period or a way to delete a visit. Needed for GDPR. | 1 day |
-| Security scan | No dependency or code scan has run yet. | 20 minutes with Aikido |
+| Security scan | Aikido scans every push. What it found and what was done about each finding is in `docs/security-scan.md`. | done |
 
 ## Known limitations
 
