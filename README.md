@@ -213,7 +213,7 @@ The app was designed to serve many site visits at the same time, and it runs as 
 | Model load | A cap on parallel Gemini calls per visit and in total, retries with a growing wait, and cost limits per day and per visit |
 | Recovery | Every step is safe to repeat, so a run that stopped is started again |
 
-**In place for production.** Sign-in with a one-time code by SMS, roles, and visits that only their owner sees. Keys in Secret Manager. Rate limits and upload limits. Structured logs without personal data, a dashboard, an uptime check, email alerts and an ops page with cost per visit. A CRM integration API with signed webhooks. CI on every pull request and a security scan.
+**In place for production.** Sign-in with a one-time code by SMS, roles, and visits that only their owner sees. Keys in Secret Manager. Rate limits and upload limits. Structured logs without personal data, a dashboard, an uptime check, email alerts and an ops page with cost per visit. A CRM integration API with signed webhooks. CI on every pull request, and a security scan by Aikido that shows [0 open issues](docs/aikido-report.md).
 
 **Built, but not switched on.** A run queue (Cloud Tasks), deleting visits with a retention period, staging with deploy on merge, and nightly backups were written, tested and merged, then taken out of `main` again. They need rights on the Google Cloud project that the hackathon account does not give. They are in the git history (pull requests 43 and 48) and come back in a project the team owns.
 
@@ -393,6 +393,7 @@ docs/                      everything for the jury
 | [docs/integration-api.md](docs/integration-api.md) | The API for a CRM, with OpenAPI file and outgoing webhooks |
 | [docs/data-model.md](docs/data-model.md) | The contracts and the ClickHouse tables |
 | [docs/evaluation.md](docs/evaluation.md) | Eval method, results and known failures |
+| [docs/aikido-report.md](docs/aikido-report.md) | The Aikido result: 0 open issues, with the audit report |
 | [docs/security-scan.md](docs/security-scan.md) | The Aikido scan and what was done about each finding |
 | [docs/open-source-audit.md](docs/open-source-audit.md) | The check of the git history for secrets before the repo went public |
 | [docs/runbook.md](docs/runbook.md) | Monitoring, logs and alerts |
