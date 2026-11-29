@@ -111,12 +111,13 @@ export async function understandTranscript(
 }
 
 /** Below this much spoken text a part is not worth its own call. */
-const MIN_CHARS_PER_PART = 1500;
+const MIN_CHARS_PER_PART = 2500;
 
 /**
  * Cuts a transcript into at most `maxParts` runs of segments with about the same amount of text. The wait for a
- * reading is mostly the model writing out the facts, so three calls that each write a third finish in about a
- * third of the time. Every call still sees the whole transcript (prompts/04-transcript.ts, `focus`).
+ * reading is the model thinking and writing out the facts, and a call that extracts half the talk is done
+ * sooner (measured on eval visit 02: about 30 seconds per part against 43 for the whole). Every call still sees
+ * the whole transcript (prompts/04-transcript.ts, `focus`), so more parts cost more tokens.
  */
 export function splitForReading(segments: TranscriptSegment[], maxParts: number): TranscriptSegment[][] {
   const chars = segments.reduce((sum, segment) => sum + segment.text.length, 0);
