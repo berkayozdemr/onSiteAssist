@@ -15,6 +15,15 @@ describe("cost limits", () => {
     await expect(createBudget(config, store).check("v_1")).resolves.toBeUndefined();
   });
 
+  it("checks no limit in demo mode", async () => {
+    const config = testConfig({ GEMINI_PRICE_STRONG_INPUT: "3", GEMINI_PRICE_STRONG_OUTPUT: "15", DAILY_COST_LIMIT_USD: "10", VISIT_COST_LIMIT_USD: "2", DEMO_MODE: "true" });
+    const store = createMemoryStore();
+    await store.insert("llm_calls", [call("v_1", config.gemini.models.strong, 5_000_000, 1_000_000)]);
+    const budget = createBudget(config, store);
+    await expect(budget.check(null)).resolves.toBeUndefined();
+    await expect(budget.check("v_1")).resolves.toBeUndefined();
+  });
+
   it("refuses once the day's spend or one visit's spend is at its limit, and follows a changed limit", async () => {
     const config = testConfig({ GEMINI_PRICE_STRONG_INPUT: "3", GEMINI_PRICE_STRONG_OUTPUT: "15", DAILY_COST_LIMIT_USD: "10", VISIT_COST_LIMIT_USD: "2" });
     const store = createMemoryStore();

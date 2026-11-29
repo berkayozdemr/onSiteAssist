@@ -272,7 +272,7 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
 | `ACCESS_CODE`, `ADMIN_ACCESS_CODE` | Shared sign-in codes | In production the server refuses every request when no sign-in is set up. |
 | `ADMIN_PHONES`, `LOGIN_PHONE_ALLOWLIST` | Sign-in by SMS code | Numbers with country code, separated by commas. |
-| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. Set `DAILY_COST_LIMIT_USD` with it. `DEMO_MESSAGES_PER_DAY` (30) limits messages. `DEMO_VISIT_REUSE_MINUTES` (10) is how long **Try a demo visit** opens the last demo visit again instead of starting a new run. |
+| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. The cost limits are not checked in demo mode. `DEMO_MESSAGES_PER_DAY` (30) limits messages. `DEMO_VISIT_REUSE_MINUTES` (10) is how long **Try a demo visit** opens the last demo visit again instead of starting a new run. |
 | `LOGIN_HINT` | One line on the sign-in page | For example where a visitor finds the access code. Never the code itself. |
 | `PUBLIC_BASE_URL` | Links in messages, webhook addresses | The deploy script sets it. |
 

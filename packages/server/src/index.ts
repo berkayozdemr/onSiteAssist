@@ -105,7 +105,7 @@ app.use("/api/*", auth.guard);
 for (const path of ["/api/ops/*", "/api/eval/*", "/api/admin/*"]) app.use(path, auth.adminOnly);
 if (auth.demo) {
   log.warn("DEMO_MODE is on: nobody has to sign in. Users, settings and integrations cannot be changed, and messages to phones are capped per day.", { event: "demo_mode" });
-  if (config.costLimits.dailyUsd === null) log.warn("DEMO_MODE is on without DAILY_COST_LIMIT_USD: anybody can start paid model calls without a cap.", { event: "demo_mode_no_cost_limit" });
+  log.warn("DEMO_MODE is on: the cost limits are not checked, anybody can start paid model calls without a cap.", { event: "demo_mode_no_cost_limit" });
   // An open app may be looked at by anybody, so nobody may change who signs in, how it behaves or where its data is sent.
   app.use("/api/admin/*", async (c, next) => {
     if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next();
