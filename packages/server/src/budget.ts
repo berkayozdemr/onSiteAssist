@@ -7,6 +7,10 @@
  * Spend is tokens from the llm_calls table times the prices in the settings. A model without a price counts as
  * zero, so a limit only works with prices set. Sums are read at most every 30 seconds per server copy, so a
  * limit can be passed by what runs in that time. When the table cannot be read, calls are let through.
+ *
+ * Demo mode (DEMO_MODE=true) has no cost limits: a visitor of a public demonstration must never be turned away
+ * by them, whatever is saved or set. "Try a demo visit" still hands out a recent visit instead of paying for a
+ * new run (visits/demo.ts), and messages to phones stay capped per day.
  */
 import type { Config } from "./config";
 import { log } from "./log";
@@ -28,7 +32,7 @@ type ModelSum = { model: string; input: number; output: number };
 
 const CACHE_MS = 30_000;
 
-export function createBudget(config: Pick<Config, "costLimits" | "gemini" | "prices">, store: ClickHouseStore, now: () => number = Date.now): Budget {
+export function createBudget(config: Pick<Config, "costLimits" | "gemini" | "prices"> & Partial<Pick<Config, "demoMode">>, store: ClickHouseStore, now: () => number = Date.now): Budget {
   const cache = new Map<string, { at: number; usd: number }>();
 
   const sums = async (visitId: string | null): Promise<ModelSum[]> => {
@@ -65,6 +69,7 @@ export function createBudget(config: Pick<Config, "costLimits" | "gemini" | "pri
 
   return {
     async check(visitId) {
+      if (config.demoMode) return;
       const { dailyUsd, visitUsd } = config.costLimits;
       if (dailyUsd !== null) {
         const usd = await spent(null);

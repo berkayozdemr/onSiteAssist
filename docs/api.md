@@ -21,7 +21,7 @@ In production the server refuses every request when no way to sign in is set up,
 
 `DEMO_MODE=true` switches sign-in off on purpose, for a demo with test data. Every visitor is an admin, `GET /api/auth/session` carries `demo: true`, and every write under `/api/admin/*` answers 403 `demo_mode`. Messages to homeowners are limited to `DEMO_MESSAGES_PER_DAY` (30) over all visitors, then the answer is 429. The switch is off unless it is set.
 
-In demo mode `POST /api/demo-visit` (no body) makes a visit from the bundled test data, nine photos and a transcript, starts a full run and answers with the visit summary: 201 for a new visit, 200 when a demo visit from the last `DEMO_VISIT_REUSE_MINUTES` (10) is handed out again, 409 `budget_reached` when today's cost limit is used up. Outside demo mode it answers 404.
+In demo mode `POST /api/demo-visit` (no body) makes a visit from the bundled test data, nine photos and a transcript, starts a full run and answers with the visit summary: 201 for a new visit, 200 when a demo visit from the last `DEMO_VISIT_REUSE_MINUTES` (10) is handed out again. The cost limits are not checked in demo mode. Outside demo mode it answers 404.
 
 | Route | Body | Does |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Shapes in `packages/shared/api.ts`.
 
 | Route | In | Out |
 | --- | --- | --- |
-| `POST /api/visits/:id/run` | | `StartRunResult` (`visitId`, `runId`) with status 202. Returns at once, the run continues on the server. 409 `run_in_progress` while a run for the visit is in progress, 409 `budget_reached` when a cost limit is hit |
+| `POST /api/visits/:id/run` | | `StartRunResult` (`visitId`, `runId`) with status 202. Returns at once, the run continues on the server. 409 `run_in_progress` while a run for the visit is in progress, 409 `budget_reached` when a cost limit is hit (never in demo mode) |
 | `GET /api/visits/:id/events` | | Server-Sent Events. One `ProgressEvent` per message, with the event's sequence number as its id, so a phone that reconnects continues where it stopped |
 | `GET /api/visits/:id/export` | | `Output`: the filled checklist plus flags. See [data-model.md](data-model.md#the-output-json) |
 
