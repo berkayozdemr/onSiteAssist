@@ -38,10 +38,14 @@ const EnvSchema = z.object({
   GEMINI_MODEL_STRONG: optional,
   GEMINI_MODEL_IMAGE: optional,
   GEMINI_PHOTO_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
+  GEMINI_TRANSCRIPT_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
+  GEMINI_FILL_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
   GEMINI_PRICE_FAST_INPUT: optionalNumber,
   GEMINI_PRICE_FAST_OUTPUT: optionalNumber,
   GEMINI_PRICE_STRONG_INPUT: optionalNumber,
   GEMINI_PRICE_STRONG_OUTPUT: optionalNumber,
+  GEMINI_TRANSCRIPT_PARTS: optionalNumber,
+  GEMINI_TRANSCRIPT_THINKING: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["low", "medium", "high"]).optional()),
   GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
   GEMINI_CONCURRENCY_TOTAL: numberOr(24),
 
@@ -161,6 +165,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
        * quality. "fast" costs a fraction and scored the same on the 48 challenge photos.
        */
       photoTier: e.GEMINI_PHOTO_TIER ?? ("strong" as const),
+      /** Which model reads the conversation (step 4) and which one fills the items from the facts (step 5). */
+      transcriptTier: e.GEMINI_TRANSCRIPT_TIER ?? ("strong" as const),
+      fillTier: e.GEMINI_FILL_TIER ?? ("strong" as const),
+      /**
+       * The most parts a meeting transcript is read in, side by side (pipeline/04-transcript.ts). 1 reads it in
+       * one call. With 3, the step was about 10 seconds shorter on eval visits 01 to 10 and scored the same
+       * (94.6 % of checks against 94.1 %).
+       */
+      /** How much the model thinks before it writes the facts of step 4. Both models refuse "minimal". */
+      transcriptThinking: e.GEMINI_TRANSCRIPT_THINKING ?? ("low" as const),
+      transcriptParts: Number.isFinite(e.GEMINI_TRANSCRIPT_PARTS) ? Math.min(6, Math.max(1, Math.round(e.GEMINI_TRANSCRIPT_PARTS!))) : 3,
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },

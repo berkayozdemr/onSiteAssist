@@ -98,9 +98,14 @@ export type TranscriptPromptInput = {
   segments: TranscriptSegment[];
   /** Facts already stored for the visit. Given when only new segments are read, so they can be superseded. */
   priorFacts?: Fact[];
+  /**
+   * Set when the transcript is read in several parts side by side: this call extracts facts from the segments
+   * `from` to `to` (both included) only. It still sees the whole transcript, as context.
+   */
+  focus?: { from: number; to: number };
 };
 
-export function buildTranscriptPrompt({ meetingName, segments, priorFacts = [] }: TranscriptPromptInput): string {
+export function buildTranscriptPrompt({ meetingName, segments, priorFacts = [], focus }: TranscriptPromptInput): string {
   const parts: string[] = [];
   if (meetingName) parts.push(`Meeting title (context only, not a source of facts): ${meetingName}`);
 
@@ -124,6 +129,17 @@ export function buildTranscriptPrompt({ meetingName, segments, priorFacts = [] }
       ...segments.map(segmentLine),
     ].join("\n"),
   );
+  if (focus) {
+    parts.push(
+      [
+        `This call covers segments [${focus.from}] to [${focus.to}] only. Other calls read the rest of the transcript at the same time.`,
+        `- Extract every fact that is stated in segments [${focus.from}] to [${focus.to}].`,
+        "- All other segments are context. Use them to decide the speaker roles, to understand what a short answer refers to, and to know what was said before. Do not extract their facts.",
+        `- One exception: when a statement in [${focus.from}] to [${focus.to}] replaces an earlier statement that stands before segment [${focus.from}], emit that earlier fact too, with its own segment and quote, so "supersedes" can point at it.`,
+        "- Give the role of every speaker label in the whole transcript.",
+      ].join("\n"),
+    );
+  }
   parts.push("Reply with the speaker roles and the facts.");
   return parts.join("\n\n");
 }

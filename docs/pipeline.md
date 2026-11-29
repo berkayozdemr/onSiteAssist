@@ -22,7 +22,7 @@ flowchart LR
   S7 --> S8["8 Output"]
 ```
 
-Steps 2 and 4 run side by side. `run.ts` is the single entry point for the API, the fix loop and the eval runner, so all three run exactly the same pipeline.
+Steps 2 and 4 run side by side, and step 3 follows step 2 without waiting for step 4. `run.ts` is the single entry point for the API, the fix loop and the eval runner, so all three run exactly the same pipeline.
 
 | Step | File | Uses | What it does |
 | --- | --- | --- | --- |
@@ -64,6 +64,8 @@ If the call fails, plain category rules sort the photos instead, so a visit neve
 ### Step 4: understand the transcript
 
 One call over all numbered segments, in two passes: first who is the consultant and who is the homeowner, then the facts. For each fact the model gives the key, the value, the segment number, a verbatim quote, a certainty (`measured`, `stated`, `guessed`) and a confidence. When a statement changes during the talk ("as soon as possible" and later "in four to six months"), the later fact names the earlier one in `supersedes`, and the earlier one is skipped from then on.
+
+A long meeting is read in up to three parts side by side (`GEMINI_TRANSCRIPT_PARTS`). Each call sees the whole transcript and extracts the facts of its own run of segments, and code joins the replies. On eval visits 01 to 10 this cut the step from a median of 47 to 37 seconds with the same score.
 
 What the model decides: speaker roles, which facts there are, which fact replaces which.
 

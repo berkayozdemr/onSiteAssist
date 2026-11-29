@@ -2,8 +2,9 @@ import { FactSchema, TranscriptSegmentSchema, type Fact, type TranscriptSegment 
 import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { describe, expect, it } from "vitest";
 import { buildTranscriptPrompt, type TranscriptReply } from "../prompts/04-transcript";
+import { loadConfig } from "../config";
 import { meetingSegments } from "../transcript/route";
-import { currentFacts, findQuote, interpretTranscriptReply, nextSegmentIndex, textSegment, understandTranscript } from "./04-transcript";
+import { currentFacts, findQuote, interpretTranscriptReply, mergeTranscriptReplies, nextSegmentIndex, splitForReading, textSegment, understandTranscript } from "./04-transcript";
 import type { RunContext } from "./types";
 
 const VISIT = "v_test";
@@ -203,6 +204,7 @@ describe("understandTranscript", () => {
     const calls: { tier: string; step: string; prompt: string; system: string }[] = [];
     const ctx = {
       visitId: VISIT,
+      config: loadConfig({}),
       partners: {
         gemini: {
           generateJson: async (request: { tier: string; step: string; prompt: string; system: string }) => {
@@ -245,5 +247,69 @@ describe("understandTranscript", () => {
       expect(result.facts).toHaveLength(1);
       expect(result.facts[0]!.confidence).toBeLessThanOrEqual(UNVERIFIED_MAX_CONFIDENCE);
     }
+  });
+});
+
+describe("reading a transcript in parts", () => {
+  const long = meetingSegments(VISIT, { segments: Array.from({ length: 30 }, (_, i) => ({ timeSeconds: i, speaker: `Speaker ${(i % 2) + 1}`, text: "x".repeat(i % 3 === 0 ? 600 : 200) })) });
+
+  it("keeps a short transcript in one part and cuts a long one into even runs that cover every segment once", () => {
+    expect(splitForReading(segments, 4)).toEqual([segments]);
+    expect(splitForReading(long, 1)).toEqual([long]);
+    const parts = splitForReading(long, 3);
+    expect(parts).toHaveLength(3);
+    expect(parts.flat().map((segment) => segment.segmentIndex)).toEqual(long.map((segment) => segment.segmentIndex));
+    const sizes = parts.map((part) => part.reduce((sum, segment) => sum + segment.text.length, 0));
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1200);
+  });
+
+  it("joins the parts: refs stay apart, a change across parts links to the owner's fact, stray outside facts go", () => {
+    const merged = mergeTranscriptReplies([
+      { from: 0, to: 3, reply: { speakers, facts: [fact({ ref: "t1" }), fact({ ref: "t2", key: "pv_planned", segmentIndex: 6, quote: "Just the PV." })] } },
+      {
+        from: 4,
+        to: 6,
+        reply: {
+          speakers: [{ speaker: "Speaker 1", role: "other", reason: "disagrees" }],
+          facts: [
+            fact({ ref: "t1", segmentIndex: 1, quote: "We want the heat pump" }),
+            fact({ ref: "t2", value: "no", segmentIndex: 5, quote: "forget the heat pump", supersedes: "t1" }),
+            fact({ ref: "t3", key: "roof_material", value: "clay_tile", segmentIndex: 3, quote: "beaver tails" }),
+            fact({ ref: "t4", key: "roof_material", value: "concrete_tile", segmentIndex: 4, quote: "Frankfurt pan tiles", supersedes: "t3" }),
+          ],
+        },
+      },
+    ]);
+    // The first part's roles win, the pv fact outside part 1 and nothing pointing at it is dropped.
+    expect(merged.speakers).toEqual(speakers);
+    expect(merged.facts.map((entry) => [entry.ref, entry.supersedes])).toEqual([
+      ["p1.t1", null],
+      ["p2.t2", "p1.t1"],
+      ["p2.t4", "p2.t3"],
+      ["p2.t3", null],
+    ]);
+    const result = interpretTranscriptReply({ visitId: VISIT, segments, reply: merged });
+    expect(currentFacts(result.facts).map((entry) => `${entry.key}=${entry.value}`).sort()).toEqual(["heat_pump_planned=no", "roof_material=concrete_tile"]);
+  });
+
+  it("asks one call per part, each with the whole transcript and its own range", async () => {
+    const prompts: string[] = [];
+    const ctx = {
+      visitId: VISIT,
+      config: loadConfig({ GEMINI_TRANSCRIPT_PARTS: "3" }),
+      partners: {
+        gemini: {
+          generateJson: async (request: { tier: string; prompt: string }) => {
+            if (request.tier === "strong") prompts.push(request.prompt);
+            return { data: request.tier === "strong" ? { speakers, facts: [] } : { checks: [] }, usage: {} };
+          },
+        },
+      },
+    } as unknown as RunContext;
+    await understandTranscript(ctx, long);
+    expect(prompts).toHaveLength(3);
+    for (const prompt of prompts) expect(prompt).toContain("[29] Speaker 2");
+    expect(prompts[0]).toContain("This call covers segments [0] to [");
+    expect(prompts[2]).toContain("to [29] only");
   });
 });

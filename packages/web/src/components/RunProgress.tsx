@@ -60,9 +60,13 @@ export function RunProgress({ progress }: { progress: Progress }) {
                   <span className="size-2 rounded-full bg-zinc-300" />
                 )}
               </span>
-              <span className={state.status === "pending" ? "text-zinc-400" : state.status === "running" ? "font-medium text-ink" : "text-zinc-600"}>{LABEL[step]}</span>
+              <span className={`min-w-0 ${state.status === "pending" ? "text-zinc-400" : state.status === "running" ? "font-medium text-ink" : "text-zinc-600"}`}>
+                {LABEL[step]}
+                {/* What the step is doing right now, so a long step does not look stuck. */}
+                {state.status === "running" && state.message && <span className="block truncate text-xs font-normal text-zinc-500">{state.message}</span>}
+              </span>
               {state.total !== undefined && state.status !== "pending" && (
-                <span className="ml-auto tabular-nums text-zinc-500">
+                <span className="ml-auto shrink-0 tabular-nums text-zinc-500">
                   {state.done ?? 0} of {state.total}
                 </span>
               )}

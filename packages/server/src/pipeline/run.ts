@@ -2,7 +2,7 @@
  * Runs the steps in order, full or partial. This is the only entry point the API, the fix loop and the eval
  * runner use, so all three run exactly the same pipeline.
  *
- * Full run:    1, then 2 and 4 side by side, then 3, 5, 6, 7, 8.
+ * Full run:    1, then 2 followed by 3 side by side with 4, then 5, 6, 7, 8.
  * Partial run: see RunRequest and architecture section 4, "What gets re-run after a fix".
  *
  *   new photo for a slot   step 2 for that photo, the photo goes into its slot, step 5 for the slot's segment, then 6, 7, 8
@@ -199,16 +199,18 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
     if (request.scope === "full") {
       // A repeated full run does not read the same transcript or photo a second time.
       const allIndexes = new Set(segments.map((segment) => segment.segmentIndex));
-      await Promise.all([lookAtPhotos(photos.filter(notAnalysed)), readText(hasFactsFor(allIndexes) ? [] : segments)]);
-      matching =
-        photos.length === 0
-          ? emptyMatching(flat)
-          : await step("slot_matching", async () => {
-              const result = await matchPhotosToSlots(ctx, { slots: flat.slots, photos });
-              const rows = result.assignments.map((assignment) => ({ visitId, runId, itemId: assignment.itemId, partId: assignment.partId, photoIds: assignment.photoIds, reason: assignment.reason }));
-              if (rows.length > 0) await store.insert("slot_assignments", rows);
-              return result;
-            });
+      // Sorting the photos needs only the photos, so it does not wait for the conversation to be read.
+      const sortPhotos = async (): Promise<SlotMatching> => {
+        await lookAtPhotos(photos.filter(notAnalysed));
+        if (photos.length === 0) return emptyMatching(flat);
+        return step("slot_matching", async () => {
+          const result = await matchPhotosToSlots(ctx, { slots: flat.slots, photos });
+          const rows = result.assignments.map((assignment) => ({ visitId, runId, itemId: assignment.itemId, partId: assignment.partId, photoIds: assignment.photoIds, reason: assignment.reason }));
+          if (rows.length > 0) await store.insert("slot_assignments", rows);
+          return result;
+        });
+      };
+      [matching] = await Promise.all([sortPhotos(), readText(hasFactsFor(allIndexes) ? [] : segments)]);
     } else {
       matching = matchingFromAnswers(flat, existingAnswers, photos);
       const trigger = request.trigger;
