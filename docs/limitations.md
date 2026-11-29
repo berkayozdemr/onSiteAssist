@@ -18,7 +18,7 @@ So the gaps below can be read against it.
 | Failures | Gemini calls time out, and retry rate-limit and busy errors. A failed run is stored, shown and can be started again, since every step is safe to repeat. Clean shutdown on SIGTERM |
 | Logging | One JSON line per event with request id, visit, run, step, duration, model and tokens. Phone numbers, emails, keys and link tokens are removed from every line |
 | Monitoring | Dashboard, uptime check and five email alerts, defined in code. An ops page with runs, failures, timings and cost. See [runbook.md](runbook.md) |
-| CI | Type check, 453 tests and a build on every pull request, with pinned actions |
+| CI | Type check, 462 tests and a build on every pull request, with pinned actions |
 | Security scan | Aikido, every finding answered in [security-scan.md](security-scan.md) |
 
 ## Accuracy

@@ -8,6 +8,7 @@
  */
 import type { Answer, Fact, FactKey, Flag, FlagLevel, FlagRuleId, FlatChecklist } from "@onsite/shared";
 import type { Config } from "../config";
+import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { currentFacts, optionRange, toEvidence, unique } from "./evidence";
 
 /** Below this distance to the neighbour the outdoor unit's noise needs a closer look. Used when the threshold is not configured. */
@@ -164,7 +165,9 @@ export const RISK_RULES: Rule[] = [
 ];
 
 export function riskFlags(input: { flat: FlatChecklist; facts: Fact[]; answers: Answer[]; thresholds: Config["pipeline"]["risk"] }): Flag[] {
-  const current = currentFacts(input.facts);
+  // A spoken fact that code could not verify (prompts/untrusted.ts) waits for a person. Until then it neither
+  // raises a flag nor takes one away.
+  const current = currentFacts(input.facts).filter((fact) => !(fact.source.type === "transcript" && fact.confidence <= UNVERIFIED_MAX_CONFIDENCE));
   const ruleInput: RuleInput = {
     facts: (key, value) => current.filter((fact) => fact.key === key && (value === undefined || fact.value === value)),
     lowest: (key) => {

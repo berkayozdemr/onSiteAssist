@@ -91,3 +91,22 @@ export async function seedVisit(store: ReturnType<typeof createMemoryStore>, hom
   if (image?.type !== "Image" || freetext?.type !== "Freetext" || !image.parts[0]) throw new Error("The example checklist changed.");
   return { imageItem: image, slot: image.parts[0], freetextItem: freetext };
 }
+
+/** A WAV recording (16 kHz, one channel, 16 bit) of `seconds` of silence. */
+export function wavOfSeconds(seconds: number): Uint8Array {
+  const dataBytes = Math.round(seconds * 32_000);
+  const wav = Buffer.alloc(44 + dataBytes);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + dataBytes, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(16_000, 24);
+  wav.writeUInt32LE(32_000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(dataBytes, 40);
+  return new Uint8Array(wav);
+}

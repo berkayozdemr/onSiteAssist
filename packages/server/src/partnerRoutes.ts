@@ -95,7 +95,7 @@ export const webhookWorkDone = async (): Promise<void> => {
   while (webhookWork.size > 0) await Promise.all(webhookWork);
 };
 
-export function createPartnerRoutes(deps: Deps) {
+export function createPartnerRoutes(deps: Deps, identify?: (c: Context) => Promise<{ subject: string } | null>) {
   const { partners } = deps;
 
   return {
@@ -203,6 +203,7 @@ export function createPartnerRoutes(deps: Deps) {
       const reply = await handleVoiceNote(deps, {
         visitId: param(c, "id"),
         itemId,
+        userKey: (await identify?.(c))?.subject,
         audio: { mimeType: file.type, data: new Uint8Array(await file.arrayBuffer()) },
       });
       return c.json(reply satisfies VoiceNoteReply);

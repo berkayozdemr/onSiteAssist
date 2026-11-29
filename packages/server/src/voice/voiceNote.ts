@@ -18,10 +18,16 @@ import { recordTextEvidence, startPartialRun, type Deps } from "../outreach/text
 import { GradiumError, speechInputType, type Audio } from "../partners/gradium";
 import { LockBusyError, withLock } from "../partners/locks";
 import type { RunRequest } from "../pipeline/types";
+import { audioSeconds } from "./audioLength";
+import { withinVoiceBudget } from "./quota";
 import { answerText, isSpeakable, resolveSpokenAnswer, writeSpokenAnswer } from "./spokenAnswer";
 
 /** A spoken note is a sentence or two. Ten megabytes is several minutes of WAV, far more than a note needs. */
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+/** A note is a sentence or two. Two minutes is generous, and it is what one transcription may cost at most. */
+export const MAX_VOICE_NOTE_SECONDS = 120;
+/** What is kept of a transcription. Two minutes of fast speech are about 2000 characters. */
+export const MAX_VOICE_NOTE_CHARS = 2000;
 /** Every note costs a transcription and model calls, so a visit has a ceiling. No real visit comes near it. */
 export const MAX_VOICE_NOTES_PER_VISIT = 150;
 
@@ -41,18 +47,29 @@ export async function checkVoiceNote(deps: Deps, input: { visitId: string; itemI
   return visit;
 }
 
-export async function handleVoiceNote(deps: Deps, input: { visitId: string; itemId?: string; audio: Audio }): Promise<VoiceNoteReply> {
-  if (!speechInputType(input.audio.mimeType)) throw new HttpError(415, `Cannot read ${input.audio.mimeType}. Record the note as WAV or Ogg Opus.`);
+export async function handleVoiceNote(deps: Deps, input: { visitId: string; itemId?: string; audio: Audio; /** The signed-in person, for their budget (quota.ts). */ userKey?: string }): Promise<VoiceNoteReply> {
+  const type = speechInputType(input.audio.mimeType);
+  // Raw PCM has no header, so its length cannot be known. The app records WAV.
+  if (!type || type === "audio/pcm") throw new HttpError(415, `Cannot read ${input.audio.mimeType}. Record the note as WAV or Ogg Opus.`);
   if (input.audio.data.length === 0) throw new HttpError(400, "The recording is empty.");
   if (input.audio.data.length > MAX_AUDIO_BYTES) throw new HttpError(413, "The recording is too long. The limit is 10 MB.");
+  // The playing time is measured from the file before anything is paid for (audioLength.ts). A small file can
+  // hold hours of speech, so the size check above is not enough.
+  const seconds = audioSeconds(input.audio);
+  if (seconds === null) throw new HttpError(415, "The recording cannot be read. Record the note as WAV or Ogg Opus.");
+  if (seconds > MAX_VOICE_NOTE_SECONDS) throw new HttpError(413, `The recording is too long. A voice note may be at most ${MAX_VOICE_NOTE_SECONDS} seconds.`);
   // One note at a time per visit, on all server copies: notes cannot be stacked up to multiply the paid work,
   // and the count above cannot be passed by sending many at once.
-  try {
-    return await withLock(deps.partners.locks, `voice/${input.visitId}`, { ttlMs: 2 * 60_000 }, () => transcribeAndRecord(deps, input));
-  } catch (error) {
-    if (error instanceof LockBusyError) throw new HttpError(429, "Another voice note of this visit is still being worked on. Try again in a moment.");
-    throw error;
-  }
+  const perVisit = async () => {
+    try {
+      return await withLock(deps.partners.locks, `voice/${input.visitId}`, { ttlMs: 2 * 60_000 }, () => transcribeAndRecord(deps, input));
+    } catch (error) {
+      if (error instanceof LockBusyError) throw new HttpError(429, "Another voice note of this visit is still being worked on. Try again in a moment.");
+      throw error;
+    }
+  };
+  // And one at a time per person, inside that person's hourly budget, whatever visit the note belongs to.
+  return input.userKey ? withinVoiceBudget(deps.partners.locks, input.userKey, perVisit) : perVisit();
 }
 
 async function transcribeAndRecord(deps: Deps, input: { visitId: string; itemId?: string; audio: Audio }): Promise<VoiceNoteReply> {
@@ -61,7 +78,9 @@ async function transcribeAndRecord(deps: Deps, input: { visitId: string; itemId?
 
   let text: string;
   try {
-    text = (await gradium.speechToText(input.audio)).text;
+    // The client stops reading a reply that is larger than a note can be. What is kept is cut once more here,
+    // so no more than this is ever stored or put into a prompt.
+    text = (await gradium.speechToText(input.audio)).text.slice(0, MAX_VOICE_NOTE_CHARS).trim();
   } catch (error) {
     if (error instanceof GradiumError) throw new HttpError(502, error.message);
     throw error;
