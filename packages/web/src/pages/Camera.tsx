@@ -4,13 +4,14 @@ import { useAppSettings } from "../lib/appSettings";
  * and the photo with the signed-in API, and goes back to the checklist when the photo is saved.
  * How to link here is described in ../camera/README.md.
  */
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { uploadSlotPhoto } from "../camera/capture";
 import { GuidedCamera, type GuidedCameraProps } from "../camera/GuidedCamera";
 import { requestHint } from "../camera/hintClient";
 import type { CameraResult } from "../camera/link";
 import { overlayShapeFrom } from "../camera/shape";
+import { cameraOpenedFromChecklist } from "../lib/checklistView";
 import { enqueue, isOffline, storeFile } from "../offline/outbox";
 
 function numberParam(params: URLSearchParams, name: string): number | undefined {
@@ -34,7 +35,12 @@ export function Camera() {
   const { photoStrictness: strictness } = useAppSettings();
   const thresholds = useMemo(() => ({ minBrightness, minSharpness, maxMotion }), [minBrightness, minSharpness, maxMotion]);
   const target = useMemo(() => ({ visitId, itemId, partId, title, description, problem }), [visitId, itemId, partId, title, description, problem]);
-  const back = `/visits/${encodeURIComponent(visitId)}${params.get("back") === "leave" ? "/leave" : ""}`;
+  const toLeaveCheck = params.get("back") === "leave";
+  // The checklist goes back to its filter and scroll position when the camera closes.
+  useEffect(() => {
+    if (!toLeaveCheck) cameraOpenedFromChecklist(visitId);
+  }, [toLeaveCheck, visitId]);
+  const back = `/visits/${encodeURIComponent(visitId)}${toLeaveCheck ? "/leave" : ""}`;
 
   const hint = useCallback<GuidedCameraProps["requestHint"]>((frame, options) => requestHint(target, frame, options), [target]);
   const save = useCallback<GuidedCameraProps["save"]>(

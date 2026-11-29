@@ -1,5 +1,5 @@
 import type { Checklist as ChecklistTemplate, Evidence, Flag, HumanEdit, ItemStatus, Measurement, MeasureKey, SaveMeasurementResult, VisitDetail } from "@onsite/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { ApiError, editItem, removeSlotPhoto, startRun } from "../api";
 import { cameraLink, type CameraResult } from "../camera/link";
@@ -25,6 +25,7 @@ import { applyPendingJobs, pendingPhotoCounts } from "../offline/overlay";
 import type { Job } from "../offline/queue";
 import { useOutbox, useVisitJobs } from "../offline/useOutbox";
 import { loadVisit } from "../offline/visitCache";
+import { checklistViewRestored, checklistViewToRestore, rememberChecklistView } from "../lib/checklistView";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
 
 type Drawer =
@@ -52,7 +53,9 @@ export function Checklist() {
   const pendingPhotos = useMemo(() => pendingPhotoCounts(jobs), [jobs]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  /** The filter and position from before the guided camera opened, when this page opens right after it. */
+  const [restore] = useState(() => checklistViewToRestore(visitId));
+  const [filter, setFilter] = useState<Filter>(restore?.filter ?? "all");
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [openPhoto, setOpenPhoto] = useState<OpenPhoto>(null);
   const [measuring, setMeasuring] = useState<{ photoId: string; existing?: Measurement; key?: MeasureKey } | null>(null);
@@ -63,7 +66,11 @@ export function Checklist() {
   /** True while the run being followed is the quiet re-check after an edit, which shows no banner. */
   const [quietRun, setQuietRun] = useState(false);
   const [flashItem, setFlashItem] = useState<string | null>(cameraResult?.itemId ?? searchParams.get("item"));
-  const scrolled = useRef(false);
+  // Back from the camera the page returns to where it was, so it must not also scroll to the item.
+  const scrolled = useRef(restore !== null);
+  const position = useRef<{ scrollY: number; anchor: { id: string; top: number } | null }>({ scrollY: restore?.scrollY ?? 0, anchor: restore?.anchor ?? null });
+  /** False until the old position is back, so the empty page that is shown while loading is not remembered. */
+  const positionReady = useRef(false);
 
   const reload = useCallback(async () => {
     try {
@@ -116,6 +123,53 @@ export function Checklist() {
     },
   });
   const running = progress?.status === "running";
+
+  // Back from the camera: the same place as before. The first item under the sticky bar goes back to where it was,
+  // which still holds when a banner above it appeared or left. Without that item, the old scroll offset is used.
+  const loaded = visit !== null;
+  useLayoutEffect(() => {
+    if (!loaded || positionReady.current) return;
+    checklistViewRestored();
+    if (!restore) {
+      positionReady.current = true;
+      return;
+    }
+    const place = () => {
+      const { scrollY, anchor } = position.current;
+      const top = anchor ? document.getElementById(anchor.id)?.getBoundingClientRect().top : undefined;
+      window.scrollTo({ top: top !== undefined && anchor ? window.scrollY + top - anchor.top : scrollY, behavior: "instant" });
+    };
+    place();
+    // Once more after the first paint, when the run banner and the photos have taken their room.
+    const frame = window.requestAnimationFrame(() => {
+      place();
+      positionReady.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [loaded, restore]);
+
+  // Remember the filter and the position, for the way back from the camera.
+  useLayoutEffect(() => {
+    const remember = () => rememberChecklistView({ visitId, filter, ...position.current });
+    remember();
+    let frame = 0;
+    const onScroll = () => {
+      if (frame || !positionReady.current) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        // Below the sticky bar, which covers about the top 150 px.
+        const first = [...document.querySelectorAll<HTMLElement>('[id^="item-"]')].find((element) => element.getBoundingClientRect().bottom > 150);
+        position.current = { scrollY: window.scrollY, anchor: first ? { id: first.id, top: first.getBoundingClientRect().top } : null };
+        remember();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // A layout effect, so the listener is gone before the page leaves the screen and the browser scrolls to the top.
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [visitId, filter]);
 
   // Scroll to the item the camera came back from, once.
   useEffect(() => {
