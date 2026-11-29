@@ -74,6 +74,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [required, setRequired] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [ways, setWays] = useState<Pick<Session, "smsLogin" | "codeLogin">>({ smsLogin: false, codeLogin: true });
+  const [loginHint, setLoginHint] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("access-code");
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState("");
@@ -87,6 +88,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
         setRequired(session.required);
         setRole(session.role);
         setWays({ smsLogin: session.smsLogin, codeLogin: session.codeLogin });
+        setLoginHint(session.loginHint);
         setStep(session.smsLogin ? "phone" : "access-code");
         setState(session.signedIn ? "open" : "locked");
         writeOpen(session.signedIn ? { required: session.required } : null);
@@ -193,6 +195,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
     <form onSubmit={submit} className={CARD}>
       <h1 className="text-lg font-semibold tracking-tight text-ink">{field.title}</h1>
       <p className="mt-1 text-sm text-zinc-500">{field.hint}</p>
+      {loginHint && (
+        <p role="note" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {loginHint}
+        </p>
+      )}
       <label htmlFor="sign-in-field" className="mt-4 block text-sm font-semibold text-ink">
         {field.label}
       </label>

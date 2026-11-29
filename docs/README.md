@@ -10,6 +10,7 @@ Everything a reviewer needs to judge Site Visit Copilot. Start with the [README]
 | 10 minutes | [pipeline.md](pipeline.md) | How photos and a transcript become a filled checklist, and why the result can be trusted |
 | 10 minutes | [evaluation.md](evaluation.md) | How we measured it, the results, and where it still fails |
 | 5 minutes | [stack.md](stack.md) | Which partner does what |
+| 5 minutes | [scalability.md](scalability.md) | Why it serves many visits at once, and how far it is from production |
 | 5 minutes | [limitations.md](limitations.md) | What is not done |
 
 ## All documents
@@ -17,6 +18,7 @@ Everything a reviewer needs to judge Site Visit Copilot. Start with the [README]
 | Document | What is in it |
 | --- | --- |
 | [architecture.md](architecture.md) | The full design, written before the build and kept as the reference: system, pipeline, guided camera, homeowner loop, data model, cost per visit |
+| [scalability.md](scalability.md) | Why it scales, what is in place for production, what is built but not switched on, and the path to a real rollout |
 | [pipeline.md](pipeline.md) | The eight steps one by one, every prompt, and how model replies are checked |
 | [stack.md](stack.md) | Every partner API, framework, library and tool, with where it is used in the code |
 | [api.md](api.md) | The internal REST API, the inbound webhooks, sign-in, roles and limits |

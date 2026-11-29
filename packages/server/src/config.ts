@@ -21,6 +21,7 @@ const EnvSchema = z.object({
   ACCESS_CODE: optional,
   ALLOW_OPEN_ACCESS: optional,
   ADMIN_ACCESS_CODE: optional,
+  LOGIN_HINT: optional,
   ADMIN_PHONES: optional,
   LOGIN_PHONE_ALLOWLIST: optional,
   LOG_LEVEL: z.preprocess((value) => (value === "" ? undefined : String(value).toLowerCase()), z.enum(["debug", "info", "warning", "error"]).optional()),
@@ -119,6 +120,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     allowOpenAccess: e.ALLOW_OPEN_ACCESS === "true",
     /** A second shared code that signs in as an admin. Empty means admins sign in by SMS only. */
     adminAccessCode: e.ADMIN_ACCESS_CODE,
+    /** One line shown on the sign-in page, for example where a visitor finds the access code. Never the code itself. */
+    loginHint: e.LOGIN_HINT?.trim().replace(/^(["'])(.*)\1$/, "$2").trim().slice(0, 200) || null,
     /** Phone numbers that are always admins. Separated by commas. See users.ts. */
     adminPhones: phoneList(e.ADMIN_PHONES),
     /** Phone numbers that may sign in as installers without a row in the users table. Separated by commas. */

@@ -71,7 +71,7 @@ Browser features the app uses directly, without a library: the camera (`getUserM
 
 | Tool | Used for |
 | --- | --- |
-| [Vitest](https://vitest.dev) 4.1 (MIT) | 430 unit tests across server, web app and shared contracts |
+| [Vitest](https://vitest.dev) 4.1 (MIT) | 455 unit tests across server, web app and shared contracts |
 | Node's built-in test runner | 42 tests of the eval scorer. The eval folder has no dependencies at all and runs TypeScript directly on Node 22.18 or newer |
 | `eval/run.ts` | The eval runner: scores the pipeline's output against the answer key of each test visit |
 | Python 3 with Pillow | Only `eval/authoring/build_visits.py`, a tool that builds the test visits from their specs. Not needed to run anything |

@@ -4,9 +4,18 @@ A phone and tablet web app for energy consultants. It turns one site visit, whic
 
 Built for the Reonic track at Big Berlin Hack, November 2026.
 
+## Try it
+
+**https://site-visit-copilot-xb7tutvdia-ey.a.run.app**
+
+1. Open the link on a phone, a tablet or a laptop.
+2. Enter the access code from our submission form. If the page asks for a mobile number, choose **Use the access code instead** first.
+3. Choose **Load the sample visit** and start a run. A full visit is filled in about two minutes.
+
+The code signs you in as an admin, so you also see the **Ops**, **Evals** and **Admin** pages. The code is not printed here because this repository is public and the app can send real messages and spend real model budget.
+
 | | |
 | --- | --- |
-| Live app | https://site-visit-copilot-xb7tutvdia-ey.a.run.app (sign-in needed, the jury has the access code) |
 | Docs for the jury | [docs/README.md](docs/README.md) is the index of everything below |
 | License | [MIT](LICENSE) for the code. The Reonic example data is not ours, see [NOTICE.md](NOTICE.md) |
 
@@ -16,14 +25,15 @@ Built for the Reonic track at Big Berlin Hack, November 2026.
 2. [What it does](#what-it-does)
 3. [Feature tour](#feature-tour)
 4. [Architecture](#architecture)
-5. [Setup](#setup)
-6. [Environment variables](#environment-variables)
-7. [Partner setup](#partner-setup)
-8. [Deploy to Cloud Run](#deploy-to-cloud-run)
-9. [Tests and evals](#tests-and-evals)
-10. [Repo layout](#repo-layout)
-11. [Documentation](#documentation)
-12. [Known limitations](#known-limitations)
+5. [Scalability and production](#scalability-and-production)
+6. [Setup](#setup)
+7. [Environment variables](#environment-variables)
+8. [Partner setup](#partner-setup)
+9. [Deploy to Cloud Run](#deploy-to-cloud-run)
+10. [Tests and evals](#tests-and-evals)
+11. [Repo layout](#repo-layout)
+12. [Documentation](#documentation)
+13. [Known limitations](#known-limitations)
 
 ## The problem
 
@@ -183,6 +193,26 @@ The design rules that matter most:
 
 The full design is in [docs/architecture.md](docs/architecture.md), and the pipeline and prompts are explained in [docs/pipeline.md](docs/pipeline.md).
 
+## Scalability and production
+
+The app was designed to serve many site visits at the same time, and it runs as a deployed service today.
+
+**Why it scales.** The server remembers nothing between requests. All state is in ClickHouse and Cloud Storage and carries a visit id, so any server copy can answer any request and Cloud Run adds copies under load.
+
+| | |
+| --- | --- |
+| Hosting | Stateless container on Google Cloud Run, autoscaling from 1 to 5 copies, one always warm |
+| Data | ClickHouse for every row, a bucket for photos. Rows are only added, so writers never block each other |
+| Many visits at once | Each run has its own id. One run per visit is enforced across copies. Live progress is read from stored rows, so it works on any copy |
+| Model load | A cap on parallel Gemini calls per visit and in total, retries with a growing wait, and cost limits per day and per visit |
+| Recovery | Every step is safe to repeat, so a run that stopped is started again |
+
+**In place for production.** Sign-in with a one-time code by SMS, roles, and visits that only their owner sees. Keys in Secret Manager. Rate limits and upload limits. Structured logs without personal data, a dashboard, an uptime check, email alerts and an ops page with cost per visit. A CRM integration API with signed webhooks. CI on every pull request and a security scan.
+
+**Built, but not switched on.** A run queue (Cloud Tasks), deleting visits with a retention period, staging with deploy on merge, and nightly backups were written, tested and merged, then taken out of `main` again. They need rights on the Google Cloud project that the hackathon account does not give. They are in the git history (pull requests 43 and 48) and come back in a project the team owns.
+
+What we did not do is a load test at high volume. The details, the honest gaps and the path to a real rollout are in [docs/scalability.md](docs/scalability.md).
+
 ## Setup
 
 You need Node 22.18 or newer and pnpm 10. `corepack enable` gives you the right pnpm.
@@ -235,6 +265,7 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
 | `ACCESS_CODE`, `ADMIN_ACCESS_CODE` | Shared sign-in codes | In production the server refuses every request when no sign-in is set up. |
 | `ADMIN_PHONES`, `LOGIN_PHONE_ALLOWLIST` | Sign-in by SMS code | Numbers with country code, separated by commas. |
+| `LOGIN_HINT` | One line on the sign-in page | For example where a visitor finds the access code. Never the code itself. |
 | `PUBLIC_BASE_URL` | Links in messages, webhook addresses | The deploy script sets it. |
 
 Keys live only in `.env`, which git ignores, and in Secret Manager when deployed. Never commit a key.
@@ -282,7 +313,7 @@ For monitoring run `./scripts/setup-monitoring.sh you@example.com`. It creates l
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests: 453 tests in 36 files | `pnpm test` | nothing |
+| Unit tests: 455 tests in 36 files | `pnpm test` | nothing |
 | Type check | `pnpm typecheck` | nothing |
 | Tests of the eval scorer: 42 tests | `cd eval && node --test test/*.test.ts` | nothing |
 | Check the test visits are well formed | `node eval/validate.ts` | nothing |
@@ -348,6 +379,7 @@ docs/                      everything for the jury
 | --- | --- |
 | [docs/README.md](docs/README.md) | Index, and a suggested reading order for the jury |
 | [docs/architecture.md](docs/architecture.md) | The full design: system, pipeline, camera, homeowner loop, cost |
+| [docs/scalability.md](docs/scalability.md) | Why it scales, what is in place for production, and what is built but not switched on |
 | [docs/pipeline.md](docs/pipeline.md) | The eight steps one by one, every prompt, and how model replies are checked |
 | [docs/stack.md](docs/stack.md) | Every partner API, framework, library and tool, and where it is used |
 | [docs/api.md](docs/api.md) | The internal REST API, the inbound webhooks, sign-in and limits |

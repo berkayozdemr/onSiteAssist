@@ -74,6 +74,7 @@ const users = createUserDirectory({ store: partners.store, adminPhones: config.a
 const auth = createAuth({
   accessCode: config.accessCode,
   adminCode: config.adminAccessCode,
+  loginHint: config.loginHint,
   sms: { verify: createVerifyClient(config.vonage), secret: config.vonage.apiSecret },
   users,
   secureCookie: config.isProduction,

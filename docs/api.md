@@ -21,7 +21,7 @@ In production the server refuses every request when no way to sign in is set up,
 
 | Route | Body | Does |
 | --- | --- | --- |
-| `GET /api/auth/session` | | Says whether a sign-in is needed, which ways are on, and who is signed in with which role |
+| `GET /api/auth/session` | | Says whether a sign-in is needed, which ways are on, and who is signed in with which role. While nobody is signed in it also carries `loginHint`, the line the operator set with `LOGIN_HINT` |
 | `POST /api/auth/login` | `{ code }` | Signs in with the shared access code (`ACCESS_CODE` as an installer, `ADMIN_ACCESS_CODE` as an admin) |
 | `POST /api/auth/sms/request` | `{ phone }` | Sends a six-digit code by SMS through Vonage Verify. The reply is the same whether or not the number is known, so the route does not reveal who is a user |
 | `POST /api/auth/sms/check` | `{ challenge, code }` | Checks the code and signs in |

@@ -68,7 +68,7 @@ export type SmsLogin = {
 
 type Ctx = Parameters<Handler>[0];
 
-export function createAuth(options: { accessCode?: string; adminCode?: string; sms?: SmsLogin; users?: UserDirectory; secureCookie: boolean; failClosed?: boolean; now?: () => number }) {
+export function createAuth(options: { accessCode?: string; adminCode?: string; loginHint?: string | null; sms?: SmsLogin; users?: UserDirectory; secureCookie: boolean; failClosed?: boolean; now?: () => number }) {
   const code = options.accessCode?.trim() || undefined;
   const adminCode = options.adminCode?.trim() || undefined;
   const now = options.now ?? Date.now;
@@ -148,7 +148,7 @@ export function createAuth(options: { accessCode?: string; adminCode?: string; s
   };
 
   /** What the web app needs to draw the right form, and the right menu once signed in. */
-  const state = (who: Identity | null) => ({ required, signedIn: who !== null, smsLogin: sms, codeLogin: Boolean(code || adminCode), role: who?.role ?? null, name: who?.name ?? null });
+  const state = (who: Identity | null) => ({ required, signedIn: who !== null, smsLogin: sms, codeLogin: Boolean(code || adminCode), role: who?.role ?? null, name: who?.name ?? null, ...(who === null && options.loginHint ? { loginHint: options.loginHint } : {}) });
   const startSession = (c: Ctx, method: "code" | "sms", who: Identity) => {
     setCookie(c, COOKIE, newToken(who.subject), { httpOnly: true, secure: options.secureCookie, sameSite: "Lax", path: "/", maxAge: SESSION_DAYS * 86_400 });
     log.info("Signed in", { event: "login", method, role: who.role });

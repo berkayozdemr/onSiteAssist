@@ -533,3 +533,25 @@ describe("no sign-in configured", () => {
     expect((await app.request("/api/h/sometoken")).status).toBe(200);
   });
 });
+
+describe("the hint on the sign-in page", () => {
+  const appWith = (loginHint: string | null) => {
+    const auth = createAuth({ accessCode: "four random words here", loginHint, secureCookie: true });
+    const app = new Hono();
+    app.post("/api/auth/login", auth.login);
+    app.get("/api/auth/session", auth.session);
+    return app;
+  };
+
+  it("is sent to a visitor who is not signed in, and not after signing in", async () => {
+    const app = appWith("The access code is in our submission form.");
+    expect(((await (await app.request("/api/auth/session")).json()) as { loginHint: string | null }).loginHint).toBe("The access code is in our submission form.");
+    const signedIn = await app.request("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "four random words here" }) });
+    expect(signedIn.status).toBe(200);
+    expect(((await signedIn.json()) as { loginHint?: string }).loginHint).toBeUndefined();
+  });
+
+  it("is null when none is set", async () => {
+    expect(((await (await appWith(null).request("/api/auth/session")).json()) as { loginHint?: string }).loginHint).toBeUndefined();
+  });
+});
