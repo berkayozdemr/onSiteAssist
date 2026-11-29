@@ -214,16 +214,16 @@ describe("roof data", () => {
     const badKey = await setup({}, () => jsonResponse({ error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid. Please pass a valid API key.", details: [{ reason: "API_KEY_INVALID" }] } }, 400));
     const refused = await badKey.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 });
     expect(refused.status).toBe(503);
-    expect((await refused.json()).message).toContain("not valid");
+    expect(((await refused.json()) as { message: string }).message).toContain("not valid");
     expect(badKey.solarCalls).toHaveLength(1);
 
     const blocked = await setup({}, () => jsonResponse({ error: { code: 403, status: "PERMISSION_DENIED", message: "Requests to this API solar.googleapis.com method are blocked.", details: [{ reason: "API_KEY_SERVICE_BLOCKED" }] } }, 403));
-    expect((await (await blocked.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 })).json()).message).toContain("not enabled");
+    expect(((await (await blocked.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 })).json()) as { message: string }).message).toContain("not enabled");
 
     const town = await setup({}, (url) => (url.includes("geocode") ? jsonResponse({ status: "OK", results: [{ types: ["locality", "political"], geometry: { location: { lat: 52.52, lng: 13.405 }, location_type: "APPROXIMATE" } }] }) : jsonResponse(SOLAR_REPLY)));
     const vague = await town.post(`/api/visits/${VISIT_ID}/roof-data`, { address: "Berlin" });
     expect(vague.status).toBe(400);
-    expect((await vague.json()).message).toContain("house number");
+    expect(((await vague.json()) as { message: string }).message).toContain("house number");
     expect(town.solarCalls.filter((call) => call.url.includes("solar"))).toHaveLength(0);
   });
 
