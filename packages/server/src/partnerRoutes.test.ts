@@ -2,7 +2,7 @@ import { HomeownerRequestViewSchema, NameplateCheckSchema, OutreachReplySchema, 
 import { exampleChecklist } from "@onsite/shared/fixtures";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPartnerRoutes } from "./partnerRoutes";
+import { demoMessages, createPartnerRoutes } from "./partnerRoutes";
 import { houseStyle, styleOf } from "./prompts/house-style";
 import { startRun } from "./pipeline/run";
 import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "./testing/fakes";
@@ -68,6 +68,52 @@ describe("homeowner loop", () => {
     // A second tap does not text the homeowner again.
     expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).status).toBe(409);
     expect(t.calls).toHaveLength(1);
+  });
+
+  it("sends one request to another number than the visit's, and replies from it belong to the request", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id })).json());
+
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true, phone: "not a number" })).status).toBe(400);
+    expect(t.calls).toHaveLength(0);
+
+    const sent = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true, phone: "+49 151 0000000" })).json());
+    expect(sent.request).toMatchObject({ status: "sent", homeownerPhone: "491510000000" });
+    expect((t.calls.find((call) => call.url.includes("rest.nexmo.com"))?.init.body as URLSearchParams).get("to")).toBe("491510000000");
+    expect(smsText(t.calls)).toContain(`https://copilot.example/h/${drafted.request.token}`);
+  });
+
+  it("opens the link without sending a message, and the request can still be sent afterwards", async () => {
+    const t = setup({ fetch: vonageAccepts });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const drafted = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { itemId: imageItem.id, partId: slot.id })).json());
+    expect((await t.app.request(`/api/h/${drafted.request.token}`)).status).toBe(410);
+
+    const opened = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, open: true })).json());
+    expect(opened.request).toMatchObject({ status: "sent", channel: null });
+    expect(t.calls).toHaveLength(0);
+    expect((await t.app.request(`/api/h/${drafted.request.token}`)).status).toBe(200);
+    // Opening twice changes nothing.
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, open: true })).status).toBe(200);
+
+    const sent = OutreachReplySchema.parse(await (await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).json());
+    expect(sent.request).toMatchObject({ status: "sent", channel: "sms", vonageMessageId: "vonage_1" });
+    // Once it went out as a message, a second send is refused as before.
+    expect((await t.post(`/api/visits/${VISIT_ID}/outreach`, { requestId: drafted.request.requestId, send: true })).status).toBe(409);
+  });
+
+  it("caps the messages of a day in demo mode, and never counts outside it", async () => {
+    demoMessages.reset();
+    const at = () => Date.parse("2026-11-29T10:00:00Z");
+    const demo = { demoMode: true, demoMessagesPerDay: 2 };
+    demoMessages.count(demo, at);
+    demoMessages.count(demo, at);
+    expect(() => demoMessages.count(demo, at)).toThrow(/for today/);
+    // A new day starts a new count.
+    expect(() => demoMessages.count(demo, () => Date.parse("2026-11-30T00:00:01Z"))).not.toThrow();
+    demoMessages.reset();
+    for (let i = 0; i < 5; i += 1) demoMessages.count({ demoMode: false, demoMessagesPerDay: 2 }, at);
   });
 
   it("falls back to a fixed text when Gemini is not available", async () => {

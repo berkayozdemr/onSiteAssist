@@ -2,17 +2,33 @@
 
 A phone and tablet web app for energy consultants. It turns one site visit, which is a pile of unsorted photos plus the conversation transcript, into a filled Reonic checklist. Every answer shows the photo or the sentence it came from, and every gap can be closed before the consultant leaves the house.
 
+Today the consultant fills about 64 items at a desk from memory, so gaps and risks are found when closing them means a second trip. Site Visit Copilot fills the checklist on site and closes the gaps before the consultant leaves.
+
 Built for the Reonic track at Big Berlin Hack, November 2026.
 
 ## Try it
 
 **https://site-visit-copilot-xb7tutvdia-ey.a.run.app**
 
-1. Open the link on a phone, a tablet or a laptop.
-2. Enter the access code from our submission form. If the page asks for a mobile number, choose **Use the access code instead** first.
-3. Choose **Load the sample visit** and start a run. A full visit is filled in about two minutes.
+No sign-in is needed. **Sign-in is switched off on this deployment for the convenience of the jury** (`DEMO_MODE=true`). The app shows a "Demo mode" line while it is off.
 
-The code signs you in as an admin, so you also see the **Ops**, **Evals** and **Admin** pages. The code is not printed here because this repository is public and the app can send real messages and spend real model budget.
+1. Open the link on a phone, a tablet or a laptop.
+2. Choose **Load the sample visit** and then **Fill the checklist**. A full visit is filled in about two minutes.
+3. Look around: every answer opens its evidence, and the **Ops**, **Evals** and **Admin** pages are open too.
+
+**Try the message to the homeowner on your own phone.** On an open photo slot choose **Ask homeowner**. Then either:
+
+- type your own mobile number under **Send to** and send. The message with the link to the guided camera goes to that number, or
+- choose **Show the link**. Nothing is sent. The app shows the homeowner's link as a QR code to scan, with a button to copy it. This always works.
+
+The demo runs on trial accounts, so a message does not reach every phone. WhatsApp only reaches phones that joined our Vonage sandbox: send the join phrase to the sandbox number on WhatsApp first, both are in our submission form. SMS only reaches numbers registered with our Vonage trial account. If nothing arrives, use **Show the link**.
+
+What demo mode changes, and how sign-in comes back:
+
+- Every visitor is an admin and sees every visit. The deployment holds test data only.
+- Users, settings and integrations can be read but not changed.
+- Messages are limited to 30 a day for the whole demo, and model spend to a daily limit.
+- Remove `DEMO_MODE` from `.env` and deploy again, and the app is behind the sign-in by SMS code or access code as before. The sign-in code is untouched, and the switch is off unless it is set.
 
 | | |
 | --- | --- |
@@ -21,29 +37,18 @@ The code signs you in as an admin, so you also see the **Ops**, **Evals** and **
 
 ## Contents
 
-1. [The problem](#the-problem)
-2. [What it does](#what-it-does)
-3. [Feature tour](#feature-tour)
-4. [Architecture](#architecture)
-5. [Scalability and production](#scalability-and-production)
-6. [Setup](#setup)
-7. [Environment variables](#environment-variables)
-8. [Partner setup](#partner-setup)
-9. [Deploy to Cloud Run](#deploy-to-cloud-run)
-10. [Tests and evals](#tests-and-evals)
-11. [Repo layout](#repo-layout)
-12. [Documentation](#documentation)
-13. [Known limitations](#known-limitations)
-
-## The problem
-
-Before a solar or heat pump installer can write a quote, a consultant visits the house and fills a checklist of about 64 items: roof, meter cabinet, heating, access, the customer's wishes. In practice the consultant talks to the homeowner, takes 40 or more photos, and fills the checklist later at a desk from memory.
-
-Three things go wrong:
-
-- **Typing it up takes long.** The photos are unsorted, and the answers are spread over a conversation of 300 sentences.
-- **Gaps are found too late.** A missing photo of the main fuse or an unreadable meter number is noticed at the desk. Closing it means a second trip or a phone call.
-- **Risks are missed.** An asbestos roof, an old meter cabinet or a weak main fuse changes the quote, and nobody flags it on site.
+1. [What it does](#what-it-does)
+2. [Feature tour](#feature-tour)
+3. [Architecture](#architecture)
+4. [Scalability and production](#scalability-and-production)
+5. [Setup](#setup)
+6. [Environment variables](#environment-variables)
+7. [Partner setup](#partner-setup)
+8. [Deploy to Cloud Run](#deploy-to-cloud-run)
+9. [Tests and evals](#tests-and-evals)
+10. [Repo layout](#repo-layout)
+11. [Documentation](#documentation)
+12. [Known limitations](#known-limitations)
 
 ## What it does
 
@@ -102,6 +107,7 @@ It also works on a tablet:
 | <img src="docs/screenshots/tour/previsit.jpg" width="230" alt="The pre-visit card showing which questions the homeowner has answered"> | <img src="docs/screenshots/tour/offline.jpg" width="230" alt="The checklist offline with answers and photos waiting on the phone"> |
 
 - **WhatsApp chatbot with SMS fallback.** The homeowner is asked for the few things only they can give. The bot checks each photo against the photo slot, says what to do differently when it is not usable, and answers in the homeowner's language.
+- **Send it to any number, or show the link.** The consultant can change the number a message goes to, or open the homeowner's link as a QR code without sending anything.
 - **Pre-visit prep.** The bot asks the simple questions days before the appointment, so the visit starts with part of the checklist filled.
 - **Offline mode.** In a basement without signal the consultant keeps working. Answers, photos and voice notes wait on the phone and are sent when the signal is back.
 
@@ -265,6 +271,7 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
 | `ACCESS_CODE`, `ADMIN_ACCESS_CODE` | Shared sign-in codes | In production the server refuses every request when no sign-in is set up. |
 | `ADMIN_PHONES`, `LOGIN_PHONE_ALLOWLIST` | Sign-in by SMS code | Numbers with country code, separated by commas. |
+| `DEMO_MODE` | Switching sign-in off for a demo | `true` makes every visitor an admin who cannot change users, settings or integrations. Off unless set. Set `DAILY_COST_LIMIT_USD` with it. `DEMO_MESSAGES_PER_DAY` (30) limits messages. |
 | `LOGIN_HINT` | One line on the sign-in page | For example where a visitor finds the access code. Never the code itself. |
 | `PUBLIC_BASE_URL` | Links in messages, webhook addresses | The deploy script sets it. |
 
@@ -313,7 +320,7 @@ For monitoring run `./scripts/setup-monitoring.sh you@example.com`. It creates l
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests: 455 tests in 36 files | `pnpm test` | nothing |
+| Unit tests: 460 tests in 36 files | `pnpm test` | nothing |
 | Type check | `pnpm typecheck` | nothing |
 | Tests of the eval scorer: 42 tests | `cd eval && node --test test/*.test.ts` | nothing |
 | Check the test visits are well formed | `node eval/validate.ts` | nothing |

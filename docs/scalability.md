@@ -30,7 +30,7 @@ All of this is on `main` and running on the live service.
 | Area | What |
 | --- | --- |
 | Hosting | One container on Google Cloud Run in Frankfurt, autoscaling from 1 to 5 copies, one copy always warm |
-| Access | Sign-in with a one-time code by SMS (Vonage Verify) or a shared code. In production the server refuses every request when no sign-in is set up |
+| Access | Sign-in with a one-time code by SMS (Vonage Verify) or a shared code. In production the server refuses every request when no sign-in is set up. The jury demo runs with `DEMO_MODE=true`, which switches sign-in off on purpose, see [limitations.md](limitations.md) |
 | Roles and ownership | Admin, installer and consultant. A visit is seen only by its installer, its creator and the admins |
 | Secrets | Every key is in Google Secret Manager and mounted into the service. None is in the image, the repository or the browser |
 | Limits | Request bodies are capped before they are read. Rate limits per client, tightest on SMS and on routes that start model calls. File type and size are checked per route |
@@ -39,7 +39,7 @@ All of this is on `main` and running on the live service.
 | Failure handling | Timeouts and retries on model calls. A failed run is stored, shown in the app and can be started again. Clean shutdown on SIGTERM |
 | CRM integration | A versioned API with API keys, an OpenAPI file and signed webhooks, so the app fits into an existing system. See [integration-api.md](integration-api.md) |
 | Settings without a deploy | Company name, message tone, risk thresholds, model names and cost limits are changed in the app by an admin |
-| Quality gates | Type check, 455 tests and a build on every pull request. An eval set of 20 visits. An Aikido security scan with every finding answered in [security-scan.md](security-scan.md) |
+| Quality gates | Type check, 460 tests and a build on every pull request. An eval set of 20 visits. An Aikido security scan with every finding answered in [security-scan.md](security-scan.md) |
 
 ## Built, but not switched on
 

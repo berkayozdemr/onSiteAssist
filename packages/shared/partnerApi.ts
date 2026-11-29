@@ -12,6 +12,10 @@ import { FactSchema, FlagRuleIdSchema, OutreachRequestSchema, TimestampSchema } 
  *   { itemId, partId? }                 drafts the message and returns it. Nothing is sent.
  *   { requestId, send: true, message? } sends a draft, with the consultant's edited text when given.
  *   { itemId, partId?, send: true }     drafts and sends in one call.
+ * With `send`, `phone` sends this one request to another number than the visit's homeowner phone, for example to
+ * try the message on your own phone. Replies from that number then belong to this request.
+ * `open: true` in place of `send` opens the request's link without sending a message, so the link can be handed
+ * over another way (shown, copied, scanned as a QR code).
  */
 export const OutreachBodySchema = z.object({
   itemId: z.string().optional(),
@@ -19,6 +23,8 @@ export const OutreachBodySchema = z.object({
   requestId: z.string().optional(),
   message: z.string().min(1).max(600).optional(),
   send: z.boolean().optional(),
+  phone: z.string().trim().min(6).max(40).optional(),
+  open: z.boolean().optional(),
 });
 export type OutreachBody = z.infer<typeof OutreachBodySchema>;
 

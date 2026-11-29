@@ -176,4 +176,4 @@ Before running without a person reviewing the result, the test set should includ
 
 ## Unit tests
 
-Apart from the evals there are 455 unit tests (`pnpm test`). They run without any key, with fakes for every partner (`packages/server/src/testing/fakes.ts`, `packages/server/src/pipeline/testing.ts`). They cover each pipeline step, the status and show and hide rules, the risk rules, sign-in and roles, rate limits, the chatbot's state machine, the integration API and its webhooks, the measuring arithmetic, the offline queue and the log scrubbing.
+Apart from the evals there are 460 unit tests (`pnpm test`). They run without any key, with fakes for every partner (`packages/server/src/testing/fakes.ts`, `packages/server/src/pipeline/testing.ts`). They cover each pipeline step, the status and show and hide rules, the risk rules, sign-in and roles, rate limits, the chatbot's state machine, the integration API and its webhooks, the measuring arithmetic, the offline queue and the log scrubbing.
