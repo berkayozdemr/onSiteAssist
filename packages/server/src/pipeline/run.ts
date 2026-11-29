@@ -13,7 +13,7 @@
  *
  * Rules:
  *   - The server keeps nothing in memory between requests. State is read from the store and new rows are written back.
- *   - A second run for a visit is refused while one is in progress.
+ *   - A second run for a visit is refused while one is in progress, on any server copy (see RUN_CLAIM_TTL_MS).
  *   - Emits run_started, step_started, step_progress, step_completed and run_completed or run_failed.
  *   - Every step is safe to repeat, so a crashed run can simply be started again.
  */
@@ -27,6 +27,7 @@ import { ruleSourceUrl } from "../weblookup/ruleSources";
 import { flattenChecklist } from "./01-flatten";
 import { analyzePhotos } from "./02-photo-vision";
 import { matchPhotosToSlots } from "./03-slot-matching";
+import { acceptsPhotos } from "./slotTypes";
 import { understandTranscript } from "./04-transcript";
 import { fillItems } from "./05-fill-items";
 import { crossCheck } from "./06-cross-check";
@@ -54,10 +55,20 @@ export class VisitNotFoundError extends Error {
 }
 
 /**
- * Visits with a run in this server process. For the hackathon the run executes inside the one warm server
- * copy, so this is the whole "run in progress" check. With a job queue it would become a row in the store.
+ * Visits with a run in this server process. This only saves a trip to the bucket. What makes "one run per visit"
+ * true across all server copies is the shared claim below.
  */
 const running = new Set<string>();
+
+/**
+ * One run per visit, on whichever server copy. A run claims `run/<visitId>` (partners/locks.ts) before it does
+ * anything and gives the claim back when it ends. A copy that dies in the middle of a run cannot block the visit
+ * for longer than this.
+ */
+const RUN_CLAIM_TTL_MS = 20 * 60_000;
+const runKey = (visitId: string) => `run/${visitId}`;
+/** Runs whose claim was already won by startRunWhenFree, by run id. */
+const claimedAhead = new Set<string>();
 
 /** How many runs this server copy is working on. Logged when the copy is asked to stop. */
 export const activeRunCount = (): number => running.size;
@@ -71,6 +82,27 @@ export function startRun(deps: Deps, request: RunRequest): RunHandle {
   return handle;
 }
 
+/**
+ * Like startRun, but the caller learns whether the visit was free: the shared claim is won before this returns,
+ * so of two "run" requests at the same instant, on one copy or on two, exactly one gets a run and the other
+ * gets RunInProgressError.
+ */
+export async function startRunWhenFree(deps: Deps, request: RunRequest): Promise<RunHandle> {
+  const { visitId } = request;
+  if (running.has(visitId)) throw new RunInProgressError(visitId);
+  running.add(visitId);
+  const handle = { visitId, runId: newId("r") };
+  try {
+    if (!(await deps.partners.locks.claim(runKey(visitId), RUN_CLAIM_TTL_MS))) throw new RunInProgressError(visitId);
+  } catch (error) {
+    running.delete(visitId);
+    throw error;
+  }
+  claimedAhead.add(handle.runId);
+  runPipeline(deps, request, { runId: handle.runId }).catch(() => undefined);
+  return handle;
+}
+
 /** Runs to the end and returns the output. Used by the eval runner and by startRun. */
 export async function runPipeline(deps: Deps, request: RunRequest, options: { runId?: string } = {}): Promise<Output> {
   const runId = options.runId ?? newId("r");
@@ -80,8 +112,22 @@ export async function runPipeline(deps: Deps, request: RunRequest, options: { ru
 
 async function runWithContext(deps: Deps, request: RunRequest, runId: string): Promise<Output> {
   const { visitId } = request;
-  if (running.has(visitId)) throw new RunInProgressError(visitId);
-  running.add(visitId);
+  if (claimedAhead.delete(runId)) {
+    // startRunWhenFree has already marked the visit and won the claim for this run.
+  } else {
+    if (running.has(visitId)) throw new RunInProgressError(visitId);
+    running.add(visitId);
+    try {
+      // Another server copy may be running this visit. Then this run does not start, and nothing is written.
+      if (!(await deps.partners.locks.claim(runKey(visitId), RUN_CLAIM_TTL_MS))) {
+        log.info("Run not started: another server copy is running this visit", { event: "run_skipped", scope: request.scope });
+        throw new RunInProgressError(visitId);
+      }
+    } catch (error) {
+      running.delete(visitId);
+      throw error;
+    }
+  }
 
   const { store } = deps.partners;
   const startedAt = Date.now();
@@ -169,7 +215,10 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
         await lookAtPhotos(photos.filter((photo) => photo.photoId === trigger.photoId && notAnalysed(photo)));
         // The consultant took this photo for this slot, so no model is asked where it belongs.
         const slot = flat.slots.find((candidate) => candidate.itemId === trigger.itemId && candidate.partId === trigger.partId);
-        if (slot) {
+        // The checklist says what a slot may hold. A photo for a slot that takes only PDFs or videos is analysed
+        // and kept in the visit, but it is not put into that slot, whoever asked for it.
+        if (slot && !acceptsPhotos(slot)) log.warn("A photo was sent for a slot that takes no photos, and was left unsorted", { event: "slot_type_refused", allowed: slot.allowedAttachmentType });
+        if (slot && acceptsPhotos(slot)) {
           currentStep = "slot_matching";
           matching = withPhotoInSlot(matching, slot, trigger.photoId);
           const assignment = matching.assignments.find((candidate) => candidate.slotId === slot.slotId)!;
@@ -258,6 +307,7 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
     throw error;
   } finally {
     running.delete(visitId);
+    await deps.partners.locks.release(runKey(visitId)).catch((error) => log.warn("The run claim could not be given back", { event: "run_claim_release_failed", error }));
   }
 }
 
@@ -310,6 +360,7 @@ export function matchingFromAnswers(flat: FlatChecklist, answers: Answer[], phot
 
 /** Puts a photo first in a slot and keeps the slot within its maxAttachments. */
 export function withPhotoInSlot(matching: SlotMatching, slot: FlatChecklist["slots"][number], photoId: string): SlotMatching {
+  if (!acceptsPhotos(slot)) return matching;
   const before = matching.assignments.find((assignment) => assignment.slotId === slot.slotId);
   const photoIds = unique([photoId, ...(before?.photoIds ?? [])]).slice(0, Math.max(1, slot.maxAttachments));
   const assignment = { slotId: slot.slotId, itemId: slot.itemId, partId: slot.partId, photoIds, reason: "Taken for this slot with the guided camera." };

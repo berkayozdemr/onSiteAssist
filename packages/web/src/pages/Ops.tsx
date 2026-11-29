@@ -1,6 +1,6 @@
 import type { OpsRun, OpsSummary } from "@onsite/shared";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getOpsSummary } from "../api";
 import { Spinner } from "../components/Icon";
 import { formatDate } from "../lib/format";

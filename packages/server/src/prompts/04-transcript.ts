@@ -4,6 +4,7 @@
  * value and quote in code. Nothing in the reply is trusted until then.
  */
 import { CertaintySchema, factVocabularyForPrompt, type Fact, type TranscriptSegment } from "@onsite/shared";
+import { fenced, UNTRUSTED_TEXT_RULE } from "./untrusted";
 import { z } from "zod";
 
 export const TranscriptReplySchema = z.object({
@@ -68,6 +69,7 @@ Whenever a later statement replaces an earlier one about the same key, emit BOTH
 - For keys that can hold several things at once (notes, obstructions, hot water supply, other wishes) use "supersedes" only when a statement is truly withdrawn or corrected, not for an additional item.
 
 Rules
+${UNTRUSTED_TEXT_RULE}
 - Only what was said. No outside knowledge, no guessing from the meeting title. If it cannot be told, emit no fact.
 - A product the consultant only offers or explains is not a customer wish. A wish needs the customer to ask for it or agree to it. "no" facts need a clear refusal or a clear statement that the thing is absent.
 - The facts are about this house. Ignore other properties the speakers mention (the customer's company, a rented house, a relative's house).
@@ -87,7 +89,8 @@ function segmentLine(segment: TranscriptSegment): string {
         : segment.speakerRole === "unknown"
           ? segment.speaker
           : `${segment.speaker} (${segment.speakerRole})`;
-  return `[${segment.segmentIndex}] ${who}: ${segment.text}`;
+  // What was said is fenced, so nothing in it can pose as a line of this prompt (untrusted.ts).
+  return `[${segment.segmentIndex}] ${who}: ${fenced(segment.text)}`;
 }
 
 export type TranscriptPromptInput = {
@@ -108,7 +111,7 @@ export function buildTranscriptPrompt({ meetingName, segments, priorFacts = [] }
         "Facts already known from earlier text of this visit. Do not repeat them.",
         "If a new segment below changes or corrects one of them, emit the new fact and put the known fact's ref into \"supersedes\".",
         ...known.map((fact) => {
-          const source = fact.source.type === "transcript" ? ` (said by ${fact.source.speakerRole}, ${fact.source.certainty}: "${fact.source.quote}")` : "";
+          const source = fact.source.type === "transcript" ? ` (said by ${fact.source.speakerRole}, ${fact.source.certainty}: ${fenced(fact.source.quote, 400)})` : "";
           return `${fact.factId}: ${fact.key} = ${fact.value}${source}`;
         }),
       ].join("\n"),

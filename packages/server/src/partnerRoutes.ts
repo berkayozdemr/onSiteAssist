@@ -22,11 +22,12 @@ import {
   sendOutreach,
   uploadUrl,
 } from "./outreach";
+import { homeownerKey, oneAtATime } from "./outreach/serial";
 import { startPrevisit } from "./outreach/previsit";
 import type { Deps } from "./outreach/textFacts";
 import { GradiumError } from "./partners/gradium";
 import { HINT_SENTENCES, MAX_SPEECH_CHARS, speak } from "./voice/speech";
-import { handleVoiceNote } from "./voice/voiceNote";
+import { checkVoiceNote, handleVoiceNote, MAX_AUDIO_BYTES } from "./voice/voiceNote";
 import { checkNameplate } from "./weblookup/nameplate";
 import { listRuleSources } from "./weblookup/ruleSources";
 
@@ -111,7 +112,12 @@ export function createPartnerRoutes(deps: Deps) {
         request = await draftOutreach(deps, { visitId, itemId: body.itemId, partId: body.partId ?? null });
       }
       // Sending only ever happens here, on an explicit send: true from the consultant's tap.
-      if (body.send) request = await sendOutreach(deps, request, body.message);
+      // Alone for this homeowner, so a double tap sends once: the second send finds the request already sent.
+      if (body.send) {
+        const draft = request;
+        const visit = await partners.store.getVisit(visitId);
+        request = await oneAtATime(deps, homeownerKey({ homeownerPhone: visit?.homeownerPhone, visitId }), () => sendOutreach(deps, draft, body.message));
+      }
       return c.json({ request, uploadUrl: uploadUrl(deps, request) } satisfies OutreachReply);
     }),
 
@@ -188,7 +194,11 @@ export function createPartnerRoutes(deps: Deps) {
 
     /** POST /api/visits/:id/voice-notes. Multipart, field "audio" (WAV or Ogg Opus), optional field "itemId". Reply: VoiceNoteReply. */
     voiceNote: guarded(async (c) => {
+      // Before the body is read: the visit exists, has room for another note, and the upload is not oversized.
+      const declared = Number(c.req.header("content-length"));
+      await checkVoiceNote(deps, { visitId: param(c, "id"), declaredBytes: Number.isFinite(declared) ? declared : undefined });
       const { file, form } = await formFile(c, "audio");
+      if (file.size > MAX_AUDIO_BYTES) throw new HttpError(413, "The recording is too long. The limit is 10 MB.");
       const itemId = typeof form.itemId === "string" && form.itemId ? form.itemId : undefined;
       const reply = await handleVoiceNote(deps, {
         visitId: param(c, "id"),

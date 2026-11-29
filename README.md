@@ -229,7 +229,7 @@ Every setting is in [.env.example](.env.example) with a comment. Only the server
 | `GCS_BUCKET`, `GCP_PROJECT_ID`, `GCP_REGION` | Photo files when deployed | Empty: photos are stored under `LOCAL_PHOTO_DIR`. |
 | `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_FROM` | SMS to the homeowner, sign-in by SMS code | |
 | `VONAGE_WHATSAPP_FROM` | The WhatsApp chatbot | Empty: every request goes out by SMS. |
-| `VONAGE_SIGNATURE_SECRET` | Checking that webhooks come from Vonage | Strongly advised when deployed. |
+| `VONAGE_SIGNATURE_SECRET` | Checking Vonage's own signature on webhooks | Optional. Without it a webhook must carry the token in its address, which `scripts/deploy.sh` prints. A webhook with neither gets 401. |
 | `GRADIUM_API_KEY` | Voice notes and spoken camera hints | |
 | `TAVILY_API_KEY` | Guidance links on risk flags, nameplate lookup | Optional. |
 | `GOOGLE_MAPS_API_KEY` | Roof data | Optional. A Maps Platform key with the Solar API and the Geocoding API switched on. |
@@ -247,7 +247,7 @@ Without a key a feature answers with a clear error and the rest of the app keeps
 | --- | --- |
 | **Gemini** | Create a key and set `GEMINI_API_KEY`. The defaults are `gemini-3.8-flash` (fast) and `gemini-4-neon` (strong). Set the `GEMINI_PRICE_*` values so the ops page can show cost. |
 | **ClickHouse** | See [ClickHouse](#clickhouse) above. |
-| **Vonage SMS** | Set the key, secret and sender. In the Vonage dashboard set the number's inbound webhook to `<address>/webhooks/vonage/inbound` and the delivery receipt webhook to `<address>/webhooks/vonage/status`. On a trial account the homeowner's number must be on the account's test number list. |
+| **Vonage SMS** | Set the key, secret and sender. In the Vonage dashboard set the number's inbound webhook to `<address>/webhooks/vonage/inbound?token=<token>` and the delivery receipt webhook to `<address>/webhooks/vonage/status?token=<token>`. `scripts/deploy.sh` prints both addresses with the token. Without the token or a valid signature a webhook gets 401. On a trial account the homeowner's number must be on the account's test number list. |
 | **Vonage WhatsApp** | For a demo use the Messages sandbox: join it with your phone, copy the sandbox number into `VONAGE_WHATSAPP_FROM`, and enter the same two webhook addresses on the sandbox page. A real WhatsApp Business number needs `VONAGE_MESSAGES_URL=https://api.nexmo.com/v1/messages` and an approved template for the first message. |
 | **Vonage Verify** | Used for sign-in by SMS code. It works with the same key and secret once `ADMIN_PHONES` or `LOGIN_PHONE_ALLOWLIST` has a number. |
 | **Gradium** | Set `GRADIUM_API_KEY`. Voice notes must be WAV or Ogg Opus. The web app records WAV on every phone. |
@@ -282,7 +282,7 @@ For monitoring run `./scripts/setup-monitoring.sh you@example.com`. It creates l
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests: 430 tests in 35 files | `pnpm test` | nothing |
+| Unit tests: 453 tests in 36 files | `pnpm test` | nothing |
 | Type check | `pnpm typecheck` | nothing |
 | Tests of the eval scorer: 42 tests | `cd eval && node --test test/*.test.ts` | nothing |
 | Check the test visits are well formed | `node eval/validate.ts` | nothing |
@@ -366,7 +366,7 @@ The short list. The full one, with the effort each gap needs, is in [docs/limita
 
 - The test photos are generated, not taken in real houses, and every eval was run once.
 - A pipeline run lives inside the server process. A deploy or a crash stops it, and it has to be started again by hand.
-- The rate limit and the "run in progress" check are kept per server copy.
+- The rate limit is kept per server copy. "One run per visit" and "a link works once" hold across copies, through a claim in the bucket (`packages/server/src/partners/locks.ts`).
 - Photos, transcripts and phone numbers are stored without a retention period or a way to delete a visit.
 - The app's own texts are in English. The chatbot answers in the homeowner's language, tested with German and Turkish.
 - The two risk thresholds (main fuse, passage width) are provisional and need a Reonic expert to confirm them.

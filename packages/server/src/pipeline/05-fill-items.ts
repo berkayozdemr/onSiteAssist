@@ -11,6 +11,7 @@
  */
 import type { Answer, Fact, FlatChecklist, FlatItem, FlatSegment } from "@onsite/shared";
 import { buildFillPrompt, FILL_SYSTEM, FillReplySchema, type FillReply, type PromptItem } from "../prompts/05-fill-items";
+import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { currentFacts, unique } from "./evidence";
 import type { DraftAlternative, DraftAnswer, RunContext, SlotMatching } from "./types";
 import { hiddenItemIdsFrom, ruleAllows, type PartFilledLookup } from "./visibility";
@@ -135,6 +136,9 @@ function emptyDraft(item: FlatItem): DraftAnswer {
   return { itemId: item.itemId, type: item.type as FillType, value: null, evidenceFactIds: [], confidence: 0 };
 }
 
+/** A fact from a text the homeowner sent after or before the visit. */
+const isRemoteMessage = (fact: Fact) => fact.source.type === "transcript" && fact.source.origin === "sms";
+
 type Choice = { option: number | null; options: number[] | null; text: string | null; factIds: string[] };
 
 /** Turns one proposed value into a checked value, or null when it does not hold up. */
@@ -143,7 +147,13 @@ function checkedValue(item: FlatItem, choice: Choice, factsById: Map<string, Fac
   // No evidence, no answer. A web fact can confirm but never fill an item on its own.
   const grounded = cited.filter((fact) => fact.source.type !== "web");
   if (grounded.length === 0) return null;
-  const result = { factIds: cited.map((fact) => fact.factId), maxFactConfidence: Math.max(...grounded.map((fact) => fact.confidence)) };
+  // A message the homeowner sent from outside the visit (SMS, WhatsApp, the upload page) is not checked by
+  // anybody on site. The item the consultant asked about is answered where the message comes in. For every other
+  // item such a message can only suggest: an answer that rests on nothing else stays unsure until a person
+  // confirms it, whatever the model made of the words.
+  const onlyRemote = grounded.every(isRemoteMessage);
+  const best = Math.max(...grounded.map((fact) => fact.confidence));
+  const result = { factIds: cited.map((fact) => fact.factId), maxFactConfidence: onlyRemote ? Math.min(best, UNVERIFIED_MAX_CONFIDENCE) : best };
 
   if (item.type === "Radio") {
     const option = choice.option === null ? undefined : item.options[choice.option - 1];

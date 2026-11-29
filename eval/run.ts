@@ -88,7 +88,7 @@ async function main() {
   const outDir = resolve(args.str("out") ?? join(EVAL_DIR, "results"), runId);
   mkdirSync(join(outDir, "outputs"), { recursive: true });
 
-  console.log(`Running ${visits.length} visit(s) from source "${source}" ...`);
+  console.log(`Running ${visits.length} visit(s) from source "${plain(source)}" ...`);
   const results = await pool(visits, Number(args.str("concurrency") ?? 3), async (visit: TestVisit): Promise<VisitResult> => {
     const startedAt = new Date().toISOString();
     const base = { visitId: visit.expected.visitId, title: visit.meta.title, startedAt };
@@ -96,11 +96,11 @@ async function main() {
       const output = await getOutput(visit, options);
       writeFileSync(join(outDir, "outputs", `${visit.expected.visitId}.json`), JSON.stringify(output, null, 2));
       const checks = scoreVisit(visit, output, photoFiles(visit));
-      console.log(`  ${visit.expected.visitId}  scored, ${checks.filter((c) => c.correct).length}/${checks.length}`);
+      console.log(`  ${plain(visit.expected.visitId)}  scored, ${checks.filter((c) => c.correct).length}/${checks.length}`);
       return { ...base, pipelineVisitId: output.visitId ?? null, finishedAt: new Date().toISOString(), error: null, checks };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      console.log(`  ${visit.expected.visitId}  failed: ${message}`);
+      console.log(`  ${plain(visit.expected.visitId)}  failed: ${plain(message)}`);
       // A visit that did not run counts as all wrong, so a crash can never look like a good score.
       const checks = scoreVisit(visit, {}, photoFiles(visit)).map((c) => (c.correct ? { ...c, correct: false, errorType: "run_failed", actual: "(run failed)" } : { ...c, errorType: "run_failed" }));
       return { ...base, pipelineVisitId: null, finishedAt: new Date().toISOString(), error: message, checks };
@@ -137,6 +137,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(plain(err instanceof Error ? err.message : err, 2000));
   process.exit(1);
 });

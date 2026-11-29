@@ -18,7 +18,7 @@ So the gaps below can be read against it.
 | Failures | Gemini calls time out, and retry rate-limit and busy errors. A failed run is stored, shown and can be started again, since every step is safe to repeat. Clean shutdown on SIGTERM |
 | Logging | One JSON line per event with request id, visit, run, step, duration, model and tokens. Phone numbers, emails, keys and link tokens are removed from every line |
 | Monitoring | Dashboard, uptime check and five email alerts, defined in code. An ops page with runs, failures, timings and cost. See [runbook.md](runbook.md) |
-| CI | Type check, 430 tests and a build on every pull request, with pinned actions |
+| CI | Type check, 453 tests and a build on every pull request, with pinned actions |
 | Security scan | Aikido, every finding answered in [security-scan.md](security-scan.md) |
 
 ## Accuracy
@@ -52,7 +52,7 @@ Details in [evaluation.md](evaluation.md#known-failures).
 | Gap | Why it matters | Effort |
 | --- | --- | --- |
 | A run lives inside the server process | A deploy or a crash stops a running pipeline. It shows as stalled and has to be started again by hand. Needs a job queue such as Cloud Tasks | 1 day |
-| "Run in progress" and the rate limit are kept in memory per server copy | With several copies two runs for one visit can overlap, and the rate limit is looser than written. Needs a row in the store or a shared counter | 2 hours |
+| The rate limit is kept in memory per server copy | With several copies the rate limit is looser than written. Needs a shared counter. "One run per visit" does not have this gap any more: a run claims the visit in a store all copies share (`partners/locks.ts`) | 2 hours |
 | Outgoing webhooks are sent from memory | A webhook that was waiting when a copy stopped is lost. A CRM that must not miss anything should also poll | half a day |
 | Pre-visit questions that come due are picked up by a look every ten minutes | That look needs a server copy that is awake | covered by keeping one copy warm |
 | ClickHouse has no transactions | Two requests at the same instant can both pass a "not used yet" check, for example on a homeowner link | half a day |
@@ -65,7 +65,7 @@ Details in [evaluation.md](evaluation.md#known-failures).
 
 The Aikido scan and every finding are in [security-scan.md](security-scan.md). What is knowingly open:
 
-- **Vonage webhook signatures** are checked only when `VONAGE_SIGNATURE_SECRET` is set. Vonage switches signing on per account on request. Until then a fake inbound message could be posted by someone who knows a homeowner's number and that a request is open.
+- **Vonage webhooks** must prove where they come from: Vonage's signature (with `VONAGE_SIGNATURE_SECRET`), or a token in the address Vonage is given. Vonage signs SMS webhooks only on request, so the SMS side rests on the token. The token is part of an address, so it shows up in Google's own request log of the service, which project members can read.
 - **Prompt injection.** A sentence in a transcript or a homeowner's message could try to steer the model. What limits the damage: the model has no tools, its reply must fit a fixed schema, every fact needs a real quote, every answer shows its evidence, and a consultant confirms the checklist. This lowers the risk and does not remove it.
 - **A signed-in user can fill storage.** There is a size limit per file and a rate limit, but no quota per visit.
 - **SMS sign-in** was not tried against a paid Vonage account. A trial account only sends to its own test numbers.

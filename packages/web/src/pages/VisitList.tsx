@@ -1,6 +1,6 @@
 import { formatAddress, type VisitAddress, type VisitSummary } from "@onsite/shared";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { createVisit, startPrevisit } from "../api";
 import { useOnline } from "../offline/useOutbox";
 import { loadVisits, prefetchVisits } from "../offline/visitCache";

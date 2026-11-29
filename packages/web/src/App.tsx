@@ -1,5 +1,5 @@
 import { useAppSettings } from "./lib/appSettings";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router";
 import { AccessGate, AdminOnly, SignOutButton, useViewer } from "./components/AccessGate";
 import { Admin } from "./pages/Admin";
 import { OfflineBar } from "./components/OfflineBar";

@@ -1,4 +1,5 @@
 /** Fakes and small builders for the pipeline unit tests. Not used by the server itself. */
+import { createMemoryLocks } from "../partners/locks";
 import type { Answer, Checklist, ChecklistItem, ConditionalAction, Fact, FactKey, PhotoRecord } from "@onsite/shared";
 import { loadConfig, type Config } from "../config";
 import type { Partners } from "../partners";
@@ -189,6 +190,6 @@ export function fakeStore(seed: { checklist?: Checklist; photos?: PhotoRecord[];
 
 export function testContext(overrides: { gemini?: Partners["gemini"]; store?: ClickHouseStore; config?: Config } = {}): RunContext & { events: unknown[] } {
   const events: unknown[] = [];
-  const partners = { gemini: overrides.gemini ?? fakeGemini({}).client, store: overrides.store ?? fakeStore().store } as Partners;
+  const partners = { gemini: overrides.gemini ?? fakeGemini({}).client, store: overrides.store ?? fakeStore().store, locks: createMemoryLocks() } as Partners;
   return { visitId: "v_test", runId: "r_test", scope: "full", config: overrides.config ?? testConfig(), partners, emit: async (event) => void events.push(event), events };
 }

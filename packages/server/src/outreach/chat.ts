@@ -40,6 +40,7 @@ import { GradiumError, speechInputType } from "../partners/gradium";
 import type { InboundWhatsApp } from "../partners/vonageMessages";
 import { homeownerChatPrompt, HomeownerChatReplySchema, homeownerChatSystem, type HomeownerChatIntent } from "../prompts/homeowner-chat";
 import type { ItemTarget } from "./checklistLookup";
+import { firstDelivery, homeownerKey, oneAtATime } from "./serial";
 import { contactLine, judgeHomeownerPhoto, kindOf, loadTarget, notedAnswer, OPEN_STATUSES, recordReply, uploadUrl } from "./index";
 import { inLanguage, knownLanguage, languageCode } from "./language";
 import { continuePrep, isSkip, skipPrepQuestion, stopPrep } from "./previsit";
@@ -69,21 +70,11 @@ export type ChatAction =
 
 // --- small memories that only save work. Losing them (a restart, another server copy) changes nothing important.
 
-/** Vonage sends a webhook again when the first answer was slow. The same message is handled once. */
-const seenMessages = new Set<string>();
-function firstTime(messageId: string): boolean {
-  if (seenMessages.has(messageId)) return false;
-  seenMessages.add(messageId);
-  if (seenMessages.size > 2000) seenMessages.delete(seenMessages.values().next().value as string);
-  return true;
-}
-
 /** "Nothing is open" is said at most once in ten minutes per sender. */
 const lastNothingOpen = new Map<string, number>();
 
 /** For tests. */
 export function clearChatMemory(): void {
-  seenMessages.clear();
   lastNothingOpen.clear();
 }
 
@@ -156,8 +147,15 @@ async function understand(
 }
 
 export async function handleInboundWhatsApp(deps: Deps, message: InboundWhatsApp): Promise<{ matched: boolean; action: ChatAction }> {
+  // Vonage sends a webhook again when the first answer was slow, and a recorded one could be sent again by
+  // somebody else. The same message is handled once, on whichever server copy it arrives (serial.ts).
+  if (!(await firstDelivery(deps, "whatsapp", message.messageId))) return { matched: false, action: "duplicate" };
+  // One message at a time per homeowner, so each one sees what the one before it changed.
+  return oneAtATime(deps, homeownerKey({ homeownerPhone: message.from, visitId: "" }), () => handleInboundWhatsAppAlone(deps, message), 120_000);
+}
+
+async function handleInboundWhatsAppAlone(deps: Deps, message: InboundWhatsApp): Promise<{ matched: boolean; action: ChatAction }> {
   const { store, whatsapp } = deps.partners;
-  if (!firstTime(message.messageId)) return { matched: false, action: "duplicate" };
 
   const requests = await store.findOutreach({ homeownerPhone: message.from });
   const open = requests.find((candidate) => OPEN_STATUSES.includes(candidate.status) && Date.parse(candidate.expiresAt) >= Date.now());

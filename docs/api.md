@@ -36,7 +36,7 @@ Routes that need no sign-in, each with its own protection:
 | `/api/health`, `/api/auth/*` | Nothing to protect, rate limited |
 | `/api/h/:token/*` | The random token in the homeowner's link, which expires |
 | `/api/integration/v1/*` | An API key per integration |
-| `/webhooks/vonage/*` | Vonage's signature when `VONAGE_SIGNATURE_SECRET` is set |
+| `/webhooks/vonage/*` | Vonage's signature, or the token in the address (`?token=`). Neither: 401 |
 
 ### Roles
 
@@ -139,7 +139,7 @@ Admins only.
 | `GET` or `POST /webhooks/vonage/inbound` | Vonage, for an SMS or a WhatsApp message from a homeowner | Finds the open request by the sender's number, hands the message to the chatbot, stores text as transcript sentences and photos as photos, and starts a partial run |
 | `GET` or `POST /webhooks/vonage/status` | Vonage, delivery receipt | Updates the state of the request. A WhatsApp message that cannot be delivered is sent again as an SMS |
 
-Both accept a query string, a form body and a JSON body, because Vonage can be set to any of the three. With `VONAGE_SIGNATURE_SECRET` set, a webhook without a valid signature is refused.
+Both accept a query string, a form body and a JSON body, because Vonage can be set to any of the three. A webhook is only taken with a valid signature (`VONAGE_SIGNATURE_SECRET`) or with the token in its address, which `scripts/deploy.sh` prints. Every message id is handled once, so a webhook sent again changes nothing.
 
 Outgoing webhooks to a CRM are described in [integration-api.md](integration-api.md#webhooks).
 

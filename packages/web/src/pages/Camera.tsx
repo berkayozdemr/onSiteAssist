@@ -5,7 +5,7 @@ import { useAppSettings } from "../lib/appSettings";
  * How to link here is described in ../camera/README.md.
  */
 import { useCallback, useMemo } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { uploadSlotPhoto } from "../camera/capture";
 import { GuidedCamera, type GuidedCameraProps } from "../camera/GuidedCamera";
 import { requestHint } from "../camera/hintClient";

@@ -11,6 +11,7 @@
  * If the Gemini call fails, plain category rules sort the photos instead, so a visit never ends up with
  * no photos in any slot.
  */
+import { acceptsPhotos } from "./slotTypes";
 import type { PhotoCategory, PhotoRecord, PhotoSlot } from "@onsite/shared";
 import { SlotMatchingReplySchema, slotMatchingPrompt, slotMatchingSystem, type SlotMatchingReply } from "../prompts/03-slot-matching";
 import type { RunContext, SlotAssignment, SlotMatching } from "./types";
@@ -23,11 +24,6 @@ type Proposal = { photoId: string; slotIds: string[]; reason: string | null };
 // ---------------------------------------------------------------------------------------------------------
 // Code rules
 // ---------------------------------------------------------------------------------------------------------
-
-/** Slots that can hold a photo at all. A slot for PDFs or videos only never gets one. */
-function acceptsPhotos(slot: PhotoSlot): boolean {
-  return slot.allowedAttachmentType === "Image" || slot.allowedAttachmentType === "Both" || slot.allowedAttachmentType === "All";
-}
 
 function slotText(slot: PhotoSlot): string {
   return `${slot.itemTitle} ${slot.title} ${slot.description}`.toLowerCase();

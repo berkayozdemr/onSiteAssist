@@ -8,6 +8,7 @@ import { NotImplementedError } from "../errors";
 import type { Partners } from "../partners";
 import type { GeminiClient, GenerateJsonRequest } from "../partners/gemini";
 import { createGradiumClient } from "../partners/gradium";
+import { createMemoryLocks } from "../partners/locks";
 import { createMemoryStore } from "../partners/memoryStore";
 import { createLocalStorage } from "../partners/storage";
 import { createTavilyClient } from "../partners/tavily";
@@ -55,6 +56,8 @@ export function testConfig(env: Record<string, string> = {}): Config {
     VONAGE_FROM: "4915700000000",
     GRADIUM_API_KEY: "gradium-key",
     TAVILY_API_KEY: "tavily-key",
+    // Most tests post webhooks without proof. The tests of the proof itself switch this off.
+    ALLOW_UNSIGNED_WEBHOOKS: "true",
     ...env,
   });
 }
@@ -68,6 +71,7 @@ export function fakeDeps(options: { env?: Record<string, string>; fetch?: Respon
     store,
     gemini,
     storage: createLocalStorage(mkdtempSync(join(tmpdir(), "photos-"))),
+    locks: createMemoryLocks(),
     gradium: createGradiumClient(config.gradium, fetchFn),
     vonage: createVonageClient(config.vonage, fetchFn),
     whatsapp: createWhatsAppClient(config.whatsapp, fetchFn),

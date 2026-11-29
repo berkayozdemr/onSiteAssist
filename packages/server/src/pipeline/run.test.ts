@@ -1,3 +1,4 @@
+import { createMemoryLocks } from "../partners/locks";
 import { OutputSchema, ProgressEventSchema, type Answer, type Fact, type TranscriptSegment } from "@onsite/shared";
 import { exampleChecklist, sampleFacts, samplePhotos } from "@onsite/shared/fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +32,7 @@ const script: Script = { "want a heat pump": { option: 1, factIds: [hp.factId] }
 function setup(seed: Parameters<typeof fakeStore>[0] = {}, fillScript: Script = script) {
   const db = fakeStore({ checklist: testChecklist, photos, facts, ...seed });
   const gemini = fakeGemini(fillScript);
-  const deps = { config, partners: { store: db.store, gemini: gemini.client } as Partners };
+  const deps = { config, partners: { store: db.store, gemini: gemini.client, locks: createMemoryLocks() } as Partners };
   return { deps, db, gemini };
 }
 
@@ -273,7 +274,7 @@ describe("the sample visit on Reonic's example checklist", () => {
     const db = fakeStore({ checklist: exampleChecklist, photos: samplePhotos, facts: sampleFacts.map((fact) => ({ ...fact, visitId: "v_test" })) });
     const gemini = fakeGemini({ "Tile type": { option: 4, factIds: ["f_p08"] }, "Meter cabinet replacement": { option: 1, factIds: ["f_t16"] }, "smart energy management": { option: 1, factIds: ["f_t20"] } });
     steps.matchPhotosToSlots.mockResolvedValue({ assignments: [], emptySlotIds: [], unsortedPhotoIds: [] });
-    const output = OutputSchema.parse(await runPipeline({ config, partners: { store: db.store, gemini: gemini.client } as Partners }, { scope: "full", visitId: "v_test" }));
+    const output = OutputSchema.parse(await runPipeline({ config, partners: { store: db.store, gemini: gemini.client, locks: createMemoryLocks() } as Partners }, { scope: "full", visitId: "v_test" }));
 
     // One call per segment: nine segments, nine calls.
     expect(gemini.prompts).toHaveLength(9);

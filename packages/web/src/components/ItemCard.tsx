@@ -1,6 +1,6 @@
 import { MEASURE_TARGETS, measureKeysForItem, type ChecklistItem, type Evidence, type HumanEdit, type ItemStatus, type MeasureKey, type Output, type OutputItem, type OutreachRequest } from "@onsite/shared";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { photoUrl } from "../api";
 import { cameraLink } from "../camera/link";
 import { ATTENTION, fixTargets, sourceLabel, type FixTarget, type SegmentView } from "../lib/checklist";

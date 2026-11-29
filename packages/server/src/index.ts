@@ -52,6 +52,16 @@ const partnerRoutes = createPartnerRoutes({ config, partners });
 // The users table is among them: until it exists, only the numbers in ADMIN_PHONES and LOGIN_PHONE_ALLOWLIST sign in.
 void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns and tables could not be added", { event: "schema_update_failed", error }));
 
+// The shared claims (partners/locks.ts) need to write and delete small objects in the photo bucket. Tried once at
+// start, so a missing permission shows up here and not as runs and homeowner answers that are turned down.
+void (async () => {
+  const probe = `probe/${config.log.revision ?? "local"}-${process.pid}`;
+  if (!(await partners.locks.claim(probe, 1))) throw new Error("The probe claim was not given.");
+  await partners.locks.release(probe);
+})().catch((error) =>
+  log.critical("The shared claims do not work: runs, homeowner answers and inbound messages will be turned down. The service account needs to create and delete objects in GCS_BUCKET (roles/storage.objectUser).", { event: "locks_unavailable", error }),
+);
+
 export const app = new Hono();
 app.use(securityHeaders());
 app.use(requestLogging());
@@ -71,9 +81,11 @@ const auth = createAuth({
   failClosed: config.isProduction && !config.allowOpenAccess,
 });
 if (auth.locked) log.critical("No sign-in is configured, so the API is closed. Set ACCESS_CODE (or ALLOW_OPEN_ACCESS=true to run open on purpose).", { event: "sign_in_not_configured" });
-if (config.isProduction && config.vonage.apiKey && !config.vonage.signatureSecret) {
-  log.warn("VONAGE_SIGNATURE_SECRET is not set: inbound Vonage webhooks are accepted without a signature check.", { event: "webhook_unsigned" });
+if (config.vonage.apiKey && !config.vonage.signatureSecret) {
+  // Not a gap: without a signature secret a webhook still has to carry the token in its address (partners/vonage.ts).
+  log.info("VONAGE_SIGNATURE_SECRET is not set: Vonage webhooks are only taken at the address with the token in it.", { event: "webhook_token_only" });
 }
+if (config.vonage.allowUnsigned) log.warn("ALLOW_UNSIGNED_WEBHOOKS is on: webhooks are taken without proof. This setting does nothing in production.", { event: "webhook_unsigned" });
 const userRoutes = createUserRoutes({ users, identify: auth.identify });
 const settingsRoutes = createSettingsRoutes({ config, partners, identify: auth.identify, users });
 // --- CRM integrations: appointments in with an API key, webhooks back out. Registered before the sign-in guard

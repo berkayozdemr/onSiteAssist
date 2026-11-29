@@ -25,6 +25,7 @@ import {
 } from "@onsite/shared";
 import type { GeminiThinkingLevel } from "../partners/gemini";
 import { buildTranscriptPrompt, TranscriptReplySchema, transcriptSystem, type TranscriptReply } from "../prompts/04-transcript";
+import { looksLikeInstruction, numberIsStated, UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import type { RunContext, TranscriptUnderstanding } from "./types";
 
 export type DroppedFact = {
@@ -32,7 +33,7 @@ export type DroppedFact = {
   value: string;
   segmentIndex: number;
   quote: string;
-  reason: "unknown_key" | "bad_value" | "unknown_segment" | "quote_not_found" | "duplicate";
+  reason: "unknown_key" | "bad_value" | "unknown_segment" | "quote_not_found" | "duplicate" | "instruction_like";
 };
 
 export type TranscriptResult = TranscriptUnderstanding & {
@@ -123,6 +124,11 @@ export function interpretTranscriptReply(input: {
       continue;
     }
     const { segment, quote } = located;
+    // Text that talks to the model is not evidence about the house. No fact is taken from it (prompts/untrusted.ts).
+    if (looksLikeInstruction(segment.text)) {
+      drop("instruction_like");
+      continue;
+    }
     const identity = `${key.data}|${value}|${segment.segmentIndex}`;
     if (seen.has(identity)) {
       drop("duplicate");
@@ -138,7 +144,7 @@ export function interpretTranscriptReply(input: {
         visitId,
         key: key.data,
         value,
-        confidence: Math.min(clamp01(raw.confidence), MAX_CONFIDENCE[raw.certainty]),
+        confidence: Math.min(clamp01(raw.confidence), MAX_CONFIDENCE[raw.certainty], supportLimit(key.data, value, segment, byIndex)),
         source: {
           type: "transcript",
           segmentIndex: segment.segmentIndex,
@@ -225,6 +231,18 @@ function cleanValue(key: FactKey, value: string): string {
 const MAX_CONFIDENCE: Record<Certainty, number> = { measured: 1, stated: 0.9, guessed: 0.6 };
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5);
+
+/**
+ * That the quote stands in the segment says nothing about whether it carries the value. For a number this can be
+ * checked without a model: the number must be said in the segment itself or in the two before it (an answer
+ * "yes, exactly" belongs to the question just asked). A number that is said nowhere near its quote stays, but
+ * unsure, so it cannot fill an item until a person has confirmed it.
+ */
+function supportLimit(key: FactKey, value: string, segment: TranscriptSegment, byIndex: Map<number, TranscriptSegment>): number {
+  if (FACT_KEYS[key].kind !== "number") return 1;
+  const near = [segment, byIndex.get(segment.segmentIndex - 1), byIndex.get(segment.segmentIndex - 2)].flatMap((entry) => entry?.text ?? []).join(" ");
+  return numberIsStated(value, near) ? 1 : UNVERIFIED_MAX_CONFIDENCE;
+}
 
 // ---------------------------------------------------------------------------------------------------------
 // Quotes

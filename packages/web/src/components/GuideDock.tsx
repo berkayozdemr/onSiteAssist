@@ -7,7 +7,7 @@
  */
 import { leaveGaps, type Checklist, type VisitDetail } from "@onsite/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { cameraLink } from "../camera/link";
 import { useAppSettings } from "../lib/appSettings";
 import { COACH_VERB, justFilled, openItems, type CoachItem } from "../lib/coach";

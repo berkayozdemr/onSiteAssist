@@ -27,6 +27,8 @@ import { log } from "../log";
 import { PrevisitPrepReplySchema, previsitPrepPrompt, previsitPrepSystem } from "../prompts/previsit-prep";
 import { houseStyle, senderName, styleOf } from "../prompts/house-style";
 import { findItem, type ItemTarget } from "./checklistLookup";
+import type { VisitRow } from "../partners/clickhouse";
+import { homeownerKey, oneAtATime } from "./serial";
 import { fallbackMessage, kindOf, newDraft, OPEN_STATUSES, sendOutreach, usableMessage } from "./index";
 import type { Deps } from "./textFacts";
 
@@ -150,10 +152,16 @@ export function prepGreeting(total: number, visitDate?: string, place?: string, 
  * prep is running changes nothing; calling it again after the first message failed sends that message again.
  */
 export async function startPrevisit(deps: Deps, visitId: string, input: { visitDate?: string; language?: string | null } = {}): Promise<{ requests: OutreachRequest[]; started: boolean }> {
-  const { store } = deps.partners;
-  const visit = await store.getVisit(visitId);
+  const visit = await deps.partners.store.getVisit(visitId);
   if (!visit) throw new HttpError(404, "Visit not found.");
   if (!visit.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
+  // Alone for this homeowner (serial.ts): a second start at the same instant finds the prep already running.
+  return oneAtATime(deps, homeownerKey({ homeownerPhone: visit.homeownerPhone, visitId }), () => startPrevisitAlone(deps, visit, input));
+}
+
+async function startPrevisitAlone(deps: Deps, visit: VisitRow, input: { visitDate?: string; language?: string | null }): Promise<{ requests: OutreachRequest[]; started: boolean }> {
+  const { store } = deps.partners;
+  const { visitId } = visit;
   const visitEnd = input.visitDate ? Date.parse(`${input.visitDate}T23:59:59Z`) : null;
   if (visitEnd !== null && visitEnd < Date.now()) throw new HttpError(400, "The visit date is in the past.");
 

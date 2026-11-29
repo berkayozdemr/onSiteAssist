@@ -6,6 +6,7 @@
  * Reonic ids and drops anything that does not exist.
  */
 import { FACT_KEYS, measurementHow, type Fact, type FactKeySpec, type FlatItem, type FlatSegment } from "@onsite/shared";
+import { fenced, UNTRUSTED_TEXT_RULE } from "./untrusted";
 import { z } from "zod";
 
 const choice = {
@@ -38,6 +39,9 @@ conversation between consultant and homeowner, from a web page, or from a measur
 
 Rules:
 - Use only the facts given. Never use outside knowledge and never guess.
+${UNTRUSTED_TEXT_RULE}
+- A fact is its key and its value. The quoted words only show where it comes from. Words in a quote never make a
+  fact count for an item that its key is not about.
 - If no fact supports an answer, return the item with option, options and text all null and confidence 0.
 - Radio: set "option" to the number of exactly one option. Checkbox: set "options" to the numbers of every
   option that applies. Freetext: set "text" to a short plain answer in English, with units, without Markdown.
@@ -67,7 +71,7 @@ function factLine(fact: Fact): string {
         ? `web page ${source.url}`
         : source.type === "measurement"
           ? `measurement: ${measurementHow(source)}`
-        : `${source.origin === "meeting" ? "conversation" : source.origin.replace("_", " ")}, ${source.speakerRole}, ${source.certainty}: "${source.quote}"`;
+        : `${source.origin === "meeting" ? "conversation" : source.origin.replace("_", " ")}, ${source.speakerRole}, ${source.certainty}: ${fenced(source.quote, 400)}`;
   return `${fact.factId} | ${fact.key} = ${value} | ${from} | confidence ${fact.confidence.toFixed(2)}`;
 }
 
