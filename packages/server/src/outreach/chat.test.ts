@@ -165,6 +165,21 @@ describe("sending", () => {
     expect((await t.app.request(`/api/h/${request.token}`)).status).toBe(200);
   });
 
+  it("sends one SMS when the same \"could not deliver\" arrives again, at once or later", async () => {
+    const t = setup({ gemini: gemini({}) });
+    const { imageItem, slot } = await seedVisit(t.store);
+    const { request } = await t.send({ itemId: imageItem.id, partId: slot.id });
+    const failed = () => t.post("/webhooks/vonage/status", { message_uuid: "wa_1", status: "undeliverable", channel: "whatsapp", to: PHONE });
+
+    await Promise.all([failed(), failed(), failed()]);
+    await webhookWorkDone();
+    // Later the request is an SMS request. A report for the old WhatsApp message no longer belongs to it.
+    await failed();
+    await webhookWorkDone();
+    expect(t.smsCalls()).toHaveLength(1);
+    expect(await t.current(request.requestId)).toMatchObject({ status: "sent", channel: "sms", vonageMessageId: "sms_1" });
+  });
+
   it("marks a delivered WhatsApp message as delivered", async () => {
     const t = setup({ gemini: gemini({}) });
     const { freetextItem } = await seedVisit(t.store);

@@ -39,6 +39,38 @@ export function speechInputType(mimeType: string): "audio/wav" | "audio/ogg" | "
   return null;
 }
 
+/** The most text one transcription may return. A spoken note is far shorter. */
+export const MAX_TRANSCRIPT_CHARS = 4000;
+/** The most bytes read from a speech to text reply. The text above, with the JSON around every piece, fits many times. */
+export const MAX_REPLY_BYTES = 512 * 1024;
+
+/**
+ * The lines of a reply, read from the stream. Reading stops, and the connection is given up, once `maxBytes`
+ * were read: what came until then is used, the rest is never loaded.
+ */
+async function* limitedLines(response: Response, maxBytes: number): AsyncGenerator<string> {
+  if (!response.body) return;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  let read = 0;
+  try {
+    while (read < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, maxBytes - read);
+      read += value.length;
+      pending += decoder.decode(chunk, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop() ?? "";
+      yield* lines;
+    }
+    if (read < maxBytes && pending) yield pending;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
 type SpeechMessage = { type?: string; text?: string; message?: string };
 
 export function createGradiumClient(config: Config["gradium"], fetchFn: typeof fetch = fetch): GradiumClient {
@@ -64,8 +96,11 @@ export function createGradiumClient(config: Config["gradium"], fetchFn: typeof f
       if (!response.ok) throw await fail("speech to text", response);
 
       // One JSON object per line: "text" pieces in order, "end_text" markers between them, "error" on failure.
+      // The reply is read piece by piece and never past a fixed size, and the text stops growing at a fixed
+      // length. A reply larger than any real transcription cannot fill the memory or reach a prompt.
       const pieces: string[] = [];
-      for (const line of (await response.text()).split("\n")) {
+      let chars = 0;
+      for await (const line of limitedLines(response, MAX_REPLY_BYTES)) {
         if (!line.trim()) continue;
         let message: SpeechMessage;
         try {
@@ -74,9 +109,14 @@ export function createGradiumClient(config: Config["gradium"], fetchFn: typeof f
           continue;
         }
         if (message.type === "error") throw new GradiumError(`Gradium speech to text failed: ${message.message ?? "unknown error"}`);
-        if (message.type === "text" && message.text) pieces.push(message.text.trim());
+        if (message.type === "text" && message.text) {
+          const piece = message.text.trim().slice(0, MAX_TRANSCRIPT_CHARS - chars);
+          pieces.push(piece);
+          chars += piece.length + 1;
+          if (chars >= MAX_TRANSCRIPT_CHARS) break;
+        }
       }
-      return { text: pieces.join(" ").replace(/\s+/g, " ").trim() };
+      return { text: pieces.join(" ").replace(/\s+/g, " ").trim().slice(0, MAX_TRANSCRIPT_CHARS) };
     },
 
     textToSpeech: async (text, options) => {

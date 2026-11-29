@@ -80,7 +80,7 @@ Progress events are `run_started`, `step_started`, `step_progress`, `step_comple
 | `PATCH /api/visits/:id/items/:itemId` | `HumanEdit`: `{ type: "Radio", partId }`, `{ type: "Checkbox", partIds }` or `{ type: "Freetext", text }`. Also used to confirm one side of a conflict | `ItemUpdate`: the item as it is now, and the id of the partial run that re-checks flags and show and hide rules |
 | `POST /api/visits/:id/items/:itemId/parts/:partId/photos` | Multipart, one photo for a photo slot (from the guided camera) | `SlotPhotoUploadResult`. Starts a partial run |
 | `DELETE /api/visits/:id/items/:itemId/parts/:partId/photos/:photoId` | | `ItemUpdate` |
-| `POST /api/visits/:id/voice-notes` | Multipart, field `audio` (WAV or Ogg Opus), optional field `itemId` | `VoiceNoteReply`: the text Gradium heard and what was done with it |
+| `POST /api/visits/:id/voice-notes` | Multipart, field `audio` (WAV or Ogg Opus, at most 10 MB and 120 seconds), optional field `itemId`. 429 when the person has a note running or has used the 120 notes of the hour | `VoiceNoteReply`: the text Gradium heard and what was done with it |
 | `POST /api/camera/hint` | Multipart, one small frame and the slot | `CameraHint`: "ok" or one hint from a fixed list |
 | `GET /api/camera/speech?hint=<code>` | A hint code, or `text` | The hint as speech (WAV), from Gradium |
 | `POST /api/visits/:id/finish` | `FinishVisitBody` | `VisitClosure`. 409 with `FinishRefused` and the list of gaps while must-haves are open and no reason is given |

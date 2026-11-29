@@ -98,6 +98,17 @@ Six groups were still open after the second pass. Each one now has a fix in code
 One thing has to be done by hand after this is deployed: the two webhook addresses in the Vonage dashboard need the
 token (see README, "Vonage"). Until then inbound SMS and WhatsApp messages are answered with 401.
 
+## Fourth pass: what the retests still found
+
+Aikido's retest closed nine findings after the third pass and kept four open, each with a reason. These are the fixes.
+
+| Retest said | Fix |
+| --- | --- |
+| Voice notes: no limit on how long the recording plays or how large the transcription is, and no budget per account | The playing time is read from the file before anything is paid for (`voice/audioLength.ts`): WAV from the real bytes and the sample format, Ogg Opus by counting its packets. Over 120 seconds, or not measurable, is turned down. The Gradium reply is read as a stream and given up after 512 KB, the text stops at 4000 characters, and a note keeps 2000. Every signed-in person has one note at a time and 120 per hour, on all server copies together (`voice/quota.ts`). |
+| Transcript facts: a real quote can be cited for a fact it does not say | A second, separate model call looks at every fact on its own: the claim, its quote, its line and the line before, and answers only yes or no (`pipeline/04-support.ts`). No: the fact is dropped. No answer: the fact stays unverified. An unverified fact fills no item at any threshold setting (`pipeline/status.ts`) and raises or removes no risk flag (`pipeline/07-risk-flags.ts`). |
+| Homeowner facts: could still be cited for an unrelated item, or pass next to a fact from the visit | Code decides which fact may stand behind which item (`pipeline/05-fill-items.ts`). A homeowner's message counts only for an item the homeowner was asked about, or when a fact from the visit says the same thing. Otherwise it is taken out of the evidence. Where it counts it stays unsure until confirmed, also when a fact from the visit is cited next to it. |
+| Outreach: the same "could not deliver" for a WhatsApp message could send the SMS fallback twice | A delivery report only counts for the attempt that is still the current one: the newest state of the request must carry that message id and channel. On top, the fallback for one WhatsApp message is claimed once, for good, before the SMS goes out (`outreach/index.ts`). |
+
 ## Also checked
 
 `pnpm audit --prod` reports no known vulnerabilities in what the server and the web app ship. The full audit reports two

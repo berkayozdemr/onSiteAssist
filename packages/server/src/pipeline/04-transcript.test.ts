@@ -1,4 +1,5 @@
 import { FactSchema, TranscriptSegmentSchema, type Fact, type TranscriptSegment } from "@onsite/shared";
+import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { describe, expect, it } from "vitest";
 import { buildTranscriptPrompt, type TranscriptReply } from "../prompts/04-transcript";
 import { meetingSegments } from "../transcript/route";
@@ -198,24 +199,51 @@ describe("voice notes", () => {
 });
 
 describe("understandTranscript", () => {
-  it("makes exactly one strong-model call and none for no segments", async () => {
-    const calls: { tier: string; step: string; prompt: string }[] = [];
+  const contextWith = (support: (prompt: string) => unknown) => {
+    const calls: { tier: string; step: string; prompt: string; system: string }[] = [];
     const ctx = {
       visitId: VISIT,
       partners: {
         gemini: {
-          generateJson: async (request: { tier: string; step: string; prompt: string }) => {
+          generateJson: async (request: { tier: string; step: string; prompt: string; system: string }) => {
             calls.push(request);
-            return { data: { speakers, facts: [fact({})] }, usage: {} };
+            if (request.tier === "strong") return { data: { speakers, facts: [fact({})] }, usage: {} };
+            return { data: support(request.prompt), usage: {} };
           },
         },
       },
     } as unknown as RunContext;
+    return { ctx, calls };
+  };
+
+  it("makes one strong-model call, then one small call that checks the facts, and none for no segments", async () => {
+    const { ctx, calls } = contextWith(() => ({ checks: [{ claim: "C1", supported: true }] }));
     expect((await understandTranscript(ctx, [])).facts).toEqual([]);
     const result = await understandTranscript(ctx, segments);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({ tier: "strong", step: "transcript", thinkingLevel: "low" });
     expect(calls[0]?.prompt).toContain("[1] Speaker 2: <<<We want the heat pump, yes. And PV too.>>>");
+    // The second call sees the claim, its quote and its line, fenced, and nothing else of the talk.
+    expect(calls[1]).toMatchObject({ tier: "fast", step: "transcript" });
+    expect(calls[1]?.prompt).toContain("C1\nClaim: ");
+    expect(calls[1]?.prompt).toContain("<<<");
     expect(result.facts).toHaveLength(1);
+    expect(result.facts[0]!.confidence).toBeGreaterThan(UNVERIFIED_MAX_CONFIDENCE);
+  });
+
+  it("drops a fact whose quote does not say what the fact claims", async () => {
+    const { ctx } = contextWith(() => ({ checks: [{ claim: "C1", supported: false }] }));
+    const result = await understandTranscript(ctx, segments);
+    expect(result.facts).toEqual([]);
+    expect(result.dropped.at(-1)).toMatchObject({ reason: "not_supported" });
+  });
+
+  it("keeps a fact unverified when the check fails, leaves it out or answers for a claim that was not asked", async () => {
+    for (const support of [() => { throw new Error("model down"); }, () => ({ checks: [] }), () => ({ checks: [{ claim: "C7", supported: true }] })]) {
+      const { ctx } = contextWith(support);
+      const result = await understandTranscript(ctx, segments);
+      expect(result.facts).toHaveLength(1);
+      expect(result.facts[0]!.confidence).toBeLessThanOrEqual(UNVERIFIED_MAX_CONFIDENCE);
+    }
   });
 });

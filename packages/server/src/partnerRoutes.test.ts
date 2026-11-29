@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoMessages, createPartnerRoutes } from "./partnerRoutes";
 import { houseStyle, styleOf } from "./prompts/house-style";
 import { startRun } from "./pipeline/run";
-import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, type FetchCall } from "./testing/fakes";
+import { fakeDeps, jsonResponse, seedVisit, VISIT_ID, wavOfSeconds, type FetchCall } from "./testing/fakes";
 import { clearSpeechCache } from "./voice/speech";
 import { clearRuleSourceMemory } from "./weblookup/ruleSources";
 
@@ -360,7 +360,7 @@ describe("voice", () => {
     call.url.includes("/post/speech/asr") ? new Response(JSON.stringify({ type: "text", text }) + "\n") : new Response(new Uint8Array([1, 2, 3, 4]));
   const note = (type = "audio/wav", itemId?: string) => {
     const form = new FormData();
-    form.set("audio", new File([new Uint8Array([1, 2, 3])], "note.wav", { type }));
+    form.set("audio", new File([wavOfSeconds(1)], "note.wav", { type }));
     if (itemId) form.set("itemId", itemId);
     return { method: "POST", body: form };
   };

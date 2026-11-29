@@ -47,7 +47,7 @@ const pipeline = pipelineRoutes({ config, partners });
 // `auth` is made further down. It is only asked once a request comes in.
 const visits = createVisitRoutes({ config, partners, identify: (c) => auth.identify(c) });
 const leave = createLeaveRoutes({ config, partners });
-const partnerRoutes = createPartnerRoutes({ config, partners });
+const partnerRoutes = createPartnerRoutes({ config, partners }, (c) => auth.identify(c));
 // Without the newer columns the server still works: inserts leave them out and the chat forgets its counters.
 // The users table is among them: until it exists, only the numbers in ADMIN_PHONES and LOGIN_PHONE_ALLOWLIST sign in.
 void partners.store.ensureColumns().catch((error) => log.warn("Newer table columns and tables could not be added", { event: "schema_update_failed", error }));

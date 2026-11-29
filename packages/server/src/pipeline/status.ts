@@ -9,6 +9,7 @@
  *
  * A human answer always wins: its status is filled and a re-run does not overwrite it.
  */
+import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import type { AnswerableItemType, AnswerSource, ItemStatus } from "@onsite/shared";
 
 export type StatusInput = {
@@ -36,6 +37,9 @@ export function decideStatus(input: StatusInput, confidenceThreshold: number): I
   if (input.sourcesDisagree) return "conflict";
   if (input.onlyPhotoIsPoor) return "needs_human";
   if (input.evidenceCount === 0) return "needs_human";
+  // An answer that code marked as unverified (prompts/untrusted.ts) is never filled, whatever the threshold in
+  // the settings is. Lowering the threshold cannot make an unchecked homeowner message or an unsupported quote count.
+  if (input.confidence <= UNVERIFIED_MAX_CONFIDENCE) return "needs_human";
   if (input.confidence < confidenceThreshold) return "needs_human";
   return "filled";
 }

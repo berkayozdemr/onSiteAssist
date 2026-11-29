@@ -39,7 +39,7 @@ All of this is on `main` and running on the live service.
 | Failure handling | Timeouts and retries on model calls. A failed run is stored, shown in the app and can be started again. Clean shutdown on SIGTERM |
 | CRM integration | A versioned API with API keys, an OpenAPI file and signed webhooks, so the app fits into an existing system. See [integration-api.md](integration-api.md) |
 | Settings without a deploy | Company name, message tone, risk thresholds, model names and cost limits are changed in the app by an admin |
-| Quality gates | Type check, 460 tests and a build on every pull request. An eval set of 20 visits. An Aikido security scan with every finding answered in [security-scan.md](security-scan.md) |
+| Quality gates | Type check, 469 tests and a build on every pull request. An eval set of 20 visits. An Aikido security scan with every finding answered in [security-scan.md](security-scan.md) |
 
 ## Built, but not switched on
 
