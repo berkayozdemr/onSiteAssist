@@ -130,9 +130,10 @@ export function VisitList() {
     setBusy(kind);
     try {
       const visit = await createVisit(body);
-      // If the questions cannot be sent now, the visit page offers it again.
-      if (previsit) await startPrevisit(visit.visitId, previsit).catch(() => undefined);
-      navigate(`/visits/${visit.visitId}`);
+      // The questions are picked and sent by the server after it has answered, so creating does not wait for
+      // them. The visit page shows them once they exist, and offers to send them again if that did not work.
+      const prepStarting = previsit ? await startPrevisit(visit.visitId, { ...previsit, background: true }).then(() => true, () => false) : false;
+      navigate(`/visits/${visit.visitId}`, { state: { prepStarting } });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The visit could not be created.");
       setBusy(null);

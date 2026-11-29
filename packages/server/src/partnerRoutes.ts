@@ -155,7 +155,22 @@ export function createPartnerRoutes(deps: Deps, identify?: (c: Context) => Promi
     previsit: guarded(async (c) => {
       const body = PrevisitBodySchema.parse(await c.req.json().catch(() => ({})));
       demoMessages.count(deps.config);
-      return c.json((await startPrevisit(deps, param(c, "id"), body)) satisfies PrevisitReply);
+      const visitId = param(c, "id");
+      if (body.background) {
+        // What can be said at once is said at once. Picking the questions (a model call) and sending the first
+        // one (a translation and a message) take many seconds, and nobody should wait for them on "Create visit".
+        const visit = await partners.store.getVisit(visitId);
+        if (!visit) throw new HttpError(404, "Visit not found.");
+        if (!visit.homeownerPhone) throw new HttpError(400, "This visit has no homeowner phone number.");
+        if (body.visitDate && Date.parse(`${body.visitDate}T23:59:59Z`) < Date.now()) throw new HttpError(400, "The visit date is in the past.");
+        const started = Date.now();
+        afterReply(
+          startPrevisit(deps, visitId, body).then((result) => log.info("Pre-visit prep started in the background", { event: "previsit_started", visitId, started: result.started, durationMs: Date.now() - started })),
+          "previsit",
+        );
+        return c.json({ requests: [], started: true } satisfies PrevisitReply, 202);
+      }
+      return c.json((await startPrevisit(deps, visitId, body)) satisfies PrevisitReply);
     }),
 
     /** GET /api/h/:token. Reply: HomeownerRequestView. */

@@ -75,6 +75,12 @@ export type HomeownerAnswerReply = z.infer<typeof HomeownerAnswerReplySchema>;
 export const PrevisitBodySchema = z.object({
   /** The day of the visit (YYYY-MM-DD). Named in the first message, and the questions stay open until then. */
   visitDate: z.iso.date().optional(),
+  /**
+   * True answers at once with 202 and an empty list, and picks and sends the questions afterwards. The page that
+   * creates a visit uses it, so creating does not wait for the model and the message. The visit shows the
+   * questions as soon as they exist.
+   */
+  background: z.boolean().optional(),
 });
 export type PrevisitBody = z.infer<typeof PrevisitBodySchema>;
 

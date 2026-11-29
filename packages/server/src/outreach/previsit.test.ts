@@ -99,6 +99,34 @@ describe("starting the pre-visit prep", () => {
     expect(reply.requests[0]!.message).not.toContain("Hello");
   });
 
+  it("answers at once when asked to work in the background, and sends the questions afterwards", async () => {
+    const picked = prepare(["Open meter cabinet", "Property type"]);
+    // The model answers only when the test lets it, so the reply cannot have waited for it.
+    let letModelAnswer!: () => void;
+    const modelMayAnswer = new Promise<void>((resolve) => (letModelAnswer = resolve));
+    const t = setup({ gemini: picked.gemini });
+    const generateJson = t.partners.gemini.generateJson;
+    t.partners.gemini.generateJson = (async (request: Parameters<typeof generateJson>[0]) => {
+      await modelMayAnswer;
+      return generateJson(request);
+    }) as typeof generateJson;
+    await seedVisit(t.store);
+
+    const response = await t.post(`/api/visits/${VISIT_ID}/previsit`, { visitDate: "2099-12-03", background: true });
+    expect(response.status).toBe(202);
+    expect(PrevisitReplySchema.parse(await response.json())).toEqual({ requests: [], started: true });
+    expect(t.whatsAppTexts()).toHaveLength(0);
+
+    letModelAnswer();
+    await webhookWorkDone();
+    expect((await t.queue()).map((request) => request.status)).toEqual(["sent", "draft"]);
+    expect(t.whatsAppTexts()).toHaveLength(1);
+
+    // What is wrong with the request is still said at once.
+    expect((await t.post("/api/visits/v_nope/previsit", { background: true })).status).toBe(404);
+    expect((await t.post(`/api/visits/${VISIT_ID}/previsit`, { visitDate: "2020-01-01", background: true })).status).toBe(400);
+  });
+
   it("does not ask twice: a second start sends nothing", async () => {
     const t = setup({ gemini: prepare(["Open meter cabinet", "Property type"]).gemini });
     await seedVisit(t.store);
