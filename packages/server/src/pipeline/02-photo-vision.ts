@@ -216,11 +216,6 @@ async function analyzeOne(ctx: RunContext, photo: PhotoRecord, prepared?: Prepar
   return toAnalysis(ctx, photo, analysis);
 }
 
-/** Analyse one photo. `photo` is the stored record with the step 2 fields still null. */
-export async function analyzePhoto(ctx: RunContext, photo: PhotoRecord): Promise<PhotoAnalysis> {
-  return analyzeOne(ctx, photo);
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // Many photos
 // ---------------------------------------------------------------------------------------------------------

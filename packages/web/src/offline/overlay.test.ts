@@ -1,5 +1,5 @@
 import { exampleChecklist, sampleOutput } from "@onsite/shared/fixtures";
-import type { Checklist, ChecklistItem, VisitDetail } from "@onsite/shared";
+import type { ChecklistItem, VisitDetail } from "@onsite/shared";
 import { describe, expect, it } from "vitest";
 import { applyPendingJobs, pendingPhotoCounts } from "./overlay";
 import type { Job, QueuedJob } from "./queue";

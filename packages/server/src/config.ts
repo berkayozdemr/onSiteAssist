@@ -173,9 +173,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
        * one call. With 3, the step was about 10 seconds shorter on eval visits 01 to 10 and scored the same
        * (94.6 % of checks against 94.1 %).
        */
+      transcriptParts: Number.isFinite(e.GEMINI_TRANSCRIPT_PARTS) ? Math.min(6, Math.max(1, Math.round(e.GEMINI_TRANSCRIPT_PARTS!))) : 3,
       /** How much the model thinks before it writes the facts of step 4. Both models refuse "minimal". */
       transcriptThinking: e.GEMINI_TRANSCRIPT_THINKING ?? ("low" as const),
-      transcriptParts: Number.isFinite(e.GEMINI_TRANSCRIPT_PARTS) ? Math.min(6, Math.max(1, Math.round(e.GEMINI_TRANSCRIPT_PARTS!))) : 3,
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },

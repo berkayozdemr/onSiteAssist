@@ -10,8 +10,6 @@ export const STATUS: Record<ItemStatus, { label: string; icon: IconName; badge: 
   hidden: { label: "Hidden", icon: "eyeOff", badge: "bg-zinc-100 text-zinc-600 ring-zinc-500/20", dot: "bg-zinc-400", stroke: "stroke-zinc-300", text: "text-zinc-500", soft: "bg-zinc-50 border-zinc-200 text-zinc-700" },
 };
 
-export const STATUS_ORDER: ItemStatus[] = ["conflict", "missing", "needs_human", "filled", "hidden"];
-
 export function StatusBadge({ status, label }: { status: ItemStatus; label?: string }) {
   const style = STATUS[status];
   return (

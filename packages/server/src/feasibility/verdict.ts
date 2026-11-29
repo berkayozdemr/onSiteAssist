@@ -46,8 +46,6 @@ export const DEFAULT_FEASIBILITY_LIMITS: Config["feasibility"] = {
   passageMinHeightCm: 185,
   scaffoldingMinClearanceCm: 100,
 };
-/** kWp per m2 of usable roof, as shipped. */
-export const KWP_PER_M2 = { min: DEFAULT_FEASIBILITY_LIMITS.kwpPerM2Min, max: DEFAULT_FEASIBILITY_LIMITS.kwpPerM2Max };
 /** Used when the risk thresholds are not configured. */
 const DEFAULT_MAIN_FUSE_MIN_AMPS = 50;
 const DEFAULT_PASSAGE_MIN_WIDTH_CM = 80;
