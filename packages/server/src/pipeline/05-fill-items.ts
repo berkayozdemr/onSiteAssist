@@ -86,7 +86,7 @@ export async function fillItems(
       calls++;
       try {
         const reply = await ctx.partners.gemini.generateJson({
-          tier: "strong",
+          tier: ctx.config.gemini.fillTier,
           system: FILL_SYSTEM,
           prompt: buildFillPrompt({ segment, items, ask, facts, askedElsewhere }),
           schema: FillReplySchema,

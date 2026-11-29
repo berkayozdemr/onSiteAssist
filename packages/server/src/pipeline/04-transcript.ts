@@ -70,8 +70,9 @@ export async function understandTranscript(
 ): Promise<TranscriptResult> {
   if (segments.length === 0) return { segments: [], facts: [], speakers: [], dropped: [] };
 
+  await ctx.emit?.({ type: "step_progress", step: "transcript", done: 0, total: 2, message: `Reading ${segments.length} ${segments.length === 1 ? "line" : "lines"} of conversation` })?.catch(() => undefined);
   const { data } = await ctx.partners.gemini.generateJson({
-    tier: "strong",
+    tier: ctx.config.gemini.transcriptTier,
     system: transcriptSystem,
     prompt: buildTranscriptPrompt({ meetingName: options.meetingName, segments, priorFacts: options.priorFacts }),
     schema: TranscriptReplySchema,
@@ -81,6 +82,8 @@ export async function understandTranscript(
   });
 
   const result = interpretTranscriptReply({ visitId: ctx.visitId, segments, reply: data, priorFacts: options.priorFacts });
+  // Shown under the step while the second look runs. Progress is for the eyes only and must never fail the step.
+  await ctx.emit?.({ type: "step_progress", step: "transcript", done: 1, total: 2, message: `${result.facts.length} statements found, checking each against its quote` })?.catch(() => undefined);
   // Code has checked that every quote is real. Whether the quote says what the fact claims is checked now, fact
   // by fact, by a second call that can only answer yes or no (04-support.ts).
   const verdicts = await checkSupport(ctx, result.facts, result.segments);

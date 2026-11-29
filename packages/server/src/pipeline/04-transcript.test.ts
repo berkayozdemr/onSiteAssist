@@ -2,6 +2,7 @@ import { FactSchema, TranscriptSegmentSchema, type Fact, type TranscriptSegment 
 import { UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
 import { describe, expect, it } from "vitest";
 import { buildTranscriptPrompt, type TranscriptReply } from "../prompts/04-transcript";
+import { loadConfig } from "../config";
 import { meetingSegments } from "../transcript/route";
 import { currentFacts, findQuote, interpretTranscriptReply, nextSegmentIndex, textSegment, understandTranscript } from "./04-transcript";
 import type { RunContext } from "./types";
@@ -203,6 +204,7 @@ describe("understandTranscript", () => {
     const calls: { tier: string; step: string; prompt: string; system: string }[] = [];
     const ctx = {
       visitId: VISIT,
+      config: loadConfig({}),
       partners: {
         gemini: {
           generateJson: async (request: { tier: string; step: string; prompt: string; system: string }) => {

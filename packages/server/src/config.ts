@@ -38,6 +38,8 @@ const EnvSchema = z.object({
   GEMINI_MODEL_STRONG: optional,
   GEMINI_MODEL_IMAGE: optional,
   GEMINI_PHOTO_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
+  GEMINI_TRANSCRIPT_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
+  GEMINI_FILL_TIER: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["fast", "strong"]).optional()),
   GEMINI_PRICE_FAST_INPUT: optionalNumber,
   GEMINI_PRICE_FAST_OUTPUT: optionalNumber,
   GEMINI_PRICE_STRONG_INPUT: optionalNumber,
@@ -161,6 +163,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
        * quality. "fast" costs a fraction and scored the same on the 48 challenge photos.
        */
       photoTier: e.GEMINI_PHOTO_TIER ?? ("strong" as const),
+      /** Which model reads the conversation (step 4) and which one fills the items from the facts (step 5). */
+      transcriptTier: e.GEMINI_TRANSCRIPT_TIER ?? ("strong" as const),
+      fillTier: e.GEMINI_FILL_TIER ?? ("strong" as const),
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },
