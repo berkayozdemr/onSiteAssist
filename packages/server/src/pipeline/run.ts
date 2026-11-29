@@ -36,6 +36,7 @@ import { buildOutput } from "./08-output";
 import { conflictKeyOf, currentFacts, unique } from "./evidence";
 import type { DraftAnswer, ProgressInput, RunContext, RunRequest, SlotMatching } from "./types";
 import { hiddenItemIds } from "./visibility";
+import { isDemoVisit } from "../visits/demo";
 
 export type RunHandle = { visitId: string; runId: string };
 type Deps = { config: Config; partners: Partners };
@@ -162,6 +163,8 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
 
     const visit = await store.getVisit(visitId);
     if (!visit) throw new VisitNotFoundError(visitId);
+    // The demo visit is tried out at a desk: its camera photos are taken off a screen (prompts/02-photo-vision.ts).
+    ctx.screenPhotosAllowed = isDemoVisit(visit);
     const flat = await step("flatten", () => flattenChecklist(JSON.parse(visit.checklistJson) as Checklist));
 
     let [photos, segments, facts, existingAnswers] = await Promise.all([store.listPhotos(visitId), store.listSegments(visitId), store.listFacts(visitId), store.latestAnswers(visitId)]);
@@ -220,7 +223,9 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
         if (slot && !acceptsPhotos(slot)) log.warn("A photo was sent for a slot that takes no photos, and was left unsorted", { event: "slot_type_refused", allowed: slot.allowedAttachmentType });
         if (slot && acceptsPhotos(slot)) {
           currentStep = "slot_matching";
-          matching = withPhotoInSlot(matching, slot, trigger.photoId);
+          // A retake takes the place of the photos that were turned down, so a slot does not keep the bad shot behind the good one.
+          const turnedDown = new Set(photos.filter((photo) => photo.quality?.usable === false).map((photo) => photo.photoId));
+          matching = withPhotoInSlot(matching, slot, trigger.photoId, turnedDown);
           const assignment = matching.assignments.find((candidate) => candidate.slotId === slot.slotId)!;
           await store.insert("slot_assignments", [{ visitId, runId, itemId: slot.itemId, partId: slot.partId, photoIds: assignment.photoIds, reason: assignment.reason }]);
           // The new photo replaces whatever was in the slot before, also when a person had sorted it by hand.
@@ -358,16 +363,21 @@ export function matchingFromAnswers(flat: FlatChecklist, answers: Answer[], phot
   };
 }
 
-/** Puts a photo first in a slot and keeps the slot within its maxAttachments. */
-export function withPhotoInSlot(matching: SlotMatching, slot: FlatChecklist["slots"][number], photoId: string): SlotMatching {
+/**
+ * Puts a photo first in a slot and keeps the slot within its maxAttachments. Photos of the slot that are in
+ * `replaced` (the ones the photo check turned down) leave it and are unsorted again: the new photo is their retake.
+ */
+export function withPhotoInSlot(matching: SlotMatching, slot: FlatChecklist["slots"][number], photoId: string, replaced: ReadonlySet<string> = new Set()): SlotMatching {
   if (!acceptsPhotos(slot)) return matching;
   const before = matching.assignments.find((assignment) => assignment.slotId === slot.slotId);
-  const photoIds = unique([photoId, ...(before?.photoIds ?? [])]).slice(0, Math.max(1, slot.maxAttachments));
+  const earlier = before?.photoIds ?? [];
+  const photoIds = unique([photoId, ...earlier.filter((id) => !replaced.has(id))]).slice(0, Math.max(1, slot.maxAttachments));
+  const left = earlier.filter((id) => !photoIds.includes(id));
   const assignment = { slotId: slot.slotId, itemId: slot.itemId, partId: slot.partId, photoIds, reason: "Taken for this slot with the guided camera." };
   return {
     assignments: [...matching.assignments.filter((candidate) => candidate.slotId !== slot.slotId), assignment],
     emptySlotIds: matching.emptySlotIds.filter((id) => id !== slot.slotId),
-    unsortedPhotoIds: matching.unsortedPhotoIds.filter((id) => id !== photoId),
+    unsortedPhotoIds: unique([...matching.unsortedPhotoIds.filter((id) => id !== photoId), ...left]),
   };
 }
 

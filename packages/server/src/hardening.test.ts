@@ -237,6 +237,17 @@ describe("uploads are checked before they cost anything", () => {
     expect(withPhotoInSlot(matching, { ...slot, allowedAttachmentType: "Image" }, "p_1").assignments).toHaveLength(1);
   });
 
+  it("lets a retake take the place of a photo that was turned down", () => {
+    const flat = flattenChecklist(exampleChecklist as never);
+    const slot = { ...flat.slots[0]!, allowedAttachmentType: "Image" as const, maxAttachments: 3 };
+    const matching = { assignments: [{ slotId: slot.slotId, itemId: slot.itemId, partId: slot.partId, photoIds: ["p_bad", "p_good"], reason: null }], emptySlotIds: [], unsortedPhotoIds: ["p_new"] };
+    const next = withPhotoInSlot(matching, slot, "p_new", new Set(["p_bad"]));
+    expect(next.assignments[0]?.photoIds).toEqual(["p_new", "p_good"]);
+    expect(next.unsortedPhotoIds).toEqual(["p_bad"]);
+    // Without a verdict on the earlier photos, they all stay.
+    expect(withPhotoInSlot(matching, slot, "p_new").assignments[0]?.photoIds).toEqual(["p_new", "p_bad", "p_good"]);
+  });
+
   it("checks a voice note before the audio is read, and gives a visit a ceiling", async () => {
     const t = fakeDeps();
     const { freetextItem } = await seedVisit(t.store);

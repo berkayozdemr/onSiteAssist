@@ -82,6 +82,14 @@ describe("step 2: photo vision", () => {
     expect(again[0]?.facts[0]).toMatchObject({ key: "screw_fuses_present", source: { type: "photo", photoId: "c" } });
   });
 
+  it("judges what a screen shows only for the demo visit", async () => {
+    const { ctx, calls } = context(() => reply(), { a: await picture(1), b: await picture(3) });
+    await analyzePhotos(ctx, [photo("a")]);
+    expect(calls[0]?.prompt).not.toMatch(/screen/);
+    await analyzePhotos({ ...ctx, screenPhotosAllowed: true }, [photo("b", { fileHash: "other" })]);
+    expect(calls[1]?.prompt).toMatch(/photo of a screen does not make it unusable/);
+  });
+
   it("asks the strong model when the fast one is unsure", async () => {
     const { ctx, calls } = context((request) => (request.tier === "fast" ? reply({ categoryConfidence: 0.3, category: "other" }) : reply({ category: "wallbox" })), { a: await picture(2) });
     const [result] = await analyzePhotos(ctx, [photo("a")]);

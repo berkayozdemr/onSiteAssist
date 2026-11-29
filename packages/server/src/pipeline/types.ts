@@ -30,6 +30,11 @@ export type RunContext = {
   partners: Partners;
   /** Stores a progress row. The live stream reads those rows, so any server copy can serve it. */
   emit(event: ProgressInput): Promise<void>;
+  /**
+   * True for the demo visit, which a jury tries out at a desk: its photos may be taken off a screen that shows
+   * the real photo, and step 2 judges what the screen shows. Everywhere else a photo of a screen proves nothing.
+   */
+  screenPhotosAllowed?: boolean;
 };
 
 // --- step 2
