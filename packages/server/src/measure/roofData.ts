@@ -9,6 +9,7 @@ import type { RoofData, RoofFace, RoofOrientation } from "@onsite/shared";
 import { z } from "zod";
 import type { Config } from "../config";
 import { HttpError } from "../errors";
+import { log } from "../log";
 
 const SOLAR_URL = "https://solar.googleapis.com/v1/buildingInsights:findClosest";
 const GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json";
@@ -108,6 +109,36 @@ export function toRoofData(raw: unknown, asked: Position): RoofData {
   };
 }
 
+/** North and east steps in metres around a point that has no building within Google's reach. */
+const NEARBY: readonly (readonly [number, number])[] = [[40, 0], [0, 40], [-40, 0], [0, -40]];
+
+function offset(position: Position, northM: number, eastM: number): Position {
+  const latitude = position.latitude + northM / 111_320;
+  const longitude = position.longitude + eastM / (111_320 * Math.cos((position.latitude * Math.PI) / 180));
+  return { latitude: Number(latitude.toFixed(7)), longitude: Number(longitude.toFixed(7)) };
+}
+
+const GoogleErrorSchema = z.object({ error: z.object({ status: z.string().optional(), message: z.string().optional(), details: z.array(z.object({ reason: z.string().optional() }).passthrough()).optional() }) });
+
+/** What Google said went wrong, for the log. Never holds the key. */
+function errorText(body: unknown): string {
+  const parsed = GoogleErrorSchema.safeParse(body);
+  if (!parsed.success) return "";
+  const { status, message, details } = parsed.data.error;
+  return [status, details?.find((detail) => detail.reason)?.reason, message].filter(Boolean).join(": ").slice(0, 300);
+}
+
+/** A line for the consultant when Google refuses the key or the project, or null when the reply is something else. */
+function refusal(reply: { status: number; body: unknown }): string | null {
+  const text = errorText(reply.body);
+  if (/API_KEY_INVALID|API key not valid/.test(text)) return "The roof data key is not valid. Check GOOGLE_MAPS_API_KEY and deploy again.";
+  if (/API_KEY_SERVICE_BLOCKED|SERVICE_DISABLED|has not been used|is disabled/.test(text)) return "The Solar API is not enabled for the roof data key. Enable it in the Google Cloud project and allow it in the key's API restrictions.";
+  if (/BILLING/i.test(text)) return "The Google Cloud project of the roof data key has no billing account, which the Solar API needs.";
+  if (reply.status === 401 || reply.status === 403) return "The roof data key was refused. Check that the Solar API is enabled for it.";
+  if (reply.status === 429) return "The roof data quota is used up for now. Try again later, or type the values in.";
+  return null;
+}
+
 export function createRoofDataClient(config: Config["maps"], fetchFn: typeof fetch = fetch): RoofDataClient {
   const key = config.apiKey;
   const cache = new Map<string, { at: number; roof: RoofData }>();
@@ -126,6 +157,11 @@ export function createRoofDataClient(config: Config["maps"], fetchFn: typeof fet
     return key;
   };
 
+  const remember = (cacheKey: string, roof: RoofData) => {
+    if (cache.size > 200) cache.clear();
+    cache.set(cacheKey, { at: Date.now(), roof });
+  };
+
   return {
     configured: Boolean(key),
 
@@ -135,18 +171,36 @@ export function createRoofDataClient(config: Config["maps"], fetchFn: typeof fet
       const cached = cache.get(cacheKey);
       if (cached && Date.now() - cached.at < 10 * 60_000) return cached.roof;
 
-      const url = (quality: string, expanded: boolean) =>
-        `${SOLAR_URL}?location.latitude=${position.latitude}&location.longitude=${position.longitude}&requiredQuality=${quality}${expanded ? "&experiments=EXPANDED_COVERAGE" : ""}&key=${encodeURIComponent(apiKey)}`;
-      // The widest coverage first. A server that does not know that quality level answers 400, then LOW is asked.
-      let reply = await getJson(url("BASE", true));
-      if (reply.status === 400) reply = await getJson(url("LOW", false));
-      if (reply.status === 404) throw new HttpError(404, "No roof data for a building at this spot. Stand closer to the house, or type the values in.");
-      if (reply.status === 401 || reply.status === 403) throw new HttpError(503, "The roof data key was refused. Check that the Solar API is enabled for it.");
+      const url = (at: Position, quality: string, expanded: boolean) =>
+        `${SOLAR_URL}?location.latitude=${at.latitude}&location.longitude=${at.longitude}&requiredQuality=${quality}${expanded ? "&experiments=EXPANDED_COVERAGE" : ""}&key=${encodeURIComponent(apiKey)}`;
+      /** One point: the widest coverage first, then the plain request, which is what a server without the experiment knows. */
+      const ask = async (at: Position) => {
+        const wide = await getJson(url(at, "BASE", true));
+        if (wide.status === 200 || refusal(wide) !== null) return wide;
+        const plain = await getJson(url(at, "LOW", false));
+        return plain.status === 200 || wide.status === 404 ? plain : wide;
+      };
+
+      let reply = await ask(position);
+      if (reply.status === 404) {
+        // Google only answers for a building whose centre is within about 50 m. An address point often sits at the
+        // street or the front door, so the four points 40 m around it are asked too, and the nearest building wins.
+        const around = await Promise.all(NEARBY.map(([north, east]) => ask(offset(position, north, east))));
+        const hits = around.flatMap((entry) => (entry.status === 200 ? [toRoofData(entry.body, position)] : [])).sort((x, y) => x.distanceM - y.distanceM);
+        if (hits[0]) {
+          remember(cacheKey, hits[0]);
+          return hits[0];
+        }
+        reply = around.find((entry) => entry.status !== 404) ?? reply;
+      }
+      if (reply.status !== 200) log.warn("Solar API gave no roof", { event: "roof_data_failed", status: reply.status, reason: errorText(reply.body), at: `${position.latitude.toFixed(4)},${position.longitude.toFixed(4)}` });
+      if (reply.status === 404) throw new HttpError(404, "No building with roof data within 50 m of this point. Use the full address with house number or stand at the house, or type the values in.");
+      const refused = refusal(reply);
+      if (refused) throw new HttpError(503, refused);
       if (reply.status !== 200) throw new HttpError(502, "The roof data service returned an error. Try again in a moment.");
 
       const roof = toRoofData(reply.body, position);
-      if (cache.size > 200) cache.clear();
-      cache.set(cacheKey, { at: Date.now(), roof });
+      remember(cacheKey, roof);
       return roof;
     },
 
@@ -154,13 +208,27 @@ export function createRoofDataClient(config: Config["maps"], fetchFn: typeof fet
       const apiKey = requireKey();
       const reply = await getJson(`${GEOCODE_URL}?address=${encodeURIComponent(address)}&region=de&key=${encodeURIComponent(apiKey)}`);
       const parsed = z
-        .object({ status: z.string(), results: z.array(z.object({ geometry: z.object({ location: z.object({ lat: z.number(), lng: z.number() }) }) })).optional() })
+        .object({
+          status: z.string(),
+          error_message: z.string().optional(),
+          results: z.array(z.object({ types: z.array(z.string()).optional(), geometry: z.object({ location: z.object({ lat: z.number(), lng: z.number() }), location_type: z.string().optional() }) })).optional(),
+        })
         .safeParse(reply.body);
-      if (!parsed.success || reply.status !== 200) throw new HttpError(502, "The address search returned an error. Use the phone's position instead.");
-      if (parsed.data.status === "REQUEST_DENIED") throw new HttpError(503, "Address search is not enabled for the roof data key. Use the phone's position instead.");
-      const location = parsed.data.results?.[0]?.geometry.location;
-      if (!location) throw new HttpError(404, "This address was not found.");
-      return { latitude: location.lat, longitude: location.lng };
+      if (!parsed.success || reply.status !== 200) {
+        log.warn("Geocoding API gave no position", { event: "roof_geocode_failed", status: reply.status, reason: errorText(reply.body) });
+        throw new HttpError(502, "The address search returned an error. Use the phone's position instead.");
+      }
+      if (parsed.data.status === "REQUEST_DENIED") {
+        log.warn("Geocoding API refused the key", { event: "roof_geocode_failed", status: reply.status, reason: parsed.data.error_message ?? "no reason given" });
+        throw new HttpError(503, "Address search is not enabled for the roof data key (Geocoding API). Use the phone's position instead.");
+      }
+      const result = parsed.data.results?.[0];
+      if (!result) throw new HttpError(404, "This address was not found.");
+      // A town or a street without a number is a point in the middle of it, not a house.
+      const types = result.types ?? [];
+      const exact = result.geometry.location_type === "ROOFTOP" || result.geometry.location_type === "RANGE_INTERPOLATED" || types.some((type) => type === "street_address" || type === "premise" || type === "subpremise");
+      if (result.geometry.location_type !== undefined && !exact) throw new HttpError(400, "Type the full address with street and house number, so the right roof is found.");
+      return { latitude: result.geometry.location.lat, longitude: result.geometry.location.lng };
     },
   };
 }
