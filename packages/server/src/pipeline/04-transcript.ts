@@ -1,5 +1,6 @@
 /**
- * Step 4: understand the transcript. One Gemini text call (strong model) over all numbered segments.
+ * Step 4: understand the transcript. One Gemini text call (strong model) over all numbered segments, or, for a
+ * long meeting, several calls side by side that each see everything and each extract one part (splitForReading).
  * It first decides who is the consultant and who is the homeowner, then extracts facts, each with segment
  * index, exact quote, who said it and how sure it is (measured, stated, guessed). When a statement changes
  * during the talk, the later fact sets `supersedes` to the earlier one.
@@ -70,20 +71,35 @@ export async function understandTranscript(
 ): Promise<TranscriptResult> {
   if (segments.length === 0) return { segments: [], facts: [], speakers: [], dropped: [] };
 
-  await ctx.emit?.({ type: "step_progress", step: "transcript", done: 0, total: 2, message: `Reading ${segments.length} ${segments.length === 1 ? "line" : "lines"} of conversation` })?.catch(() => undefined);
-  const { data } = await ctx.partners.gemini.generateJson({
-    tier: ctx.config.gemini.transcriptTier,
-    system: transcriptSystem,
-    prompt: buildTranscriptPrompt({ meetingName: options.meetingName, segments, priorFacts: options.priorFacts }),
-    schema: TranscriptReplySchema,
-    visitId: ctx.visitId,
-    step: "transcript",
-    thinkingLevel: options.thinkingLevel ?? TRANSCRIPT_THINKING_LEVEL,
-  });
+  // A meeting is read in parts side by side when it is long enough. A voice note or an SMS reply is one call.
+  const ranges = options.priorFacts?.length ? [segments] : splitForReading(segments, ctx.config.gemini.transcriptParts);
+  const total = ranges.length + 1;
+  let read = 0;
+  const progress = (message: string) => ctx.emit?.({ type: "step_progress", step: "transcript", done: read, total, message })?.catch(() => undefined);
+  await progress(`Reading ${segments.length} ${segments.length === 1 ? "line" : "lines"} of conversation${ranges.length > 1 ? `, in ${ranges.length} parts at once` : ""}`);
+
+  const replies = await Promise.all(
+    ranges.map(async (range) => {
+      const focus = ranges.length > 1 ? { from: range[0]!.segmentIndex, to: range[range.length - 1]!.segmentIndex } : undefined;
+      const { data } = await ctx.partners.gemini.generateJson({
+        tier: ctx.config.gemini.transcriptTier,
+        system: transcriptSystem,
+        prompt: buildTranscriptPrompt({ meetingName: options.meetingName, segments, priorFacts: options.priorFacts, ...(focus ? { focus } : {}) }),
+        schema: TranscriptReplySchema,
+        visitId: ctx.visitId,
+        step: "transcript",
+        thinkingLevel: options.thinkingLevel ?? TRANSCRIPT_THINKING_LEVEL,
+      });
+      read += 1;
+      if (read < ranges.length) await progress(`Part ${read} of ${ranges.length} read`);
+      return { reply: data, ...(focus ?? { from: -Infinity, to: Infinity }) };
+    }),
+  );
+  const data = replies.length === 1 ? replies[0]!.reply : mergeTranscriptReplies(replies);
 
   const result = interpretTranscriptReply({ visitId: ctx.visitId, segments, reply: data, priorFacts: options.priorFacts });
   // Shown under the step while the second look runs. Progress is for the eyes only and must never fail the step.
-  await ctx.emit?.({ type: "step_progress", step: "transcript", done: 1, total: 2, message: `${result.facts.length} statements found, checking each against its quote` })?.catch(() => undefined);
+  await progress(`${result.facts.length} statements found, checking each against its quote`);
   // Code has checked that every quote is real. Whether the quote says what the fact claims is checked now, fact
   // by fact, by a second call that can only answer yes or no (04-support.ts).
   const verdicts = await checkSupport(ctx, result.facts, result.segments);
@@ -98,6 +114,86 @@ export async function understandTranscript(
     })),
   ];
   return { ...result, facts: applySupport(result.facts, verdicts), dropped };
+}
+
+/** Below this much spoken text a part is not worth its own call. */
+const MIN_CHARS_PER_PART = 2500;
+
+/**
+ * Cuts a transcript into at most `maxParts` runs of segments with about the same amount of text. The wait for a
+ * reading is mostly the model writing out the facts, so three calls that each write a third finish in about a
+ * third of the time. Every call still sees the whole transcript (prompts/04-transcript.ts, `focus`).
+ */
+export function splitForReading(segments: TranscriptSegment[], maxParts: number): TranscriptSegment[][] {
+  const chars = segments.reduce((sum, segment) => sum + segment.text.length, 0);
+  const parts = Math.max(1, Math.min(Math.floor(maxParts), Math.floor(chars / MIN_CHARS_PER_PART), segments.length));
+  if (parts <= 1) return [segments];
+  const ranges: TranscriptSegment[][] = Array.from({ length: parts }, () => []);
+  let seen = 0;
+  for (const segment of segments) {
+    // The part is chosen by where the middle of the segment falls in the whole text.
+    const at = Math.min(parts - 1, Math.floor(((seen + segment.text.length / 2) / chars) * parts));
+    ranges[at]!.push(segment);
+    seen += segment.text.length;
+  }
+  return ranges.filter((range) => range.length > 0);
+}
+
+/**
+ * Joins the replies of the parts into one reply, as if one call had read everything. Pure code.
+ *   - Refs are made unique per part.
+ *   - A fact from a part's own segments is kept.
+ *   - A fact from outside a part's segments is only there as the earlier statement that something replaces. When
+ *     the part that owns that segment found the same statement, the link points at that one. Otherwise the fact
+ *     is kept, so the change is not lost. An outside fact that nothing points at is dropped.
+ */
+export function mergeTranscriptReplies(parts: { reply: TranscriptReply; from: number; to: number }[]): TranscriptReply {
+  type RawFact = TranscriptReply["facts"][number];
+  const refOf = (part: number, ref: string) => `p${part + 1}.${ref}`;
+  const inside = (part: { from: number; to: number }, fact: RawFact) => fact.segmentIndex >= part.from && fact.segmentIndex <= part.to;
+  const exact = (fact: RawFact) => `${fact.key.trim()}|${fact.segmentIndex}|${fact.value.trim().toLowerCase()}`;
+  const loose = (fact: RawFact) => `${fact.key.trim()}|${fact.segmentIndex}`;
+
+  const speakers: TranscriptReply["speakers"] = [];
+  const seenSpeakers = new Set<string>();
+  for (const { reply } of parts) {
+    for (const entry of reply.speakers) {
+      if (seenSpeakers.has(labelKey(entry.speaker))) continue;
+      seenSpeakers.add(labelKey(entry.speaker));
+      speakers.push(entry);
+    }
+  }
+
+  const facts: RawFact[] = [];
+  const owned = new Map<string, string>();
+  parts.forEach((part, index) => {
+    for (const fact of part.reply.facts) {
+      if (!inside(part, fact)) continue;
+      const ref = refOf(index, fact.ref);
+      facts.push({ ...fact, ref, supersedes: fact.supersedes ? refOf(index, fact.supersedes) : null });
+      for (const key of [exact(fact), loose(fact)]) if (!owned.has(key)) owned.set(key, ref);
+    }
+  });
+
+  const alias = new Map<string, string>();
+  parts.forEach((part, index) => {
+    const pointedAt = new Set(part.reply.facts.flatMap((fact) => fact.supersedes ?? []));
+    for (const fact of part.reply.facts) {
+      if (inside(part, fact) || !pointedAt.has(fact.ref)) continue;
+      const ref = refOf(index, fact.ref);
+      const twin = owned.get(exact(fact)) ?? owned.get(loose(fact));
+      if (twin) alias.set(ref, twin);
+      else facts.push({ ...fact, ref, supersedes: fact.supersedes ? refOf(index, fact.supersedes) : null });
+    }
+  });
+
+  return {
+    speakers,
+    facts: facts.map((fact) => {
+      const target = fact.supersedes ? (alias.get(fact.supersedes) ?? fact.supersedes) : null;
+      return { ...fact, supersedes: target === fact.ref ? null : target };
+    }),
+  };
 }
 
 /** Turns the model's reply into checked facts. Pure code, so it is tested without a model. */

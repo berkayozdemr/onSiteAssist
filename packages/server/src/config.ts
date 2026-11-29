@@ -44,6 +44,7 @@ const EnvSchema = z.object({
   GEMINI_PRICE_FAST_OUTPUT: optionalNumber,
   GEMINI_PRICE_STRONG_INPUT: optionalNumber,
   GEMINI_PRICE_STRONG_OUTPUT: optionalNumber,
+  GEMINI_TRANSCRIPT_PARTS: optionalNumber,
   GEMINI_CONCURRENCY_PER_VISIT: numberOr(8),
   GEMINI_CONCURRENCY_TOTAL: numberOr(24),
 
@@ -166,6 +167,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       /** Which model reads the conversation (step 4) and which one fills the items from the facts (step 5). */
       transcriptTier: e.GEMINI_TRANSCRIPT_TIER ?? ("strong" as const),
       fillTier: e.GEMINI_FILL_TIER ?? ("strong" as const),
+      /**
+       * The most parts a meeting transcript is read in, side by side (pipeline/04-transcript.ts). 1 reads it in
+       * one call, as before.
+       */
+      transcriptParts: Number.isFinite(e.GEMINI_TRANSCRIPT_PARTS) ? Math.min(6, Math.max(1, Math.round(e.GEMINI_TRANSCRIPT_PARTS!))) : 1,
       concurrencyPerVisit: e.GEMINI_CONCURRENCY_PER_VISIT,
       concurrencyTotal: e.GEMINI_CONCURRENCY_TOTAL,
     },

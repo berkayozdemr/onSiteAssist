@@ -24,7 +24,7 @@ import { randomBytes } from "node:crypto";
 import { EVAL_DIR, loadVisits, photoFiles } from "./src/load.ts";
 import { scoreVisit, summarize } from "./src/score.ts";
 import { getOutput, type SourceOptions } from "./src/sources.ts";
-import { consoleReport, markdownReport } from "./src/report.ts";
+import { consoleReport, markdownReport, plain } from "./src/report.ts";
 import { clickHouseConfigFromEnv, toRows, writeToClickHouse } from "./src/clickhouse.ts";
 import { judgeFreetextMisses } from "./src/judge.ts";
 import type { TestVisit, VisitResult } from "./src/types.ts";
