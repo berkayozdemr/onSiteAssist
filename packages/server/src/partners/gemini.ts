@@ -55,7 +55,7 @@ export type GenerateJsonRequest<T> = {
   maxOutputTokens?: number;
 };
 
-export type GeminiThinkingLevel = "low" | "medium" | "high";
+export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high";
 
 export interface GeminiClient {
   generateJson<T>(request: GenerateJsonRequest<T>): Promise<{ data: T; usage: GeminiUsage }>;

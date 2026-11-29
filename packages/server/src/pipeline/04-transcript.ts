@@ -58,12 +58,6 @@ export type UnderstandTranscriptOptions = {
   thinkingLevel?: GeminiThinkingLevel;
 };
 
-/**
- * Reading a transcript is extraction, not a puzzle. At the default thinking level the strong model did not
- * answer within the client's 90 second limit on a 292 segment transcript, so the step asks for little thinking.
- */
-const TRANSCRIPT_THINKING_LEVEL: GeminiThinkingLevel = "low";
-
 export async function understandTranscript(
   ctx: RunContext,
   segments: TranscriptSegment[],
@@ -88,7 +82,7 @@ export async function understandTranscript(
         schema: TranscriptReplySchema,
         visitId: ctx.visitId,
         step: "transcript",
-        thinkingLevel: options.thinkingLevel ?? TRANSCRIPT_THINKING_LEVEL,
+        thinkingLevel: options.thinkingLevel ?? ctx.config.gemini.transcriptThinking,
       });
       read += 1;
       if (read < ranges.length) await progress(`Part ${read} of ${ranges.length} read`);
@@ -117,7 +111,7 @@ export async function understandTranscript(
 }
 
 /** Below this much spoken text a part is not worth its own call. */
-const MIN_CHARS_PER_PART = 2500;
+const MIN_CHARS_PER_PART = 1500;
 
 /**
  * Cuts a transcript into at most `maxParts` runs of segments with about the same amount of text. The wait for a
