@@ -148,12 +148,6 @@ export const FACT_KEY_LIST = Object.keys(FACT_KEYS) as [FactKey, ...FactKey[]];
  */
 export const CROSS_CHECK_KEYS = ["heating_fuel", "roof_material", "main_fuse_rating_a", "hot_water_supply"] as const satisfies readonly FactKey[];
 
-export const BOOLEAN_VALUES = ["yes", "no"] as const;
-
-export function factKeySpec(key: FactKey): FactKeySpec {
-  return FACT_KEYS[key];
-}
-
 /** True when `value` is written the way the key's kind requires. Use it to drop bad model output. */
 export function isValidFactValue(key: FactKey, value: string): boolean {
   const spec: FactKeySpec = FACT_KEYS[key];

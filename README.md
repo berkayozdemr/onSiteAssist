@@ -323,7 +323,7 @@ For monitoring run `./scripts/setup-monitoring.sh you@example.com`. It creates l
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests: 469 tests in 36 files | `pnpm test` | nothing |
+| Unit tests: 490 tests in 38 files | `pnpm test` | nothing |
 | Type check | `pnpm typecheck` | nothing |
 | Tests of the eval scorer: 42 tests | `cd eval && node --test test/*.test.ts` | nothing |
 | Check the test visits are well formed | `node eval/validate.ts` | nothing |
@@ -379,7 +379,7 @@ packages/
     src/offline/           the queue that keeps work on the phone without signal
 eval/                      20 test visits, 80 hard photos, the scorer and the reports
 ops/monitoring/            dashboard and alert definitions
-scripts/                   deploy.sh, setup-monitoring.sh
+scripts/                   deploy.sh, setup-monitoring.sh, check-roof-data.sh
 docs/                      everything for the jury
 ```
 

@@ -27,7 +27,7 @@ All paths without a package are under `packages/server/src/`.
 Some files are touched by everyone. Handle them with care:
 
 - **`packages/shared`** is the contract. Adding an optional field or a new fact key is fine: do it in your pull request and say so in its description. Renaming or removing a field, a status, a fact key or a rule id breaks other modules, so ask in the project chat first.
-- **`packages/server/src/index.ts`** holds every route as a one-line stub. Replace only your own lines, and put the handler code in your module's folder so the diff in `index.ts` stays one line per route.
+- **`packages/server/src/index.ts`** registers every route in one line. Change only your own lines, and put the handler code in your module's folder so the diff in `index.ts` stays one line per route.
 - **`packages/server/src/config.ts` and `.env.example`**: add new settings to both, in the same pull request.
 - **`packages/server/db/schema.sql`**: only add tables or columns. Never change the meaning of an existing column.
 

@@ -1,13 +1,13 @@
 /**
  * HTTP server: API routes, Vonage webhooks, and the built web app from the same container.
- * Every route from architecture section 9 is registered here as a stub that answers 501 and names the
- * module that will fill it in. Replace `todo(...)` with the real handler in your module's branch.
+ * Every route from architecture section 9 is registered here in one line. The handler code lives in the
+ * folder of the module that owns the route.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono, type Handler } from "hono";
+import { Hono } from "hono";
 import { addressSearchRoute } from "./address/search";
 import { createAuth } from "./auth";
 import { createVerifyClient } from "./partners/vonageVerify";
@@ -125,9 +125,6 @@ app.get("/api/auth/session", auth.session);
 app.post("/api/auth/logout", auth.logout);
 app.get("/api/app-settings", settingsRoutes.client);
 app.onError(errorHandler);
-
-const todo = (owner: string): Handler => (c) =>
-  c.json({ error: "not_implemented", message: `${c.req.method} ${c.req.routePath} is not built yet.`, owner }, 501);
 
 // --- health. The deploy check calls /api/health. Not /healthz: Cloud Run reserves that path and answers 404 itself.
 app.get("/health", (c) => c.text("ok"));

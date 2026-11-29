@@ -20,7 +20,6 @@ import { FACT_KEYS, type FactKey } from "./factKeys";
 import {
   ConfidenceSchema,
   FactIdSchema,
-  FactKeySchema,
   MeasurementFactSourceSchema,
   MeasurementMethodSchema,
   PhotoIdSchema,

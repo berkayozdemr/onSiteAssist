@@ -176,7 +176,7 @@ test("evidence two segments away, from the wrong photo, or empty does not count"
   const visit = loadVisit("visit-08");
   const id = Object.entries(visit.expected.items).find(([, e]) => e.case === "timeline_retracted")![0];
   const segment = visit.expected.items[id]!.evidence!.segments![0]!;
-  const withEvidence = (evidence: ActualOutput["items"] extends infer T ? any : never) => {
+  const withEvidence = (evidence: NonNullable<ActualOutput["items"]>[string]["evidence"]) => {
     const output = perfect(visit);
     output.items![id]!.evidence = evidence;
     return wrong(score(visit, output)).filter((c) => c.itemId === id).map((c) => c.errorType);

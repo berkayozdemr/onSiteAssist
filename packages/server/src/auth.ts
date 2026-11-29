@@ -31,7 +31,6 @@
  * A phone number is never logged: the per-number limit counts under a hash of it.
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import type { Role } from "@onsite/shared";
 import type { Handler, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";

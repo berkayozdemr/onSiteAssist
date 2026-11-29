@@ -22,7 +22,6 @@ import type {
   Check,
   ChecklistItem,
   ExpectedEvidence,
-  ExpectedItem,
   Metric,
   Status,
   StatusSpec,

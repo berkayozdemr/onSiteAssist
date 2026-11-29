@@ -29,7 +29,7 @@ import { houseStyle, senderName, styleOf } from "../prompts/house-style";
 import { findItem, type ItemTarget } from "./checklistLookup";
 import type { VisitRow } from "../partners/clickhouse";
 import { homeownerKey, oneAtATime } from "./serial";
-import { fallbackMessage, kindOf, newDraft, OPEN_STATUSES, sendOutreach, usableMessage } from "./index";
+import { kindOf, newDraft, OPEN_STATUSES, sendOutreach, usableMessage } from "./index";
 import type { Deps } from "./textFacts";
 
 /**
