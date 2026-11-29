@@ -202,6 +202,31 @@ describe("roof data", () => {
     expect((await address.post(`/api/visits/${VISIT_ID}/roof-data`, { visitAddress: true })).status).toBe(400);
   });
 
+  it("finds the house when the address point is further than Google's reach from the building", async () => {
+    // Nothing at the point itself (the street in front of the house), a building 40 m to the north.
+    const t = await setup({}, (url) => (url.includes("location.latitude=52.52&") ? jsonResponse({ error: { status: "NOT_FOUND", message: "Requested entity was not found." } }, 404) : url.includes("location.latitude=52.5203") ? jsonResponse(SOLAR_REPLY) : jsonResponse({ error: { status: "NOT_FOUND" } }, 404)));
+    const reply = await t.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 });
+    expect(reply.status).toBe(200);
+    expect(RoofLookupResultSchema.parse(await reply.json()).roof.maxModules).toBe(24);
+  });
+
+  it("tells a refused key and a vague address apart from a missing building", async () => {
+    const badKey = await setup({}, () => jsonResponse({ error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid. Please pass a valid API key.", details: [{ reason: "API_KEY_INVALID" }] } }, 400));
+    const refused = await badKey.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 });
+    expect(refused.status).toBe(503);
+    expect(((await refused.json()) as { message: string }).message).toContain("not valid");
+    expect(badKey.solarCalls).toHaveLength(1);
+
+    const blocked = await setup({}, () => jsonResponse({ error: { code: 403, status: "PERMISSION_DENIED", message: "Requests to this API solar.googleapis.com method are blocked.", details: [{ reason: "API_KEY_SERVICE_BLOCKED" }] } }, 403));
+    expect(((await (await blocked.post(`/api/visits/${VISIT_ID}/roof-data`, { latitude: 52.52, longitude: 13.405 })).json()) as { message: string }).message).toContain("not enabled");
+
+    const town = await setup({}, (url) => (url.includes("geocode") ? jsonResponse({ status: "OK", results: [{ types: ["locality", "political"], geometry: { location: { lat: 52.52, lng: 13.405 }, location_type: "APPROXIMATE" } }] }) : jsonResponse(SOLAR_REPLY)));
+    const vague = await town.post(`/api/visits/${VISIT_ID}/roof-data`, { address: "Berlin" });
+    expect(vague.status).toBe(400);
+    expect(((await vague.json()) as { message: string }).message).toContain("house number");
+    expect(town.solarCalls.filter((call) => call.url.includes("solar"))).toHaveLength(0);
+  });
+
   it("uses the position stored with the visit's address, with no geocoding", async () => {
     const t = await setup();
     await t.store.insert("visits", [{ ...(await t.store.getVisit(VISIT_ID))!, address: { street: "Musterstr.", houseNumber: "1", postalCode: "10115", city: "Berlin", countryCode: "DE", latitude: 52.52, longitude: 13.405 } }]);

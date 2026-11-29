@@ -298,6 +298,8 @@ gcloud services api-keys create --project "$GCP_PROJECT_ID" --display-name "site
   --api-target=service=solar.googleapis.com --api-target=service=geocoding-backend.googleapis.com
 ```
 
+When the roof lookup finds nothing, `./scripts/check-roof-data.sh` asks Google with the key in `.env` and prints the answer, so it is clear whether the key, the Solar API or the spot is the problem. Google only knows a building whose centre is within about 50 m of the point asked for, so the server also asks 40 m around an address point before it gives up. The server log has one line per failed lookup (`roof_data_failed`) with Google's reason.
+
 The address search for new visits uses a public [Photon](https://photon.komoot.io) server (OpenStreetMap data) and needs no key.
 
 What each partner is used for, with links to the code, is in [docs/stack.md](docs/stack.md).
