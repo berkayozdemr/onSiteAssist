@@ -2,6 +2,7 @@
  * What the visit routes answer with. Used by the server (packages/server/src/visits) and the checklist app.
  *
  *   POST  /api/visits                      CreateVisitBody in, VisitSummary out
+ *   POST  /api/demo-visit                  demo mode only: VisitSummary out, 201 new or 200 a recent one again
  *   GET   /api/address/search?q=           AddressSearchReply out (address.ts)
  *   GET   /api/visits                      VisitSummary[]
  *   GET   /api/visits/:id                  VisitDetail
@@ -68,6 +69,8 @@ export const VisitSummarySchema = z.object({
   address: VisitAddressSchema.nullable().optional(),
   createdAt: TimestampSchema,
   isSample: z.boolean(),
+  /** True for a visit made with "Try a demo visit" (demo mode only): bundled test photos and transcript, a real run. */
+  isDemo: z.boolean().optional(),
   photoCount: z.number().int(),
   segmentCount: z.number().int(),
   /** Null until a run has written answers. */

@@ -1,7 +1,8 @@
 import { formatAddress, type VisitAddress, type VisitSummary } from "@onsite/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { createVisit, startPrevisit } from "../api";
+import { createDemoVisit, createVisit, startPrevisit } from "../api";
+import { useViewer } from "../components/AccessGate";
 import type { PrevisitHandover } from "../components/PrevisitStatus";
 import { useOnline } from "../offline/useOutbox";
 import { loadVisits, prefetchVisits } from "../offline/visitCache";
@@ -47,6 +48,7 @@ function VisitCard({ visit }: { visit: VisitSummary }) {
           </span>
         )}
         {visit.isSample && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Sample</span>}
+        {visit.isDemo && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-600">Demo</span>}
         <Icon name="chevronRight" className="mt-1 size-5 text-zinc-300" />
       </div>
 
@@ -95,7 +97,8 @@ export function VisitList() {
   const [visits, setVisits] = useState<VisitSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState<"new" | "sample" | null>(null);
+  const [busy, setBusy] = useState<"new" | "sample" | "demo" | null>(null);
+  const { demo } = useViewer();
   const [name, setName] = useState("");
   const [address, setAddress] = useState<VisitAddress | null>(null);
   const [addressText, setAddressText] = useState("");
@@ -141,6 +144,18 @@ export function VisitList() {
     }
   };
 
+  /** Demo mode: the server makes the visit from its bundled test data and starts the run. */
+  const tryDemo = async () => {
+    setBusy("demo");
+    try {
+      const visit = await createDemoVisit();
+      navigate(`/visits/${visit.visitId}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The demo visit could not be started.");
+      setBusy(null);
+    }
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // An address that was typed and not picked has no position. It is kept as the name, so it is not lost.
@@ -163,6 +178,18 @@ export function VisitList() {
           </button>
         )}
       </div>
+
+      {demo && !creating && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-500/30 bg-brand-50 p-4">
+          <div className="min-w-0">
+            <h2 className="font-semibold text-ink">New here? Try a demo visit</h2>
+            <p className="text-sm text-zinc-600">One tap loads 9 photos and a transcript and fills the checklist. Takes about two minutes.</p>
+          </div>
+          <button type="button" disabled={busy !== null || !online} onClick={() => void tryDemo()} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper shadow-sm hover:bg-ink-soft disabled:opacity-60">
+            {busy === "demo" ? <Spinner /> : <Icon name="play" className="size-4" />} Try a demo visit
+          </button>
+        </div>
+      )}
 
       {creating && (
         <form onSubmit={submit} className="rounded-2xl border border-zinc-300 bg-white p-4 shadow-sm">

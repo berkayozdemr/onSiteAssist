@@ -34,7 +34,9 @@ import { RunInProgressError, loadOutput, startRun, startRunWhenFree, type RunHan
 import { measurementsOf } from "../measure/save";
 import { prepareDraftsSoon } from "../outreach/prepare";
 import { latestRun } from "./repo";
+import { LockBusyError, withLock } from "../partners/locks";
 import { mayAccessVisit } from "./access";
+import { DEMO_VISIT_LOCK, isDemoVisit, recentDemoVisit, seedDemoVisit } from "./demo";
 import { seedSampleVisit, startSampleRun } from "./sample";
 import { EditError, applyHumanEdit, buildOutputItem, buildVisitOutput, countStatuses, findItem } from "./view";
 
@@ -91,6 +93,7 @@ export async function loadVisit(deps: Deps, visit: VisitRow): Promise<VisitDetai
     address: visit.address ?? null,
     createdAt: new Date(visit.createdAt).toISOString(),
     isSample: visitId === SAMPLE_VISIT_ID,
+    isDemo: isDemoVisit(visit),
     photoCount: photos.length,
     segmentCount: segments.length,
     counts: output ? countStatuses(output) : null,
@@ -147,6 +150,32 @@ export function createVisitRoutes(deps: RouteDeps) {
     };
     await store.insert("visits", [visit]);
     return c.json(summaryOf(await loadVisit(deps, visit)), 201);
+  };
+
+  /**
+   * Demo mode only: one tap gives a visit with the bundled photos and transcript and a run already going
+   * (visits/demo.ts). Answers 201 for a new visit and 200 for a recent one that is handed out again, so tapping
+   * twice, or many visitors in the same minutes, pay for one run.
+   */
+  const demo: Handler = async (c) => {
+    if (!deps.config.demoMode) return notFound(c, "Demo visit");
+    try {
+      const result = await withLock(deps.partners.locks, DEMO_VISIT_LOCK, { ttlMs: 60_000, waitMs: 20_000 }, async () => {
+        const recent = await recentDemoVisit(store, deps.config.demoVisitReuseMinutes * 60_000);
+        if (recent) return { visit: recent, created: false };
+        // Asked before anything is stored: with the day's budget used up there would be a visit nobody can fill.
+        await deps.partners.budget?.check(null);
+        const visit = await seedDemoVisit(deps.partners);
+        // Without a Gemini key (development) the visit is made and left ready to fill.
+        if (deps.config.gemini.apiKey) await startRunWhenFree(deps, { scope: "full", visitId: visit.visitId });
+        return { visit, created: true };
+      });
+      return c.json(summaryOf(await loadVisit(deps, result.visit)), result.created ? 201 : 200);
+    } catch (error) {
+      if (error instanceof BudgetReachedError) return c.json({ error: "budget_reached", message: "Today's AI budget for the demo is used up. Open a visit from the list to look around." }, 409);
+      if (error instanceof LockBusyError) return c.json({ error: "conflict", message: "The demo visit is being prepared. Try again in a moment." }, 409);
+      throw error;
+    }
   };
 
   const list: Handler = async (c) => {
@@ -311,5 +340,5 @@ export function createVisitRoutes(deps: RouteDeps) {
     return c.json({ ...update, runId: rerunAfterEdit(visitId, itemId) } satisfies ItemUpdate);
   };
 
-  return { create, list, get, run, events, editItem, removeSlotPhoto };
+  return { create, demo, list, get, run, events, editItem, removeSlotPhoto };
 }

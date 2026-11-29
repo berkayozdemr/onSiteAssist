@@ -104,6 +104,8 @@ const visitPath = (visitId: string) => `/api/visits/${encodeURIComponent(visitId
 
 export const listVisits = () => api("/api/visits", VisitSummarySchema.array());
 export const createVisit = (body: CreateVisitBody) => api("/api/visits", VisitSummarySchema, json("POST", body));
+/** Demo mode only: a visit with the bundled test photos and transcript, with its run already started. */
+export const createDemoVisit = () => api("/api/demo-visit", VisitSummarySchema, { method: "POST" });
 export const getVisit = (visitId: string) => api(visitPath(visitId), VisitDetailSchema);
 export const startRun = (visitId: string) => api(`${visitPath(visitId)}/run`, StartRunResultSchema, { method: "POST" });
 export const editItem = (visitId: string, itemId: string, edit: HumanEdit) =>

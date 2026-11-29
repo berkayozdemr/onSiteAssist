@@ -21,6 +21,8 @@ In production the server refuses every request when no way to sign in is set up,
 
 `DEMO_MODE=true` switches sign-in off on purpose, for a demo with test data. Every visitor is an admin, `GET /api/auth/session` carries `demo: true`, and every write under `/api/admin/*` answers 403 `demo_mode`. Messages to homeowners are limited to `DEMO_MESSAGES_PER_DAY` (30) over all visitors, then the answer is 429. The switch is off unless it is set.
 
+In demo mode `POST /api/demo-visit` (no body) makes a visit from the bundled test data, nine photos and a transcript, starts a full run and answers with the visit summary: 201 for a new visit, 200 when a demo visit from the last `DEMO_VISIT_REUSE_MINUTES` (10) is handed out again, 409 `budget_reached` when today's cost limit is used up. Outside demo mode it answers 404.
+
 | Route | Body | Does |
 | --- | --- | --- |
 | `GET /api/auth/session` | | Says whether a sign-in is needed, which ways are on, and who is signed in with which role. While nobody is signed in it also carries `loginHint`, the line the operator set with `LOGIN_HINT` |

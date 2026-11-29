@@ -137,6 +137,8 @@ app.get("/api/health", async (c) =>
 
 // --- visits
 app.post("/api/visits", visits.create);
+// Demo mode only (404 otherwise). Not under /api/visits/, where "demo" would be read as a visit id.
+app.post("/api/demo-visit", visits.demo);
 app.get("/api/visits", visits.list);
 app.get("/api/address/search", addressSearchRoute({ config }));
 app.get("/api/visits/:id", visits.get);

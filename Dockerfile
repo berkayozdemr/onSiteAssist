@@ -20,7 +20,7 @@ COPY --from=build /out/node_modules node_modules
 COPY --from=build /out/package.json package.json
 COPY --from=build /out/dist dist
 COPY --from=build /out/web web
-# The sample visit's photos, read from disk when the sample visit is created.
+# The photos of the sample visit and the demo visit, read from disk when one of them is created.
 COPY --from=build /app/packages/server/assets assets
 USER node
 EXPOSE 8080
