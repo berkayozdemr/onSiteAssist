@@ -256,7 +256,7 @@ async function runWithContext(deps: Deps, request: RunRequest, runId: string): P
 
     const current = currentFacts(facts);
     const drafts: DraftAnswer[] =
-      segmentKeys === undefined || segmentKeys.length > 0 ? await step("fill_items", () => fillItems(ctx, { flat, facts: current, matching, existingAnswers, ...(segmentKeys ? { segmentKeys } : {}) })) : [];
+      segmentKeys === undefined || segmentKeys.length > 0 ? await step("fill_items", async () => fillItems(ctx, { flat, facts: current, matching, existingAnswers, homeownerAskedItemIds: await homeownerAskedItemIds(store, visitId), ...(segmentKeys ? { segmentKeys } : {}) })) : [];
 
     const { answers } = await step("cross_check", () => crossCheck(ctx, { flat, drafts, facts: current, photos, matching, existingAnswers }));
     // Only changed answers are new rows. A human edit that arrived while the run was busy already holds the
@@ -407,4 +407,9 @@ export function segmentsTouchedBy(flat: FlatChecklist, answers: Answer[], newFac
   }
   const result = touched.size > 0 ? touched : open;
   return flat.segments.map((segment) => segment.segmentKey).filter((key) => result.has(key));
+}
+
+/** The items a message to the homeowner really asked about. A draft that never went out asks nothing. */
+async function homeownerAskedItemIds(store: Pick<Partners["store"], "listOutreach">, visitId: string): Promise<Set<string>> {
+  return new Set((await store.listOutreach(visitId)).filter((request) => request.status !== "draft").map((request) => request.itemId));
 }

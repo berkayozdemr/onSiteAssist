@@ -30,9 +30,15 @@ export async function fillItems(
     existingAnswers: Answer[];
     /** Limit a partial run to these segments. Absent means all. */
     segmentKeys?: string[];
+    /**
+     * The items the homeowner was asked about in a message that went out. What the homeowner wrote back may
+     * count as evidence for these items only (see `checkedValue`). Absent means none.
+     */
+    homeownerAskedItemIds?: ReadonlySet<string>;
   },
 ): Promise<DraftAnswer[]> {
   const { flat } = input;
+  const asked = input.homeownerAskedItemIds ?? new Set<string>();
   const facts = currentFacts(input.facts);
   const factsById = new Map(facts.map((fact) => [fact.factId, fact]));
   const itemsById = new Map(flat.items.map((item) => [item.itemId, item]));
@@ -90,7 +96,7 @@ export async function fillItems(
           // visit: far fewer output tokens and a much shorter wait, with the same answers.
           thinkingLevel: "low",
         });
-        for (const draft of draftsFromReply(reply.data, ask, factsById)) {
+        for (const draft of draftsFromReply(reply.data, ask, factsById, asked)) {
           drafts.push(draft);
           if (draft.type === "Radio" && draft.value) filledParts.add(`${draft.itemId}:${draft.value.partId}`);
           if (draft.type === "Checkbox" && draft.value) for (const partId of draft.value.partIds) filledParts.add(`${draft.itemId}:${partId}`);
@@ -141,19 +147,37 @@ const isRemoteMessage = (fact: Fact) => fact.source.type === "transcript" && fac
 
 type Choice = { option: number | null; options: number[] | null; text: string | null; factIds: string[] };
 
-/** Turns one proposed value into a checked value, or null when it does not hold up. */
-function checkedValue(item: FlatItem, choice: Choice, factsById: Map<string, Fact>): { value: NonNullable<DraftAnswer["value"]>; factIds: string[]; maxFactConfidence: number } | null {
-  const cited = unique(choice.factIds).flatMap((id) => factsById.get(id) ?? []);
-  // No evidence, no answer. A web fact can confirm but never fill an item on its own.
+/**
+ * Turns one proposed value into a checked value, or null when it does not hold up.
+ *
+ * Which fact may stand behind which item is decided here, in code, and not by what the model cites:
+ *
+ *   - A web fact can confirm but never fill an item on its own.
+ *   - A message the homeowner sent from outside the visit (SMS, WhatsApp, the upload page) is not checked by
+ *     anybody on site. Such a fact may be evidence only for an item the homeowner was asked about, or when a
+ *     fact from the visit itself says the very same thing (same key, same value). For every other item it is
+ *     taken out of the evidence, whatever the model made of the words. An answer that rested on it alone is
+ *     then no answer.
+ *   - Where a homeowner's message is allowed, it still only suggests. As long as one of the facts behind the
+ *     answer is such a message that nothing from the visit confirms, the answer stays unsure, and an unsure
+ *     answer is never "filled" (pipeline/status.ts). Citing a fact from the visit next to it does not change that.
+ */
+function checkedValue(
+  item: FlatItem,
+  choice: Choice,
+  factsById: Map<string, Fact>,
+  asked: ReadonlySet<string>,
+): { value: NonNullable<DraftAnswer["value"]>; factIds: string[]; maxFactConfidence: number } | null {
+  const all = unique(choice.factIds).flatMap((id) => factsById.get(id) ?? []);
+  const onSite = all.filter((fact) => fact.source.type !== "web" && !isRemoteMessage(fact));
+  const confirmed = (remote: Fact) => onSite.some((fact) => fact.key === remote.key && fact.value === remote.value);
+  const cited = all.filter((fact) => !isRemoteMessage(fact) || asked.has(item.itemId) || confirmed(fact));
+  // No evidence, no answer.
   const grounded = cited.filter((fact) => fact.source.type !== "web");
   if (grounded.length === 0) return null;
-  // A message the homeowner sent from outside the visit (SMS, WhatsApp, the upload page) is not checked by
-  // anybody on site. The item the consultant asked about is answered where the message comes in. For every other
-  // item such a message can only suggest: an answer that rests on nothing else stays unsure until a person
-  // confirms it, whatever the model made of the words.
-  const onlyRemote = grounded.every(isRemoteMessage);
-  const best = Math.max(...grounded.map((fact) => fact.confidence));
-  const result = { factIds: cited.map((fact) => fact.factId), maxFactConfidence: onlyRemote ? Math.min(best, UNVERIFIED_MAX_CONFIDENCE) : best };
+  const unconfirmed = grounded.some((fact) => isRemoteMessage(fact) && !confirmed(fact));
+  const best = Math.max(...(unconfirmed ? grounded : onSite).map((fact) => fact.confidence));
+  const result = { factIds: cited.map((fact) => fact.factId), maxFactConfidence: unconfirmed ? Math.min(best, UNVERIFIED_MAX_CONFIDENCE) : best };
 
   if (item.type === "Radio") {
     const option = choice.option === null ? undefined : item.options[choice.option - 1];
@@ -168,14 +192,14 @@ function checkedValue(item: FlatItem, choice: Choice, factsById: Map<string, Fac
 }
 
 /** Maps the reply back to real ids and drops every option number, fact id and item the model made up. */
-export function draftsFromReply(reply: FillReply, ask: PromptItem[], factsById: Map<string, Fact>): DraftAnswer[] {
+export function draftsFromReply(reply: FillReply, ask: PromptItem[], factsById: Map<string, Fact>, asked: ReadonlySet<string> = new Set()): DraftAnswer[] {
   return ask.map(({ alias, item }) => {
     const proposed = reply.items.find((entry) => entry.item.trim().toUpperCase() === alias);
-    const main = proposed ? checkedValue(item, proposed, factsById) : null;
+    const main = proposed ? checkedValue(item, proposed, factsById, asked) : null;
     if (!proposed || !main) return emptyDraft(item);
 
     const alternatives = proposed.alternatives.flatMap((alternative) => {
-      const checked = checkedValue(item, alternative, factsById);
+      const checked = checkedValue(item, alternative, factsById, asked);
       return checked && JSON.stringify(checked.value) !== JSON.stringify(main.value) ? [{ value: checked.value, evidenceFactIds: checked.factIds }] : [];
     });
     // The model cannot be more certain than its best piece of evidence.

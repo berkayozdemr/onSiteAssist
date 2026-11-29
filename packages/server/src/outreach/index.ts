@@ -468,6 +468,21 @@ async function handleInboundSmsAlone(deps: Deps, sms: InboundSms): Promise<{ mat
   return { matched: true };
 }
 
+/**
+ * The request a delivery report is about, as it stands now. A request is stored again on every change, so the id
+ * of a message can also be found on an older state of it. A report only counts for the attempt that is still
+ * the current one: the newest state of the request must carry this very message id and this channel. A report
+ * for a WhatsApp message that was already replaced by an SMS therefore changes nothing and sends nothing.
+ */
+async function currentAttempt(deps: Deps, messageId: string, channel: "sms" | "whatsapp"): Promise<OutreachRequest | null> {
+  const { store } = deps.partners;
+  const [seen] = await store.findOutreach({ vonageMessageId: messageId });
+  if (!seen) return null;
+  const [latest] = await store.findOutreach({ requestId: seen.requestId });
+  if (!latest || latest.vonageMessageId !== messageId || latest.channel !== channel) return null;
+  return latest;
+}
+
 /** Vonage's delivery receipt. Only moves a request forward: sent to delivered, or sent to failed. */
 export async function handleSmsStatus(deps: Deps, status: SmsStatus): Promise<{ matched: boolean }> {
   const [seen] = await deps.partners.store.findOutreach({ vonageMessageId: status.messageId });
@@ -476,7 +491,7 @@ export async function handleSmsStatus(deps: Deps, status: SmsStatus): Promise<{ 
 }
 
 async function handleSmsStatusAlone(deps: Deps, status: SmsStatus): Promise<{ matched: boolean }> {
-  const [request] = await deps.partners.store.findOutreach({ vonageMessageId: status.messageId });
+  const request = await currentAttempt(deps, status.messageId, "sms");
   if (!request) return { matched: false };
   const next: OutreachRequest["status"] | null =
     status.status === "delivered" ? "delivered" : ["failed", "expired", "rejected"].includes(status.status) ? "failed" : null;
@@ -497,8 +512,8 @@ export async function handleWhatsAppStatus(deps: Deps, status: WhatsAppStatus): 
 
 async function handleWhatsAppStatusAlone(deps: Deps, status: WhatsAppStatus): Promise<{ matched: boolean; fellBack?: boolean }> {
   const { store, vonage } = deps.partners;
-  const [request] = await store.findOutreach({ vonageMessageId: status.messageId });
   // The bot's later messages have ids of their own and match nothing. Only the first message is followed.
+  const request = await currentAttempt(deps, status.messageId, "whatsapp");
   if (!request) return { matched: false };
   if (request.status !== "sent") return { matched: true };
   if (status.status === "delivered") {
@@ -510,6 +525,9 @@ async function handleWhatsAppStatusAlone(deps: Deps, status: WhatsAppStatus): Pr
     await store.insert("outreach", [{ ...request, status: "failed" }]);
     return { matched: true };
   }
+  // One SMS fallback per WhatsApp message, for good and on every server copy. The claim is taken before the SMS
+  // goes out, so a second "could not deliver" for the same message, now or replayed later, sends nothing.
+  if (!(await deps.partners.locks.claim(`whatsapp-fallback/${status.messageId}`))) return { matched: true, fellBack: false };
   try {
     const { messageId } = await vonage.sendSms({ to: request.homeownerPhone, text: smsText(request.message, request.partId ? "photo" : "text", uploadUrl(deps, request), await homeownerContact(deps)), statusCallbackUrl: statusCallback(deps) });
     await store.insert("outreach", [{ ...request, status: "sent", vonageMessageId: messageId, channel: "sms", chat: null }]);

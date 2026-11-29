@@ -4,6 +4,7 @@
  * index, exact quote, who said it and how sure it is (measured, stated, guessed). When a statement changes
  * during the talk, the later fact sets `supersedes` to the earlier one.
  * Code then checks that every quote really appears in the cited segment and drops facts that fail.
+ * A second, separate call then checks fact by fact that the quote says what the fact claims (04-support.ts).
  * Voice notes and SMS replies run through the same step for just their new segments.
  *
  * What the model decides: speaker roles, which facts there are, which fact replaces which.
@@ -26,6 +27,7 @@ import {
 import type { GeminiThinkingLevel } from "../partners/gemini";
 import { buildTranscriptPrompt, TranscriptReplySchema, transcriptSystem, type TranscriptReply } from "../prompts/04-transcript";
 import { looksLikeInstruction, numberIsStated, UNVERIFIED_MAX_CONFIDENCE } from "../prompts/untrusted";
+import { applySupport, checkSupport } from "./04-support";
 import type { RunContext, TranscriptUnderstanding } from "./types";
 
 export type DroppedFact = {
@@ -33,7 +35,7 @@ export type DroppedFact = {
   value: string;
   segmentIndex: number;
   quote: string;
-  reason: "unknown_key" | "bad_value" | "unknown_segment" | "quote_not_found" | "duplicate" | "instruction_like";
+  reason: "unknown_key" | "bad_value" | "unknown_segment" | "quote_not_found" | "duplicate" | "instruction_like" | "not_supported";
 };
 
 export type TranscriptResult = TranscriptUnderstanding & {
@@ -78,7 +80,21 @@ export async function understandTranscript(
     thinkingLevel: options.thinkingLevel ?? TRANSCRIPT_THINKING_LEVEL,
   });
 
-  return interpretTranscriptReply({ visitId: ctx.visitId, segments, reply: data, priorFacts: options.priorFacts });
+  const result = interpretTranscriptReply({ visitId: ctx.visitId, segments, reply: data, priorFacts: options.priorFacts });
+  // Code has checked that every quote is real. Whether the quote says what the fact claims is checked now, fact
+  // by fact, by a second call that can only answer yes or no (04-support.ts).
+  const verdicts = await checkSupport(ctx, result.facts, result.segments);
+  const dropped = [
+    ...result.dropped,
+    ...verdicts.unsupported.map((fact) => ({
+      key: fact.key,
+      value: fact.value,
+      segmentIndex: fact.source.type === "transcript" ? fact.source.segmentIndex : -1,
+      quote: fact.source.type === "transcript" ? fact.source.quote : "",
+      reason: "not_supported" as const,
+    })),
+  ];
+  return { ...result, facts: applySupport(result.facts, verdicts), dropped };
 }
 
 /** Turns the model's reply into checked facts. Pure code, so it is tested without a model. */

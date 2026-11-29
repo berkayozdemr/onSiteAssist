@@ -23,9 +23,14 @@ import { RunInProgressError, startRunWhenFree, withPhotoInSlot } from "./pipelin
 import { saidFact } from "./pipeline/testing";
 import { buildTranscriptPrompt } from "./prompts/04-transcript";
 import { fenced, looksLikeInstruction, numberIsStated, plainLine, UNVERIFIED_MAX_CONFIDENCE } from "./prompts/untrusted";
-import { fakeDeps, jsonResponse, seedVisit, VISIT_ID } from "./testing/fakes";
+import { fakeDeps, jsonResponse, seedVisit, testConfig, VISIT_ID, wavOfSeconds } from "./testing/fakes";
 import { meetingSegments, postTranscript } from "./transcript/route";
-import { checkVoiceNote, MAX_VOICE_NOTES_PER_VISIT } from "./voice/voiceNote";
+import { audioSeconds } from "./voice/audioLength";
+import { VOICE_NOTES_PER_HOUR, withinVoiceBudget } from "./voice/quota";
+import { checkVoiceNote, handleVoiceNote, MAX_VOICE_NOTE_CHARS, MAX_VOICE_NOTE_SECONDS, MAX_VOICE_NOTES_PER_VISIT } from "./voice/voiceNote";
+import { createGradiumClient, MAX_REPLY_BYTES, MAX_TRANSCRIPT_CHARS } from "./partners/gradium";
+import { decideStatus } from "./pipeline/status";
+import { riskFlags } from "./pipeline/07-risk-flags";
 
 const env = { VONAGE_API_KEY: "key", VONAGE_API_SECRET: "api-secret", VONAGE_FROM: "4915700000000" };
 const sms = { msisdn: "491701234567", to: "4915700000000", messageId: "in_1", text: "hello" };
@@ -323,8 +328,137 @@ describe("text people wrote cannot steer the model", () => {
     const fromMessage = saidFact("heat_pump_planned", "yes", { origin: "sms" });
     const fromVisit = saidFact("heat_pump_planned", "yes", { origin: "meeting" });
     const facts = new Map([fromMessage, fromVisit].map((fact) => [fact.factId, fact]));
-    expect(draftsFromReply(reply([fromMessage.factId]), ask, facts)[0]!.confidence).toBe(UNVERIFIED_MAX_CONFIDENCE);
+    const other = saidFact("battery_planned", "yes", { origin: "meeting" });
+    facts.set(other.factId, other);
+    const asked = new Set([item.itemId]);
+    // Not asked about this item: the message is no evidence for it at all, alone or next to an unrelated fact.
+    expect(draftsFromReply(reply([fromMessage.factId]), ask, facts)[0]).toMatchObject({ value: null, confidence: 0, evidenceFactIds: [] });
+    expect(draftsFromReply(reply([fromMessage.factId, other.factId]), ask, facts)[0]!.evidenceFactIds).toEqual([other.factId]);
+    // Asked about this item: the message suggests, and stays unsure even with an unrelated fact cited next to it.
+    expect(draftsFromReply(reply([fromMessage.factId]), ask, facts, asked)[0]!.confidence).toBe(UNVERIFIED_MAX_CONFIDENCE);
+    expect(draftsFromReply(reply([fromMessage.factId, other.factId]), ask, facts, asked)[0]!.confidence).toBe(UNVERIFIED_MAX_CONFIDENCE);
+    // A fact from the visit counts as before, and it confirms a message that says the very same thing.
     expect(draftsFromReply(reply([fromVisit.factId]), ask, facts)[0]!.confidence).toBe(0.9);
     expect(draftsFromReply(reply([fromMessage.factId, fromVisit.factId]), ask, facts)[0]!.confidence).toBe(0.9);
+  });
+});
+
+/** An Ogg Opus file: header, tags, then `packets` packets of 20 ms each (one frame, SILK wideband). */
+function oggOpus(packets: number): Uint8Array {
+  const page = (payloads: Uint8Array[]) => {
+    const head = Buffer.alloc(27 + payloads.length);
+    head.write("OggS", 0);
+    head[26] = payloads.length;
+    payloads.forEach((payload, index) => (head[27 + index] = payload.length));
+    return Buffer.concat([head, ...payloads]);
+  };
+  const opusHead = Buffer.concat([Buffer.from("OpusHead"), Buffer.alloc(11)]);
+  const tags = Buffer.concat([Buffer.from("OpusTags"), Buffer.alloc(8)]);
+  const pages = [page([opusHead]), page([tags])];
+  // TOC 0x48: config 9 (SILK wideband, 20 ms), one frame.
+  for (let at = 0; at < packets; at += 200) pages.push(page(Array.from({ length: Math.min(200, packets - at) }, () => new Uint8Array([0x48, 0, 0]))));
+  return new Uint8Array(Buffer.concat(pages));
+}
+
+describe("a voice note costs no more than a note", () => {
+  it("measures a recording from the file itself and does not trust its header", () => {
+    expect(audioSeconds({ mimeType: "audio/wav", data: wavOfSeconds(3) })).toBeCloseTo(3);
+    // A header that claims a tiny data part and a huge "bytes per second" changes nothing.
+    const lying = Buffer.from(wavOfSeconds(200));
+    lying.writeUInt32LE(4_000_000, 28);
+    lying.writeUInt32LE(10, 40);
+    expect(audioSeconds({ mimeType: "audio/wav", data: new Uint8Array(lying) })).toBeCloseTo(200);
+    // A packed WAV format, or a sample rate below speech, cannot be measured and is not accepted.
+    const packed = Buffer.from(wavOfSeconds(1));
+    packed.writeUInt16LE(0x55, 20);
+    expect(audioSeconds({ mimeType: "audio/wav", data: new Uint8Array(packed) })).toBeNull();
+    const slow = Buffer.from(wavOfSeconds(1));
+    slow.writeUInt32LE(100, 24);
+    expect(audioSeconds({ mimeType: "audio/wav", data: new Uint8Array(slow) })).toBeNull();
+    // Ogg Opus: the packets are counted, 20 ms each. Ten minutes of it are only a few kilobytes.
+    expect(audioSeconds({ mimeType: "audio/ogg", data: oggOpus(50) })).toBeCloseTo(1);
+    expect(audioSeconds({ mimeType: "audio/ogg", data: oggOpus(30_000) })).toBeCloseTo(600);
+    expect(audioSeconds({ mimeType: "audio/ogg", data: new Uint8Array([1, 2, 3, 4]) })).toBeNull();
+  });
+
+  it("turns down a recording that is too long or cannot be measured, before anything is transcribed", async () => {
+    const t = fakeDeps({ fetch: () => new Response(JSON.stringify({ type: "text", text: "hello" }) + "\n") });
+    await seedVisit(t.store);
+    const send = (data: Uint8Array, mimeType = "audio/ogg") => handleVoiceNote(t, { visitId: VISIT_ID, audio: { mimeType, data } });
+    await expect(send(oggOpus((MAX_VOICE_NOTE_SECONDS + 5) * 50))).rejects.toMatchObject({ status: 413 });
+    await expect(send(new Uint8Array([1, 2, 3, 4]))).rejects.toMatchObject({ status: 415 });
+    await expect(send(new Uint8Array(1000), "audio/pcm")).rejects.toMatchObject({ status: 415 });
+    expect(t.calls).toHaveLength(0);
+  });
+
+  it("stops reading a transcription that is larger than a note can be, and keeps a bounded text", async () => {
+    let pulled = 0;
+    const line = JSON.stringify({ type: "text", text: "word ".repeat(200) }) + "\n";
+    const endless = () =>
+      new Response(
+        new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              pulled += line.length;
+              controller.enqueue(new TextEncoder().encode(line));
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+      );
+    const gradium = createGradiumClient(testConfig().gradium, (async () => endless()) as unknown as typeof fetch);
+    const { text } = await gradium.speechToText({ mimeType: "audio/wav", data: wavOfSeconds(1) });
+    expect(text.length).toBeLessThanOrEqual(MAX_TRANSCRIPT_CHARS);
+    expect(pulled).toBeLessThan(MAX_REPLY_BYTES);
+
+    // A reply without any text line is given up after the byte limit.
+    pulled = 0;
+    const junk = "x".repeat(1000) + "\n";
+    const noise = () => new Response(new ReadableStream<Uint8Array>({ pull: (controller) => ((pulled += junk.length), controller.enqueue(new TextEncoder().encode(junk))) }, { highWaterMark: 0 }));
+    const second = createGradiumClient(testConfig().gradium, (async () => noise()) as unknown as typeof fetch);
+    expect((await second.speechToText({ mimeType: "audio/wav", data: wavOfSeconds(1) })).text).toBe("");
+    expect(pulled).toBeLessThanOrEqual(MAX_REPLY_BYTES + 2 * junk.length);
+
+    // What is stored and put into a prompt is cut once more.
+    const t = fakeDeps({ fetch: () => new Response(JSON.stringify({ type: "text", text: "a".repeat(3900) }) + "\n"), gemini: () => ({ facts: [] }) });
+    await seedVisit(t.store);
+    const reply = await handleVoiceNote(t, { visitId: VISIT_ID, audio: { mimeType: "audio/wav", data: wavOfSeconds(1) } });
+    expect(reply.text.length).toBe(MAX_VOICE_NOTE_CHARS);
+    expect((await t.store.listSegments(VISIT_ID))[0]!.text.length).toBe(MAX_VOICE_NOTE_CHARS);
+  });
+
+  it("gives every person one note at a time and an hourly budget, across visits and server copies", async () => {
+    const locks = createMemoryLocks();
+    const now = () => Date.parse("2026-11-29T10:30:00Z");
+    // One at a time: the second note of the same person is turned down while the first one runs.
+    let release!: () => void;
+    const first = withinVoiceBudget(locks, "user-a", () => new Promise<string>((resolve) => (release = () => resolve("done"))), now);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await expect(withinVoiceBudget(locks, "user-a", async () => "second", now)).rejects.toMatchObject({ status: 429 });
+    expect(await withinVoiceBudget(locks, "user-b", async () => "other person", now)).toBe("other person");
+    release();
+    expect(await first).toBe("done");
+    // The budget: after the hour's notes the next one is turned down, and the next hour starts fresh.
+    for (let note = 1; note < VOICE_NOTES_PER_HOUR; note++) await withinVoiceBudget(locks, "user-a", async () => note, now);
+    let ran = false;
+    await expect(withinVoiceBudget(locks, "user-a", async () => (ran = true), now)).rejects.toMatchObject({ status: 429 });
+    expect(ran).toBe(false);
+    expect(await withinVoiceBudget(locks, "user-a", async () => "next hour", () => now() + 60 * 60_000)).toBe("next hour");
+  });
+});
+
+describe("unverified evidence waits for a person", () => {
+  it("is never filled, whatever the threshold in the settings is", () => {
+    const answer = { type: "Radio" as const, hidden: false, source: "ai" as const, hasValue: true, evidenceCount: 1, sourcesDisagree: false, onlyPhotoIsPoor: false };
+    expect(decideStatus({ ...answer, confidence: UNVERIFIED_MAX_CONFIDENCE }, 0.1)).toBe("needs_human");
+    expect(decideStatus({ ...answer, confidence: 0.9 }, 0.1)).toBe("filled");
+  });
+
+  it("raises no flag and takes none away", () => {
+    const flat = flattenChecklist(exampleChecklist as never);
+    const thresholds = testConfig().pipeline.risk;
+    const listed = saidFact("existing_wallbox", "yes", { origin: "meeting" });
+    const flagsFor = (confidence: number) => riskFlags({ flat, facts: [{ ...listed, confidence }], answers: [], thresholds });
+    expect(flagsFor(0.9).length).toBeGreaterThan(flagsFor(UNVERIFIED_MAX_CONFIDENCE).length);
   });
 });
