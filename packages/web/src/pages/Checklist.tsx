@@ -17,7 +17,7 @@ import { Sheet } from "../components/Sheet";
 import { StatusRing } from "../components/Ring";
 import { STATUS, StatusBadge } from "../components/StatusBadge";
 import { Thumb } from "../components/Thumb";
-import { PrevisitCard } from "../components/PrevisitCard";
+import { PrevisitStatus } from "../components/PrevisitStatus";
 import { UploadPanel } from "../components/UploadPanel";
 import { useRun } from "../hooks/useRun";
 import { enqueue, isOffline } from "../offline/outbox";
@@ -347,7 +347,7 @@ export function Checklist() {
             {progress.status === "failed" ? (progress.error ?? "The update failed.") : "Updating the checklist with the new input"}
           </p>
         )}
-        <PrevisitCard visit={visit} onChanged={() => void reload()} />
+        <PrevisitStatus visit={visit} onChanged={() => void reload()} />
         <UploadPanel key={String(output !== null)} visit={visit} pendingPhotos={pendingPhotos.get("") ?? 0} runQueued={jobs.some((entry) => entry.error === undefined && entry.job.kind === "run")} running={running} starting={starting} onChanged={() => void reload()} onRun={() => void onRun()} onOpenPhoto={(photoId) => setOpenPhoto({ photoId })} />
 
         {output && <FlagList flags={output.flags} onOpenEvidence={(flag: Flag, title) => setDrawer({ kind: "evidence", title, evidence: flag.evidence })} />}

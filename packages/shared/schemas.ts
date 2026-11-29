@@ -699,7 +699,12 @@ export type OutreachChat = z.infer<typeof OutreachChatSchema>;
  * Set on a request that belongs to the pre-visit prep: the questions the bot asks the homeowner before the
  * visit, one after the other. `position` starts at 1. Only one of them is open at a time; the others wait as drafts.
  */
-export const OutreachPrepSchema = z.object({ position: z.number().int().min(1), total: z.number().int().min(1) });
+export const OutreachPrepSchema = z.object({
+  position: z.number().int().min(1),
+  total: z.number().int().min(1),
+  /** The day of the visit (YYYY-MM-DD), when one was given at the start. Kept so it can be shown and named again. */
+  visitDate: z.iso.date().optional(),
+});
 export type OutreachPrep = z.infer<typeof OutreachPrepSchema>;
 
 export const OutreachRequestSchema = z.object({

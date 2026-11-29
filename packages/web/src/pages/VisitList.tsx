@@ -2,6 +2,7 @@ import { formatAddress, type VisitAddress, type VisitSummary } from "@onsite/sha
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { createVisit, startPrevisit } from "../api";
+import type { PrevisitHandover } from "../components/PrevisitStatus";
 import { useOnline } from "../offline/useOutbox";
 import { loadVisits, prefetchVisits } from "../offline/visitCache";
 import { AddressPicker } from "../components/AddressPicker";
@@ -131,9 +132,9 @@ export function VisitList() {
     try {
       const visit = await createVisit(body);
       // The questions are picked and sent by the server after it has answered, so creating does not wait for
-      // them. The visit page shows them once they exist, and offers to send them again if that did not work.
+      // them. The visit page says so in one line (PrevisitStatus), and offers to send them again if that did not work.
       const prepStarting = previsit ? await startPrevisit(visit.visitId, { ...previsit, background: true }).then(() => true, () => false) : false;
-      navigate(`/visits/${visit.visitId}`, { state: { prepStarting } });
+      navigate(`/visits/${visit.visitId}`, { state: (previsit ? { prep: { starting: prepStarting, visitDate: previsit.visitDate } } : {}) satisfies PrevisitHandover });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The visit could not be created.");
       setBusy(null);
@@ -197,7 +198,7 @@ export function VisitList() {
                 <input type="checkbox" checked={prepare} onChange={(event) => setPrepare(event.target.checked)} className="mt-0.5 size-4 accent-ink" />
                 <span>
                   <span className="font-semibold">Ask the homeowner to prepare the visit</span>
-                  <span className="block text-zinc-600">The assistant asks on WhatsApp for meter and heating photos and a few facts, and fills the checklist with the answers before you arrive.</span>
+                  <span className="block text-zinc-600">Asked now on WhatsApp. The answers fill the checklist.</span>
                 </span>
               </label>
               {prepare && (
