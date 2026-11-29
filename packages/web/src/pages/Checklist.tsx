@@ -25,7 +25,7 @@ import { applyPendingJobs, pendingPhotoCounts } from "../offline/overlay";
 import type { Job } from "../offline/queue";
 import { useOutbox, useVisitJobs } from "../offline/useOutbox";
 import { loadVisit } from "../offline/visitCache";
-import { checklistViewRestored, checklistViewToRestore, rememberChecklistView } from "../lib/checklistView";
+import { cameraPhotoSettled, checklistViewRestored, checklistViewToRestore, rememberChecklistView, type CameraPhoto } from "../lib/checklistView";
 import { ATTENTION, blocksOf, countItems, countOutput, matchesFilter, type Filter, type FixTarget } from "../lib/checklist";
 
 type Drawer =
@@ -33,6 +33,10 @@ type Drawer =
   | { kind: "fix"; title: string; targets: FixTarget[] }
   | { kind: "ask"; target: AskTarget }
   | null;
+
+/** How often the visit is read again while a camera photo is being checked, and for how long at most. */
+const CAMERA_PHOTO_POLL_MS = 3000;
+const CAMERA_PHOTO_WAIT_MS = 90_000;
 
 type OpenPhoto = { photoId: string; slot?: { itemId: string; partId: string } } | null;
 
@@ -66,6 +70,8 @@ export function Checklist() {
   /** True while the run being followed is the quiet re-check after an edit, which shows no banner. */
   const [quietRun, setQuietRun] = useState(false);
   const [flashItem, setFlashItem] = useState<string | null>(cameraResult?.itemId ?? searchParams.get("item"));
+  /** The photo the camera has just uploaded, until the checklist shows what became of it. */
+  const [cameraPhoto, setCameraPhoto] = useState<CameraPhoto | null>(cameraResult?.photoId ? { itemId: cameraResult.itemId, partId: cameraResult.partId, photoId: cameraResult.photoId } : null);
   // Back from the camera the page returns to where it was, so it must not also scroll to the item.
   const scrolled = useRef(restore !== null);
   const position = useRef<{ scrollY: number; anchor: { id: string; top: number } | null }>({ scrollY: restore?.scrollY ?? 0, anchor: restore?.anchor ?? null });
@@ -108,6 +114,25 @@ export function Checklist() {
     setQuietRun(false);
     void reload();
   }, [sent, reload]);
+
+  // Back from the camera, the server needs some seconds to look at the photo. The slot shows it as "checking"
+  // meanwhile, and the visit is read again every few seconds until the photo is in. The live run events usually
+  // bring it sooner. This also covers a run that could not start right away and a stream that dropped.
+  const cameraPhotoDone = cameraPhoto !== null && serverVisit !== null && cameraPhotoSettled(serverVisit, cameraPhoto);
+  useEffect(() => {
+    if (!cameraPhoto) return;
+    if (cameraPhotoDone) {
+      setCameraPhoto(null);
+      return;
+    }
+    const poll = window.setInterval(() => void reload(), CAMERA_PHOTO_POLL_MS);
+    const giveUp = window.setTimeout(() => setCameraPhoto(null), CAMERA_PHOTO_WAIT_MS);
+    return () => {
+      window.clearInterval(poll);
+      window.clearTimeout(giveUp);
+    };
+  }, [cameraPhoto, cameraPhotoDone, reload]);
+  const checkingPhotos = useMemo(() => new Map(cameraPhoto && !cameraPhotoDone ? [[`${cameraPhoto.itemId}:${cameraPhoto.partId}`, cameraPhoto.photoId]] : []), [cameraPhoto, cameraPhotoDone]);
 
   const reloadSoon = useRef<number | undefined>(undefined);
   const progress = useRun(visitId, runId, {
@@ -470,6 +495,7 @@ export function Checklist() {
                         context={context}
                         saving={saving.has(item.id)}
                         pendingPhotos={pendingPhotos}
+                        checkingPhotos={checkingPhotos}
                         flash={flashItem === item.id}
                         onEdit={(edit) => onEdit(item.id, edit)}
                         onOpenEvidence={(title, evidence, other) => setDrawer({ kind: "evidence", title, evidence, other })}
