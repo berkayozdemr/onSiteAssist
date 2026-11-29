@@ -1,5 +1,6 @@
 import type { OutreachRequest, VisitDetail } from "@onsite/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { startPrevisit } from "../api";
 import { Icon, Spinner } from "./Icon";
 
@@ -23,6 +24,20 @@ export function PrevisitCard({ visit, onChanged }: { visit: VisitDetail; onChang
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Coming from "Create visit" with the prep switched on: the server is picking and sending the questions right
+  // now. Until they show up the card says so and looks again every few seconds, for a minute at most.
+  const comingFromCreate = Boolean((useLocation().state as { prepStarting?: boolean } | null)?.prepStarting);
+  const [looks, setLooks] = useState(0);
+  const waiting = comingFromCreate && looks < 20 && !visit.outreach.some((request) => request.prep && request.status !== "draft");
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => {
+      setLooks((count) => count + 1);
+      onChanged();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [waiting, looks]);
+
   const questions = visit.outreach.filter((request) => request.prep).sort((a, b) => (a.prep?.position ?? 0) - (b.prep?.position ?? 0));
   const neverSent = questions.every((request) => request.status === "draft" || request.status === "failed");
 
@@ -42,6 +57,17 @@ export function PrevisitCard({ visit, onChanged }: { visit: VisitDetail; onChang
   // The offer is for before the visit: once photos or a transcript are in, the visit has happened.
   if (!visit.homeownerPhone || visit.isSample) return null;
   if (questions.length === 0 && (visit.output || visit.photoCount > 0 || visit.segmentCount > 0)) return null;
+
+  if (waiting) {
+    return (
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 font-semibold text-ink">
+          <Spinner /> Sending the questions to the homeowner
+        </h2>
+        <p className="mt-1 text-sm text-zinc-600">The assistant is picking the questions and sending the first one. You can already start working on the visit.</p>
+      </section>
+    );
+  }
 
   if (neverSent) {
     return (
