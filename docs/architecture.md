@@ -329,7 +329,7 @@ sequenceDiagram
 
 ### Pre-visit prep
 
-The same bot can also ask before the visit, so the consultant arrives with part of the checklist filled and nothing has to be fetched in a second trip. `POST /api/visits/:id/previsit` (a tick box when the visit is created, or a button on the visit page) starts it:
+The same bot can also ask before the visit, so the consultant arrives with part of the checklist filled and nothing has to be fetched in a second trip. `POST /api/visits/:id/previsit` (a tick box when the visit is created, or the CRM integration) starts it:
 
 1. One Gemini call picks, from the visit's own checklist, at most six entries a homeowner can give alone and safely (a photo of the open meter cabinet, the meter, the heating's nameplate, a few facts about the house) and writes the question for each. Anything that needs judgment, measuring, climbing or a signature is left out. Without Gemini a fixed list of topics is used.
 2. The questions are stored as ordinary requests that carry their place in the row (`prep`). The first goes out with a greeting; the others wait as drafts.

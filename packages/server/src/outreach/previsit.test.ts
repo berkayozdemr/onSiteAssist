@@ -85,6 +85,8 @@ describe("starting the pre-visit prep", () => {
       [2, 3, "draft"],
       [3, 3, "draft"],
     ]);
+    // The day of the visit is kept on every question, so the app can show it.
+    expect(reply.requests.every((request) => request.prep?.visitDate === "2099-12-03")).toBe(true);
     expect(reply.requests[0]).toMatchObject({ channel: "whatsapp", homeownerPhone: PHONE, message: "Please tell us about: Open meter cabinet" });
     // Open until after the visit, not just the usual three days.
     expect(reply.requests.every((request) => request.expiresAt.startsWith("2099-12-04"))).toBe(true);

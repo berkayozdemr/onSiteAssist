@@ -122,6 +122,8 @@ async function pickQuestions(deps: Deps, visitId: string, candidates: Candidate[
       schema: PrevisitPrepReplySchema,
       visitId,
       step: "outreach",
+      // Picking from a list needs no long thought, and the consultant is waiting for the first message.
+      thinkingBudget: 0,
     });
     const picks: { candidate: Candidate; message: string }[] = [];
     for (const pick of data.picks) {
@@ -179,14 +181,14 @@ async function startPrevisitAlone(deps: Deps, visit: VisitRow, input: { visitDat
       // One millisecond apart, so the requests of one prep always sort in the order they are asked.
       createdAt: new Date(now + index).toISOString(),
       expiresAt,
-      prep: { position: index + 1, total: picks.length },
+      prep: { position: index + 1, total: picks.length, ...(input.visitDate ? { visitDate: input.visitDate } : {}) },
     }));
     await store.insert("outreach", queue);
     log.info(`Pre-visit prep with ${queue.length} questions`, { event: "previsit_prepared", visitId, questions: queue.length });
   }
 
   const first = queue[0]!;
-  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined, deps.config.company.name), input.language ?? null);
+  const sent = await sendOutreach(deps, first, undefined, prepGreeting(first.prep.total, input.visitDate ?? first.prep.visitDate, visit.address ? `${addressStreetLine(visit.address)}, ${visit.address.city}` : undefined, deps.config.company.name), input.language ?? null);
   return { requests: [sent, ...queue.slice(1)], started: true };
 }
 
