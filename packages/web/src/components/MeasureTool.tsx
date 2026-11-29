@@ -126,7 +126,12 @@ export function MeasureTool({
     const element = stage.current;
     if (!element || !aspect) return;
     const fit = () => {
-      const { width, height } = element.getBoundingClientRect();
+      // The free space inside the padding. Measured with the padding, the photo is wider than its column on a wide
+      // screen, the column grows to hold it, and the photo grows again until the panel is pushed off the screen.
+      const style = getComputedStyle(element);
+      const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const height = element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      if (width <= 0 || height <= 0) return;
       const fitted = width / height > aspect ? { width: height * aspect, height } : { width, height: width / aspect };
       setBox({ width: Math.floor(fitted.width), height: Math.floor(fitted.height) });
     };
@@ -185,7 +190,8 @@ export function MeasureTool({
 
   return (
     <div className="sheet-fade fixed inset-0 z-50 flex flex-col bg-ink text-white md:flex-row" role="dialog" aria-modal="true" aria-label="Measure in this photo">
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* min-w-0: beside the panel on a wide screen, this column may never grow wider than the space it is given. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-3 py-2">
           <p className="flex items-center gap-2 px-1 text-sm font-medium">
             <Icon name="ruler" /> Measure in this photo
